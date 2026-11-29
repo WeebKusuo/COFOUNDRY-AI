@@ -43,7 +43,7 @@ test('a founder writes, publishes, clones and closes a brief; candidates see onl
   await expect(page.getByText('Gap: needs 3, team has 0')).toBeVisible();
   await page.getByLabel('Hours per week').fill('8');
   await page.getByLabel('Commitment in months').fill('3');
-  await page.getByLabel('Amount (₹, INR)').fill('2000');
+  await page.getByLabel('Amount (Berry)').fill('2000');
   await page.getByLabel('Payment due (days after submission)').fill('7');
   await page.getByLabel('How you will pay').fill('Bank transfer agreed directly.');
   await page.getByRole('button', { name: 'Save draft' }).click();

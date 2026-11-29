@@ -106,7 +106,7 @@ function ReportFacts({ r }: { r: MatchRequestView }) {
   return (
     <dl className="grid gap-3 text-sm sm:grid-cols-3">
       <Row label="Overall technical assessment">{formatScore(r.report.overallScore)}</Row>
-      <Row label="Evidence">
+      <Row label="AI score band">
         {r.report.evidenceLevel
           ? (EVIDENCE_LEVEL_LABELS[r.report.evidenceLevel as EvidenceLevel] ??
             r.report.evidenceLevel)

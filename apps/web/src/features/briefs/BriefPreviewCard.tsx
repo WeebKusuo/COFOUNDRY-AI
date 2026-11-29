@@ -1,14 +1,13 @@
 import { Lock } from 'lucide-react';
 import {
-  EXTERNAL_PAYMENT_NOTICE,
   IP_POLICY_NOTICE,
   NO_MONETARY_PAYMENT_NOTICE,
   SKILL_LABELS,
   SKILL_LEVEL_LABELS,
-  formatInr,
   type BriefPreview,
 } from '@cofoundry/shared';
 import { Badge, ExternalLink } from '../../components/ui';
+import { ROLE_PAYMENT_NOTICE, formatTermsAmount } from '../collaboration/parts';
 
 /**
  * Section 06 teaser projection, exactly as a candidate sees it before acknowledging
@@ -44,7 +43,8 @@ export function BriefPreviewCard({ preview }: { preview: BriefPreview }) {
         <div>
           <dt className="text-sm font-semibold text-ink">Trial cap</dt>
           <dd className="text-ink-muted">
-            At most {preview.trialCapHours} hours in total for the trial sprint
+            At most {preview.trialCapHours} hours in total for the trial sprint, which is always
+            paid in Berry through CoFoundry escrow
           </dd>
         </div>
         <div className="sm:col-span-2">
@@ -54,7 +54,7 @@ export function BriefPreviewCard({ preview }: { preview: BriefPreview }) {
               'Terms not complete yet'
             ) : c.type === 'paid' ? (
               <>
-                Paid {formatInr(c.amountMinor)} (INR), due within {c.paymentDueDays} days of
+                Paid {formatTermsAmount(c.amountMinor)}, due within {c.paymentDueDays} days of
                 submission. {c.methodNote}
               </>
             ) : c.type === 'credit_reference' ? (
@@ -67,7 +67,7 @@ export function BriefPreviewCard({ preview }: { preview: BriefPreview }) {
                 Unpaid. {NO_MONETARY_PAYMENT_NOTICE}.
               </strong>
             )}
-            <span className="mt-1 block text-sm">{EXTERNAL_PAYMENT_NOTICE}</span>
+            <span className="mt-1 block text-sm">{ROLE_PAYMENT_NOTICE}</span>
           </dd>
         </div>
       </dl>

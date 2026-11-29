@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp } from 'lucide-react';
+import { AlertTriangle, CheckCircle2, ChevronDown, ChevronUp, HandCoins } from 'lucide-react';
 import {
   INDUSTRY_LABELS,
   MISSION_LABELS,
@@ -12,7 +12,8 @@ import {
   type RecommendationEntryView,
 } from '@cofoundry/shared';
 import { InviteAction } from '../interviews/InviteAction';
-import { Badge, Button, ExternalLink } from '../../components/ui';
+import { newOfferHref } from '../offers/NewOfferPage';
+import { Badge, Button, ButtonLink, ExternalLink } from '../../components/ui';
 import { cn } from '../../lib/cn';
 
 const FACTORS = [
@@ -205,6 +206,16 @@ export function CandidateCard({
             existing={invite.existing}
             describedById={`${detailId}-invite`}
           />
+          {/* Recommended contributors can be offered paid work directly (latest search). */}
+          <ButtonLink
+            to={newOfferHref(entry.candidateUserId, invite.briefId)}
+            state={{ contributorName: p.displayName }}
+            variant="secondary"
+            size="sm"
+            aria-label={`Make an offer to ${p.displayName}`}
+          >
+            <HandCoins className="size-4" aria-hidden="true" /> Make an offer
+          </ButtonLink>
         </div>
 
         {open ? <CandidateDetail id={detailId} entry={entry} /> : null}

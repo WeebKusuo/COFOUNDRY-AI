@@ -1,13 +1,21 @@
 import {
   ClipboardList,
+  CreditCard,
   FileText,
+  Gavel,
+  HandCoins,
   Handshake,
   Inbox,
+  KeyRound,
+  Landmark,
   LayoutDashboard,
   MessagesSquare,
+  ScrollText,
   ShieldCheck,
+  UserCog,
   UserRound,
   Users,
+  Wallet,
   type LucideIcon,
 } from 'lucide-react';
 import type { UserRole } from '@cofoundry/shared';
@@ -23,6 +31,11 @@ export interface NavItem {
   icon: LucideIcon;
   /** One sentence describing the screen's purpose (Section 02). */
   purpose: string;
+  /**
+   * A live count shown next to the label (render `<NavItemBadge item={item} />` from
+   * ./NavBadge): `offers` is GET /offers/summary `actionRequired`, polled in the background.
+   */
+  badge?: 'offers';
 }
 
 export interface WorkspaceDefinition {
@@ -85,10 +98,29 @@ export const WORKSPACES: Record<UserRole, WorkspaceDefinition> = {
         purpose: 'Agreed terms, the trial sprint, submission and review.',
       },
       {
+        path: 'offers',
+        label: 'Offers',
+        icon: HandCoins,
+        purpose: 'Paid-work offers you made, the negotiation, and paying for delivered work.',
+        badge: 'offers',
+      },
+      {
+        path: 'wallet',
+        label: 'Wallet',
+        icon: Wallet,
+        purpose: 'Your 🍓 Berry balance (1 Berry = ₹1), top-ups, receipts and transaction history.',
+      },
+      {
+        path: 'plan',
+        label: 'Plan',
+        icon: CreditCard,
+        purpose: 'Free interview requests left, your subscription and its renewal date.',
+      },
+      {
         path: 'account',
         label: 'Safety & account',
         icon: ShieldCheck,
-        purpose: 'People you blocked, and your reports and correction requests.',
+        purpose: 'Password, two-step verification, sessions, blocks, reports and corrections.',
       },
     ],
   },
@@ -124,10 +156,24 @@ export const WORKSPACES: Record<UserRole, WorkspaceDefinition> = {
         purpose: 'Shared terms, sprint approvals, your submission and the founder’s review.',
       },
       {
+        path: 'offers',
+        label: 'Offers',
+        icon: HandCoins,
+        purpose:
+          'Paid-work offers from founders: accept, counter or decline, then submit the work.',
+        badge: 'offers',
+      },
+      {
+        path: 'wallet',
+        label: 'Wallet',
+        icon: Wallet,
+        purpose: 'Your 🍓 Berry earnings (1 Berry = ₹1), Berry held for you and payout details.',
+      },
+      {
         path: 'account',
         label: 'Safety & account',
         icon: ShieldCheck,
-        purpose: 'People you blocked, and your reports and correction requests.',
+        purpose: 'Password, two-step verification, sessions, blocks, reports and corrections.',
       },
     ],
   },
@@ -149,6 +195,57 @@ export const WORKSPACES: Record<UserRole, WorkspaceDefinition> = {
         label: 'Case queue',
         icon: ShieldCheck,
         purpose: 'Claim a case, view its minimum evidence and record a resolution.',
+      },
+      {
+        path: 'account',
+        label: 'Account security',
+        icon: KeyRound,
+        purpose: 'Password, two-step verification (required for this area) and active sessions.',
+      },
+    ],
+  },
+  admin: {
+    role: 'admin',
+    basePath: '/admin',
+    title: 'Admin workspace',
+    summary:
+      'Look up accounts, review the audit log, reconcile payments and settle disputes. Every action is audited.',
+    nav: [
+      {
+        path: '',
+        label: 'Overview',
+        icon: LayoutDashboard,
+        purpose: 'What each administration area does.',
+      },
+      {
+        path: 'users',
+        label: 'Users',
+        icon: UserCog,
+        purpose: 'Exact lookup by email or id, roles, suspension and reactivation.',
+      },
+      {
+        path: 'audit',
+        label: 'Audit log',
+        icon: ScrollText,
+        purpose: 'Recent audited actions, filtered by action prefix.',
+      },
+      {
+        path: 'payments',
+        label: 'Payments',
+        icon: Landmark,
+        purpose: 'Ledger reconciliation, refunds and Berry adjustments.',
+      },
+      {
+        path: 'disputes',
+        label: 'Disputes',
+        icon: Gavel,
+        purpose: 'Split the held Berry of a disputed agreement and record the resolution.',
+      },
+      {
+        path: 'account',
+        label: 'Account security',
+        icon: KeyRound,
+        purpose: 'Password, two-step verification (required for this area) and active sessions.',
       },
     ],
   },

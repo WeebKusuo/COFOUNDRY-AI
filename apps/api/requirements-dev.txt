@@ -1,0 +1,6 @@
+-r requirements.txt
+pytest==9.2.0
+pytest-asyncio==1.5.0
+pip-audit==2.10.1
+# Lint gate (npm run lint:api; rules in pyproject.toml [tool.ruff.lint])
+ruff==0.17.6

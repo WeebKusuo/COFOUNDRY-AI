@@ -1,0 +1,29 @@
+{
+  "$comment": "Read by scripts/audit-npm.mjs (npm run audit:web, CI). Every entry needs a reason; advisory entries also need an expiry date, after which the advisory counts again until someone re-reviews it. Remove entries once the advisory is gone (the script lists stale ones).",
+  "excludedWorkspaces": [
+    {
+      "workspace": "@cofoundry/server",
+      "reason": "Retired Express backend (apps/server), kept for reference only: never built, started or deployed (the backend is apps/api, Python). Its advisories (express/body-parser, mongoose) cannot reach production; they are still listed for information. e2e/ borrows its mongoose and mongodb-memory-server inside the Playwright runner only."
+    }
+  ],
+  "advisories": [
+    {
+      "id": "GHSA-c6gr-qvv4-5v3f",
+      "package": "dompurify",
+      "reason": "Reported for the dompurify@3.4.16 package that the root override installs; what ships is the DOMPurify 3.4.8 copy Monaco Editor 0.56 vendors in its ESM bundle (coding round), used only for hover markdown its own language workers build from the candidate's own code. Monaco never sets PARSER_MEDIA_TYPE (the advisory needs application/xhtml+xml). Fix: monaco-editor >= 0.58, then re-test the coding round.",
+      "expires": "2027-02-28"
+    },
+    {
+      "id": "GHSA-cg2g-xh64-v4q7",
+      "package": "dompurify",
+      "reason": "Same vendored Monaco copy as GHSA-c6gr-qvv4-5v3f; Monaco never enables SAFE_FOR_TEMPLATES, which this bypass needs.",
+      "expires": "2027-02-28"
+    },
+    {
+      "id": "GHSA-mrv2-3pqr-j5jr",
+      "package": "dompurify",
+      "reason": "Same vendored Monaco copy as GHSA-c6gr-qvv4-5v3f; Monaco never uses IN_PLACE sanitising, which this needs.",
+      "expires": "2027-02-28"
+    }
+  ]
+}

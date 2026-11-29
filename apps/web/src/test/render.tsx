@@ -1,11 +1,18 @@
 import type { ReactElement } from 'react';
 import { render } from '@testing-library/react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { RouterProvider, createMemoryRouter, type RouteObject } from 'react-router';
+import {
+  RouterProvider,
+  createBrowserRouter,
+  createMemoryRouter,
+  type RouteObject,
+} from 'react-router';
 import { ThemeProvider } from '../lib/theme';
 import { AuthProvider } from '../lib/auth';
-import { resetCsrfToken } from '../lib/api/client';
+import { resetClientState, resetCsrfToken } from '../lib/api/client';
+import { resetErrorReporting, trackRouter } from '../lib/error-reporting';
 import { routes as appRoutes } from '../app/routes';
+import { reportRouterError } from '../app/ErrorBoundary';
 
 export function testQueryClient() {
   return new QueryClient({ defaultOptions: { queries: { retry: false } } });
@@ -15,11 +22,30 @@ export function testQueryClient() {
 export function renderRoute(path: string, routes: RouteObject[] = appRoutes) {
   resetCsrfToken();
   const router = createMemoryRouter(routes, { initialEntries: [path] });
+  return { ...renderRouter(router), router };
+}
+
+/**
+ * Like renderRoute, but on the jsdom window's real history (window.location), for tests about
+ * what stays in the address bar and the browser history.
+ */
+export function renderBrowserRoute(path: string, routes: RouteObject[] = appRoutes) {
+  resetCsrfToken();
+  window.history.replaceState(null, '', path);
+  const router = createBrowserRouter(routes);
+  return { ...renderRouter(router), router };
+}
+
+function renderRouter(router: ReturnType<typeof createMemoryRouter>) {
+  // Fresh client state per render: no remembered requestId, background back-off or reports.
+  resetClientState();
+  resetErrorReporting();
+  trackRouter(router);
   return render(
     <ThemeProvider>
       <QueryClientProvider client={testQueryClient()}>
         <AuthProvider>
-          <RouterProvider router={router} />
+          <RouterProvider router={router} onError={reportRouterError} />
         </AuthProvider>
       </QueryClientProvider>
     </ThemeProvider>,

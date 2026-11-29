@@ -5,6 +5,7 @@ export { Card, CardHeader } from './Card';
 export { CheckboxField, SelectField, TextAreaField, TextField } from './Field';
 export { Spinner } from './Spinner';
 export { EmptyState, ErrorState, LoadingState, QueryState } from './States';
+export { ErrorReference, MutationError } from './MutationError';
 export { Switch } from './Switch';
 export { Tabs, type TabItem } from './Tabs';
 export { ChipGroup, type ChipOption } from './ChipGroup';

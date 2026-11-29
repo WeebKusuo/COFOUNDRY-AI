@@ -21,6 +21,8 @@ export class ApiError extends Error {
   readonly fieldErrors: FieldErrors | undefined;
   readonly requestId: string | undefined;
   readonly retryAfterSeconds: number | undefined;
+  /** The request was a background poll (X-CoFoundry-Activity: background), not a user action. */
+  readonly background: boolean;
 
   constructor(init: {
     status: number;
@@ -29,6 +31,7 @@ export class ApiError extends Error {
     fieldErrors?: FieldErrors | undefined;
     requestId?: string | undefined;
     retryAfterSeconds?: number | undefined;
+    background?: boolean | undefined;
   }) {
     super(init.message);
     this.name = 'ApiError';
@@ -37,6 +40,7 @@ export class ApiError extends Error {
     this.fieldErrors = init.fieldErrors;
     this.requestId = init.requestId;
     this.retryAfterSeconds = init.retryAfterSeconds;
+    this.background = init.background ?? false;
   }
 
   /** 4xx errors other than rate limiting will not succeed on a blind retry. */
@@ -68,8 +72,11 @@ const unauthenticatedListeners = new Set<UnauthenticatedListener>();
 
 /**
  * Notified whenever an API call answers 401 UNAUTHENTICATED (expired, idle or revoked session).
- * Sign-in failures are excluded — they are ordinary form errors.
+ * Sign-in failures (password step and second-factor step) are excluded — they are ordinary form
+ * errors.
  */
+const SIGN_IN_PATHS: ReadonlySet<string> = new Set(['/auth/login', '/auth/login/mfa']);
+
 export function onUnauthenticated(listener: UnauthenticatedListener): () => void {
   unauthenticatedListeners.add(listener);
   return () => unauthenticatedListeners.delete(listener);
@@ -103,6 +110,48 @@ async function fetchCsrfToken(): Promise<string> {
 /** Exposed for tests: the token currently held in memory. */
 export function currentCsrfToken(): string | null {
   return csrfToken;
+}
+
+/**
+ * requestId of the last API response (success or error). Shown as the reference on the error
+ * page and sent with browser error reports so operators can find the matching server log line.
+ */
+let lastSeenRequestId: string | undefined;
+
+export function lastRequestId(): string | undefined {
+  return lastSeenRequestId;
+}
+
+function rememberRequestId(value: unknown): void {
+  if (typeof value === 'string' && value.length > 0 && value.length <= 128) {
+    lastSeenRequestId = value;
+  }
+}
+
+/**
+ * Back-off for background polls (Section 22 rate limits): the general budget is 300 requests per
+ * minute per account across all of a user's tabs. When a background request is answered 429,
+ * every background request (except the unthrottled /health) is held back locally until
+ * Retry-After has passed, instead of spending the budget the user's own actions need.
+ */
+const BACKGROUND_PAUSE_DEFAULT_SECONDS = 30;
+const BACKGROUND_PAUSE_MAX_SECONDS = 300;
+const UNTHROTTLED_PATHS: ReadonlySet<string> = new Set(['/health']);
+let backgroundPausedUntil = 0;
+
+function isBackgroundRequest(headers: Record<string, string>): boolean {
+  return headers['X-CoFoundry-Activity'] === 'background';
+}
+
+/** Seconds background polls are still held back after a 429 (0 when they may run). */
+export function backgroundPauseRemainingSeconds(now: number = Date.now()): number {
+  return backgroundPausedUntil > now ? Math.ceil((backgroundPausedUntil - now) / 1000) : 0;
+}
+
+/** Exposed for tests: forget the last requestId and any background back-off. */
+export function resetClientState(): void {
+  lastSeenRequestId = undefined;
+  backgroundPausedUntil = 0;
 }
 
 export function buildUrl(path: string, query?: RequestOptions['query']): string {
@@ -146,6 +195,18 @@ async function rawRequest(path: string, options: RequestOptions, csrf?: string):
     if (csrf) headers['X-CSRF-Token'] = csrf;
   }
 
+  const background = isBackgroundRequest(headers);
+  const pausedFor = backgroundPauseRemainingSeconds();
+  if (background && pausedFor > 0 && !UNTHROTTLED_PATHS.has(path)) {
+    throw new ApiError({
+      status: 429,
+      code: 'RATE_LIMITED',
+      message: 'Too many requests right now. Automatic refresh resumes shortly.',
+      retryAfterSeconds: pausedFor,
+      background: true,
+    });
+  }
+
   let response: Response;
   try {
     response = await fetch(buildUrl(path, options.query), {
@@ -162,7 +223,16 @@ async function rawRequest(path: string, options: RequestOptions, csrf?: string):
       status: 0,
       code: 'NETWORK_ERROR',
       message: 'Could not reach the server. Check your connection and try again.',
+      background,
     });
+  }
+
+  rememberRequestId(response.headers.get('X-Request-Id'));
+  const retryAfter = Number(response.headers.get('Retry-After'));
+  if (response.status === 429 && background) {
+    const seconds =
+      Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : BACKGROUND_PAUSE_DEFAULT_SECONDS;
+    backgroundPausedUntil = Date.now() + Math.min(seconds, BACKGROUND_PAUSE_MAX_SECONDS) * 1000;
   }
 
   if (response.status === 204) return undefined;
@@ -175,13 +245,16 @@ async function rawRequest(path: string, options: RequestOptions, csrf?: string):
       status: response.status,
       code: 'INVALID_RESPONSE',
       message: 'The server sent an unexpected response. Try again.',
+      background,
     });
+  }
+  if (typeof payload === 'object' && payload !== null) {
+    rememberRequestId((payload as { requestId?: unknown }).requestId);
   }
 
   if (!response.ok) {
-    const retryAfter = Number(response.headers.get('Retry-After'));
     if (isApiErrorBody(payload)) {
-      if (payload.error.code === 'UNAUTHENTICATED' && path !== '/auth/login') {
+      if (payload.error.code === 'UNAUTHENTICATED' && !SIGN_IN_PATHS.has(path)) {
         for (const listener of unauthenticatedListeners) listener(path);
       }
       throw new ApiError({
@@ -191,12 +264,14 @@ async function rawRequest(path: string, options: RequestOptions, csrf?: string):
         fieldErrors: payload.error.fieldErrors,
         requestId: payload.requestId,
         retryAfterSeconds: Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined,
+        background,
       });
     }
     throw new ApiError({
       status: response.status,
       code: 'INVALID_RESPONSE',
       message: 'The server sent an unexpected response. Try again.',
+      background,
     });
   }
   return payload;
@@ -256,6 +331,28 @@ export const api = {
     return (payload as ApiSuccess<T>).data;
   },
 };
+
+/**
+ * Marks a request as background polling, not user activity: the server then validates the session
+ * without extending its 30-minute idle window. Only for timers and refocus checks — never for a
+ * request the user triggered. Background requests also back off after a 429 (see
+ * backgroundPauseRemainingSeconds; the query client retries them once Retry-After has passed).
+ */
+export const BACKGROUND_ACTIVITY_HEADERS: Readonly<Record<string, string>> = Object.freeze({
+  'X-CoFoundry-Activity': 'background',
+});
+
+/**
+ * Headers for a query function: background once the query already holds data (an interval poll,
+ * a refocus check or a refetch after a mutation, which itself counted as activity). The first
+ * load of a screen is ordinary activity.
+ */
+export function pollHeaders(ctx: {
+  client: { getQueryData: (key: readonly unknown[]) => unknown };
+  queryKey: readonly unknown[];
+}): Record<string, string> {
+  return ctx.client.getQueryData(ctx.queryKey) === undefined ? {} : BACKGROUND_ACTIVITY_HEADERS;
+}
 
 /** A fresh Idempotency-Key for one user action (Section 17); reused by the CSRF retry. */
 export function newIdempotencyKey(): string {

@@ -22,3 +22,22 @@ export function SessionCta({
     </ButtonLink>
   );
 }
+
+/** "Create an account" for visitors; nothing once signed in. */
+export function SignUpCta({
+  variant = 'secondary',
+  size = 'md',
+  className,
+}: {
+  variant?: ButtonVariant;
+  size?: 'sm' | 'md' | 'lg';
+  className?: string;
+}) {
+  const { user, status } = useAuth();
+  if (user || status === 'loading') return null;
+  return (
+    <ButtonLink to="/sign-up" variant={variant} size={size} className={className}>
+      Create an account
+    </ButtonLink>
+  );
+}

@@ -3,6 +3,7 @@ import { Inbox, Lock, RefreshCw, SearchX, WifiOff } from 'lucide-react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { ApiError } from '../../lib/api/client';
 import { Button } from './Button';
+import { ErrorReference } from './MutationError';
 import { Spinner } from './Spinner';
 
 /**
@@ -129,9 +130,7 @@ export function ErrorState({
     >
       {apiError?.message ?? 'Something went wrong while loading this page.'}
       {apiError?.retryAfterSeconds ? ` Wait ${apiError.retryAfterSeconds} seconds first.` : null}
-      {apiError?.requestId ? (
-        <span className="mt-2 block text-xs text-ink-faint">Reference {apiError.requestId}</span>
-      ) : null}
+      <ErrorReference error={apiError} />
     </StateFrame>
   );
 }

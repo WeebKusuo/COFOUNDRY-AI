@@ -1,23 +1,37 @@
+import { useCallback } from 'react';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import {
   API_PREFIX,
   INTERVIEW_CLIENT_HEADER,
   INTERVIEW_CONSENT_POLICY_VERSION,
+  TERMINAL_PRE_SUBMIT_STATUSES,
   VERSIONS,
   type AnswerSubmitRequest,
   type CodeLanguage,
+  type InterviewAvailability,
   type InterviewConsentItem,
   type InterviewSessionView,
   type InterviewSummary,
+  type HumanReviewView,
   type ReportResponse,
+  type ReviewData,
+  type SaveReviewRequest,
 } from '@cofoundry/shared';
-import { api, newIdempotencyKey } from '../../lib/api/client';
+import {
+  ApiError,
+  BACKGROUND_ACTIVITY_HEADERS,
+  api,
+  newIdempotencyKey,
+  pollHeaders,
+} from '../../lib/api/client';
 
 export const interviewKeys = {
+  availability: ['interview-availability'] as const,
   list: (role: 'founder' | 'candidate', briefId?: string) =>
     ['interviews', role, briefId ?? 'all'] as const,
   one: (id: string) => ['interview', id] as const,
   report: (id: string) => ['interview', id, 'report'] as const,
+  review: (id: string) => ['interview', id, 'review'] as const,
 };
 
 /**
@@ -53,15 +67,43 @@ export function useInterviews(role: 'founder' | 'candidate', briefId?: string) {
   });
 }
 
+/**
+ * GET /interviews/availability: whether interviews can be requested on this server at all. While
+ * it is loading, or when it can't be read (older servers), callers keep the normal UI; the server
+ * still answers 503 SERVICE_UNAVAILABLE.
+ */
+export function useInterviewAvailability(options: { enabled?: boolean } = {}) {
+  return useQuery({
+    queryKey: interviewKeys.availability,
+    queryFn: ({ signal }) => api.get<InterviewAvailability>('/interviews/availability', { signal }),
+    enabled: options.enabled ?? true,
+    staleTime: 60_000,
+  });
+}
+
 /** Session state. Polls while the server is preparing a question or evaluating. */
 export function useInterview(id: string, options: { clientId?: string; poll?: boolean } = {}) {
+  const qc = useQueryClient();
   return useQuery({
     queryKey: interviewKeys.one(id),
-    queryFn: ({ signal }) =>
-      api.get<InterviewSessionView>(`/interviews/${encodeURIComponent(id)}`, {
-        signal,
-        headers: clientHeaders(options.clientId),
-      }),
+    queryFn: async (ctx) => {
+      const before = qc.getQueryData<InterviewSessionView>(interviewKeys.one(id))?.status;
+      const view = await api.get<InterviewSessionView>(`/interviews/${encodeURIComponent(id)}`, {
+        signal: ctx.signal,
+        headers: { ...pollHeaders(ctx), ...clientHeaders(options.clientId) },
+      });
+      // An invitation that expired (or was ended elsewhere) before the interview started may
+      // have given the founder's interview request back: re-read the plan.
+      if (
+        view.viewerRole === 'founder' &&
+        before !== undefined &&
+        before !== view.status &&
+        TERMINAL_PRE_SUBMIT_STATUSES.has(view.status)
+      ) {
+        void qc.invalidateQueries({ queryKey: ['billing'] });
+      }
+      return view;
+    },
     refetchInterval: (q) => {
       const d = q.state.data;
       if (!d) return false;
@@ -77,6 +119,15 @@ export function useInterview(id: string, options: { clientId?: string; poll?: bo
 function useSessionMutation<V>(
   id: string,
   fn: (vars: V) => Promise<InterviewSessionView | undefined>,
+  options: {
+    /** The transition can give the founder's interview request back: re-read the plan. */
+    refreshPlan?: boolean;
+    /**
+     * A failed call can still change the session (a refused recording uses up an attempt):
+     * re-read it before the error reaches the caller.
+     */
+    refreshOnError?: boolean;
+  } = {},
 ) {
   const qc = useQueryClient();
   return useMutation({
@@ -84,7 +135,13 @@ function useSessionMutation<V>(
     onSuccess: (data) => {
       if (data) qc.setQueryData(interviewKeys.one(id), data);
       void qc.invalidateQueries({ queryKey: ['interviews'] });
+      if (options.refreshPlan) void qc.invalidateQueries({ queryKey: ['billing'] });
     },
+    // Returned (not voided) so mutateAsync rejects only after the session was re-read.
+    onError: () =>
+      options.refreshOnError
+        ? qc.invalidateQueries({ queryKey: interviewKeys.one(id) })
+        : undefined,
   });
 }
 
@@ -101,6 +158,15 @@ export function useInvite(briefId: string) {
         { headers: { 'Idempotency-Key': newIdempotencyKey() } },
       ),
     onSuccess: () => void qc.invalidateQueries({ queryKey: ['interviews'] }),
+    onError: (err) => {
+      // 503: the AI interviewer is not configured; the availability check was stale.
+      if (err instanceof ApiError && err.code === 'SERVICE_UNAVAILABLE') {
+        void qc.invalidateQueries({ queryKey: interviewKeys.availability });
+      }
+    },
+    // Success uses one request of the allowance; a 402 means the cached allowance was stale.
+    // Either way the plan badge must be re-read from the server.
+    onSettled: () => void qc.invalidateQueries({ queryKey: ['billing'] }),
   });
 }
 
@@ -128,9 +194,16 @@ export function useInterviewActions(id: string, clientId?: string) {
           consent: { policyVersion: INTERVIEW_CONSENT_POLICY_VERSION, items: v.items },
         }),
     ),
-    decline: useSessionMutation(id, (reason: string) => send('/decline', reason ? { reason } : {})),
-    cancel: useSessionMutation(id, (reason: string) => send('/cancel', { reason })),
-    withdraw: useSessionMutation(id, () => send('/consent/withdraw')),
+    // Ending an invitation before the interview starts gives the founder's request back.
+    decline: useSessionMutation(
+      id,
+      (reason: string) => send('/decline', reason ? { reason } : {}),
+      { refreshPlan: true },
+    ),
+    cancel: useSessionMutation(id, (reason: string) => send('/cancel', { reason }), {
+      refreshPlan: true,
+    }),
+    withdraw: useSessionMutation(id, () => send('/consent/withdraw'), { refreshPlan: true }),
     prepare: useSessionMutation(id, () => send('/prepare')),
     start: useSessionMutation(id, () => send('/start')),
     attach: useSessionMutation(id, () => send('/attach')),
@@ -143,14 +216,18 @@ export function useInterviewActions(id: string, clientId?: string) {
         ...(v.skip ? { skip: true } : {}),
       }),
     ),
-    upload: useSessionMutation(id, (v: { turn: number; audio: Blob }) =>
-      api.upload<InterviewSessionView>(
-        path(id, `/turns/${v.turn}/audio`),
-        v.audio,
-        v.audio.type || 'audio/webm',
-        clientHeaders(clientId),
-        'POST',
-      ),
+    // Refused or failed recordings can still count toward the per-question limit.
+    upload: useSessionMutation(
+      id,
+      (v: { turn: number; audio: Blob }) =>
+        api.upload<InterviewSessionView>(
+          path(id, `/turns/${v.turn}/audio`),
+          v.audio,
+          v.audio.type || 'audio/webm',
+          clientHeaders(clientId),
+          'POST',
+        ),
+      { refreshOnError: true },
     ),
     saveCode: useSessionMutation(
       id,
@@ -168,21 +245,34 @@ export function useInterviewActions(id: string, clientId?: string) {
   };
 }
 
+/**
+ * Live-room heartbeat. Sent by a timer, so it is marked as background: an unattended room must
+ * not keep the sign-in session alive past its idle timeout. Answers, recordings and code saves
+ * are the candidate's activity. The function is stable, so the room's 1-second countdown
+ * re-render does not restart the heartbeat interval.
+ */
 export function useHeartbeat() {
-  return (id: string, clientId: string) =>
-    api.send<{ serverNow: string; activeElsewhere: boolean }>(
-      'POST',
-      path(id, '/heartbeat'),
-      {},
-      { headers: clientHeaders(clientId) },
-    );
+  return useCallback(
+    (id: string, clientId: string) =>
+      api.send<{ serverNow: string; activeElsewhere: boolean }>(
+        'POST',
+        path(id, '/heartbeat'),
+        {},
+        { headers: { ...BACKGROUND_ACTIVITY_HEADERS, ...clientHeaders(clientId) } },
+      ),
+    [],
+  );
 }
 
 export function useReport(id: string, enabled: boolean) {
   return useQuery({
     queryKey: interviewKeys.report(id),
     enabled,
-    queryFn: ({ signal }) => api.get<ReportResponse>(path(id, '/report'), { signal }),
+    queryFn: (ctx) =>
+      api.get<ReportResponse>(path(id, '/report'), {
+        signal: ctx.signal,
+        headers: pollHeaders(ctx),
+      }),
     refetchInterval: (q) => (q.state.data?.state === 'pending' ? 5_000 : false),
   });
 }
@@ -207,4 +297,25 @@ export async function fetchSpeech(id: string, turn: number | 'voice-test'): Prom
   const res = await fetch(url, { credentials: 'same-origin', cache: 'no-store' });
   if (!res.ok) throw new Error('Speech unavailable');
   return res.arrayBuffer();
+}
+
+/** GET /interviews/{id}/review — the founder's private review of an evaluated report. */
+export function useReview(id: string) {
+  return useQuery({
+    queryKey: interviewKeys.review(id),
+    queryFn: ({ signal }) => api.get<ReviewData>(path(id, '/review'), { signal }),
+  });
+}
+
+/** PUT /interviews/{id}/review — revision-checked; never changes the AI scores. */
+export function useSaveReview(id: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: async (body: SaveReviewRequest) =>
+      (await api.send<HumanReviewView>('PUT', path(id, '/review'), body)) as HumanReviewView,
+    onSettled: () => {
+      void qc.invalidateQueries({ queryKey: interviewKeys.review(id) });
+      void qc.invalidateQueries({ queryKey: interviewKeys.report(id) });
+    },
+  });
 }

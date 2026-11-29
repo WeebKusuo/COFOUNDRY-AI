@@ -24,6 +24,7 @@ import { formatDate } from '../briefs/status';
 import { CandidateCard } from './CandidateCard';
 import { useRecommendations, useRunSearch } from './api';
 import { useInterviews } from '../interviews/api';
+import { InterviewAllowance } from '../billing/InterviewAllowance';
 
 export function RecommendationsPage() {
   const briefs = useMyBriefs();
@@ -39,6 +40,9 @@ export function RecommendationsPage() {
         <p className="mt-2 text-ink-muted">
           Ranked by the deterministic match-v3.0 rules against one of your open briefs. Every factor
           is shown; nothing is decided by AI.
+        </p>
+        <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
+          Each interview invitation uses one request: <InterviewAllowance withLink />
         </p>
       </div>
 

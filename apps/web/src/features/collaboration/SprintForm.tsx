@@ -1,16 +1,16 @@
 import { useState, type FormEvent } from 'react';
 import {
   BRIEF_LIMITS,
-  COMPENSATION_TYPE_LABELS,
   CURRENCY,
+  MINOR_PER_BERRY,
   SPRINT_LIMITS as L,
-  compensationSummary,
+  SPRINT_PAID_NOTICE,
+  formatBerry,
   type CompensationTerms,
-  type CompensationType,
   type SprintProposalInput,
 } from '@cofoundry/shared';
-import { Button, SelectField, TextAreaField, TextField } from '../../components/ui';
-import { MutationError, fieldError } from './parts';
+import { Button, TextAreaField, TextField } from '../../components/ui';
+import { MutationError, compensationText, fieldError } from './parts';
 
 /** Local datetime-input value (no seconds) for an ISO instant, in the viewer's timezone. */
 function toLocalInput(iso: string): string {
@@ -28,6 +28,7 @@ const lines = (s: string) =>
 /**
  * Proposal editor (create and edit). Policy limits are shown up front; the server re-validates
  * everything, including the compensation floor from the brief and the 14-day deadline window.
+ * Trial sprints are always paid in whole Berry (no unpaid or credit/reference sprints).
  */
 export function SprintForm({
   initial,
@@ -62,30 +63,43 @@ export function SprintForm({
   const [hours, setHours] = useState(String(start.expectedHours));
   const [deadline, setDeadline] = useState(toLocalInput(start.deadline));
   const c0 = start.compensation;
-  const [compType, setCompType] = useState<CompensationType>(c0.type);
-  const [amount, setAmount] = useState(c0.type === 'paid' ? String(c0.amountMinor / 100) : '');
-  const [dueDays, setDueDays] = useState(c0.type === 'paid' ? String(c0.paymentDueDays) : '7');
-  const [method, setMethod] = useState(c0.type === 'paid' ? c0.methodNote : '');
-  const [benefit, setBenefit] = useState(
-    c0.type === 'credit_reference' ? c0.benefitDescription : '',
+  // Trial sprints are always paid in whole Berry (1 Berry = ₹1 = 100 paise).
+  const floorBerry = minimum.type === 'paid' ? Math.ceil(minimum.amountMinor / MINOR_PER_BERRY) : 1;
+  const [berry, setBerry] = useState(
+    c0.type === 'paid' ? String(Math.ceil(c0.amountMinor / MINOR_PER_BERRY)) : '',
   );
+  const [dueDays, setDueDays] = useState(
+    c0.type === 'paid'
+      ? String(c0.paymentDueDays)
+      : minimum.type === 'paid'
+        ? String(minimum.paymentDueDays)
+        : '7',
+  );
+  const [method, setMethod] = useState(
+    c0.type === 'paid' ? c0.methodNote : 'Berry held in CoFoundry escrow, released on completion.',
+  );
+  const [amountError, setAmountError] = useState<string | undefined>();
 
-  const compensation = (): CompensationTerms =>
-    compType === 'paid'
-      ? {
-          type: 'paid',
-          amountMinor: Math.round(Number(amount) * 100),
-          currency: CURRENCY,
-          payer: 'founder',
-          paymentDueDays: Number(dueDays),
-          methodNote: minimum.type === 'paid' ? minimum.methodNote : method.trim(),
-        }
-      : compType === 'credit_reference'
-        ? { type: 'credit_reference', benefitDescription: benefit.trim() }
-        : { type: 'unpaid' };
+  const compensation = (): CompensationTerms => ({
+    type: 'paid',
+    amountMinor: Number(berry) * MINOR_PER_BERRY,
+    currency: CURRENCY,
+    payer: 'founder',
+    paymentDueDays: Number(dueDays),
+    methodNote: minimum.type === 'paid' ? minimum.methodNote : method.trim(),
+  });
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
+    if (!/^\d+$/.test(berry.trim()) || Number(berry) < 1) {
+      setAmountError('Enter a whole number of Berry (at least 1).');
+      return;
+    }
+    if (Number(berry) < floorBerry) {
+      setAmountError(`The brief promised ${formatBerry(floorBerry)}; the sprint can’t offer less.`);
+      return;
+    }
+    setAmountError(undefined);
     const at = new Date(deadline);
     onSubmit({
       title: title.trim(),
@@ -152,48 +166,53 @@ export function SprintForm({
         />
       </div>
       <fieldset className="flex flex-col gap-3 rounded-lg border border-line p-4">
-        <legend className="px-1 text-sm font-semibold text-ink">Compensation</legend>
+        <legend className="px-1 text-sm font-semibold text-ink">Payment</legend>
+        <p className="text-sm text-ink">{SPRINT_PAID_NOTICE}</p>
         <p className="text-sm text-ink-muted">
-          The brief promised: {compensationSummary(minimum)}. The sprint can keep these terms or
-          improve them, never lower them.
+          The brief promised: {compensationText(minimum)}.{' '}
+          {minimum.type === 'paid'
+            ? `The sprint can pay the same or more (at least ${formatBerry(floorBerry)}), never less.`
+            : 'The sprint must still offer an amount in Berry.'}
         </p>
-        <SelectField
-          label="Type"
-          value={compType}
-          error={fieldError(error, 'compensation.type')}
-          onChange={(e) => setCompType(e.target.value as CompensationType)}
-        >
-          {(['paid', 'credit_reference', 'unpaid'] as const).map((t) => (
-            <option key={t} value={t}>
-              {COMPENSATION_TYPE_LABELS[t]}
-            </option>
-          ))}
-        </SelectField>
-        {compType === 'paid' ? (
-          <div className="grid gap-3 sm:grid-cols-2">
+        {fieldError(error, 'compensation.type') ? (
+          <p className="text-sm font-medium text-danger">
+            {fieldError(error, 'compensation.type')}
+          </p>
+        ) : null}
+        <div className="grid gap-3 sm:grid-cols-2">
+          <TextField
+            label="Amount (Berry)"
+            inputMode="numeric"
+            pattern="[0-9]*"
+            value={berry}
+            hint={
+              /^\d+$/.test(berry.trim()) && Number(berry) > 0
+                ? `${formatBerry(Number(berry))} = ₹${Number(berry).toLocaleString('en-IN')}, held from the founder’s wallet when the sprint starts.`
+                : '1 Berry = ₹1. Whole Berry only.'
+            }
+            error={amountError ?? fieldError(error, 'compensation.amountMinor')}
+            onChange={(e) => {
+              setBerry(e.target.value.trim());
+              setAmountError(undefined);
+            }}
+          />
+          <TextField
+            label="Payment due (days after submission)"
+            type="number"
+            min={BRIEF_LIMITS.paymentDueDaysMin}
+            max={BRIEF_LIMITS.paymentDueDaysMax}
+            value={dueDays}
+            hint="Informational: the held Berry is released through escrow."
+            error={fieldError(error, 'compensation.paymentDueDays')}
+            onChange={(e) => setDueDays(e.target.value)}
+          />
+          <div className="sm:col-span-2">
             <TextField
-              label="Amount (INR)"
-              type="number"
-              min={1}
-              value={amount}
-              error={fieldError(error, 'compensation.amountMinor')}
-              onChange={(e) => setAmount(e.target.value)}
-            />
-            <TextField
-              label="Payment due (days after submission)"
-              type="number"
-              min={BRIEF_LIMITS.paymentDueDaysMin}
-              max={BRIEF_LIMITS.paymentDueDaysMax}
-              value={dueDays}
-              error={fieldError(error, 'compensation.paymentDueDays')}
-              onChange={(e) => setDueDays(e.target.value)}
-            />
-            <TextField
-              label="How you will pay"
+              label="Payment note"
               hint={
                 minimum.type === 'paid'
-                  ? 'Fixed by the brief; other paid-term changes need a new brief.'
-                  : undefined
+                  ? 'Copied from the brief and shown with the terms; the sprint itself is paid in Berry through escrow.'
+                  : 'Shown with the terms. The sprint is paid in Berry through escrow.'
               }
               value={minimum.type === 'paid' ? minimum.methodNote : method}
               readOnly={minimum.type === 'paid'}
@@ -202,16 +221,7 @@ export function SprintForm({
               onChange={(e) => setMethod(e.target.value)}
             />
           </div>
-        ) : null}
-        {compType === 'credit_reference' ? (
-          <TextAreaField
-            label="Credit or reference offered"
-            value={benefit}
-            maxLength={BRIEF_LIMITS.benefitDescriptionMax}
-            error={fieldError(error, 'compensation.benefitDescription')}
-            onChange={(e) => setBenefit(e.target.value)}
-          />
-        ) : null}
+        </div>
       </fieldset>
       <div className="flex flex-wrap gap-2">
         <Button type="submit" loading={pending}>

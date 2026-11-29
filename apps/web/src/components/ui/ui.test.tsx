@@ -8,6 +8,7 @@ import { TextField } from './Field';
 import { Switch } from './Switch';
 import { Tabs } from './Tabs';
 import { QueryState } from './States';
+import { MutationError } from './MutationError';
 
 describe('Button', () => {
   it('defaults to type="button" so it never submits forms by accident', () => {
@@ -164,5 +165,33 @@ describe('QueryState', () => {
       </QueryState>,
     );
     expect(screen.getByText('hello')).toBeInTheDocument();
+  });
+});
+
+describe('MutationError', () => {
+  it('shows the server message and the requestId as a reference', () => {
+    const error = new ApiError({
+      status: 409,
+      code: 'INVALID_STATE',
+      message: 'This offer was already accepted.',
+      requestId: '9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f',
+    });
+    render(<MutationError error={error} title="Could not accept" />);
+    const alert = screen.getByRole('alert');
+    expect(alert).toHaveTextContent('Could not accept');
+    expect(alert).toHaveTextContent('This offer was already accepted.');
+    expect(alert).toHaveTextContent('Reference 9f1c2d3e-4b5a-4c6d-8e7f-0a1b2c3d4e5f');
+  });
+
+  it('renders nothing for non-API errors and no reference without a requestId', () => {
+    const { container } = render(<MutationError error={new Error('x')} />);
+    expect(container).toBeEmptyDOMElement();
+    render(
+      <MutationError
+        error={new ApiError({ status: 0, code: 'NETWORK_ERROR', message: 'Offline.' })}
+      />,
+    );
+    expect(screen.getByRole('alert')).toHaveTextContent('Offline.');
+    expect(screen.queryByText(/Reference/)).not.toBeInTheDocument();
   });
 });

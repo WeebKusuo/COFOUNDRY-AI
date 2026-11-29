@@ -19,7 +19,8 @@ import {
 } from '../../components/ui';
 import { formatDate } from '../briefs/status';
 import { BlockControl, ReportControl } from '../safety/SafetyActions';
-import { useEndMatch, useMatch, useMatches, useProposeSprint } from './api';
+import { newOfferHref } from '../offers/NewOfferPage';
+import { useEndMatch, useMatch, useMatches, useProposeSprint, useSprint } from './api';
 import {
   MatchStatusBadge,
   MutationError,
@@ -91,7 +92,7 @@ function ProposeSprint({ m }: { m: MatchView }) {
       <Card as="section" aria-labelledby="propose-heading" className="flex flex-col gap-3">
         <CardHeader
           title={<span id="propose-heading">Trial sprint</span>}
-          description="One small, bounded trial (1-10 hours, deadline within 14 days) agreed by both of you before work starts."
+          description="One small, bounded, paid trial (1-10 hours, deadline within 14 days) agreed by both of you before work starts. The founder’s Berry is held when it starts and released when it completes."
         />
         <Button className="self-start" onClick={() => setOpen(true)}>
           Propose a trial sprint
@@ -122,6 +123,14 @@ function Body({ m }: { m: MatchView }) {
   const end = useEndMatch(m.id);
   const [reason, setReason] = useState('');
   const founder = m.viewerRole === 'founder';
+  // The same query SprintPanel reads (no extra request). Only Berry actually held for started,
+  // unsubmitted work stays held for the claim window; older sprints may have no escrow at all.
+  const sprint = useSprint(m.sprint?.id ?? null).data;
+  const claimWindowOnEnd =
+    founder &&
+    sprint?.status === 'active' &&
+    sprint.payment?.status === 'held' &&
+    !sprint.submittedAt;
   const other = founder ? m.candidate : m.founder;
   const base = founder ? '/founder' : '/candidate';
   return (
@@ -173,7 +182,11 @@ function Body({ m }: { m: MatchView }) {
         <Card as="section" aria-labelledby="end-heading" className="flex flex-col gap-3">
           <CardHeader
             title={<span id="end-heading">End the match</span>}
-            description="Either of you can end it at any time. An unfinished sprint is cancelled. This cannot be undone."
+            description={`Either of you can end it at any time. An unfinished sprint is cancelled. ${
+              claimWindowOnEnd
+                ? 'Its work has started, so the held Berry stays held for a few days so the contributor can claim payment for work already done; without a claim it comes back to you. '
+                : ''
+            }This cannot be undone.`}
           />
           <div className="flex flex-wrap items-end gap-3">
             <TextField
@@ -202,6 +215,15 @@ function Body({ m }: { m: MatchView }) {
             label={`Report ${other.displayName}`}
           />
           <BlockControl userId={other.userId} name={other.displayName} />
+          {founder ? (
+            <ButtonLink
+              to={newOfferHref(other.userId, m.briefId)}
+              state={{ contributorName: other.displayName }}
+              variant="secondary"
+            >
+              Make an offer
+            </ButtonLink>
+          ) : null}
         </div>
       ) : null}
     </div>

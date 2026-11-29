@@ -229,11 +229,16 @@ export const EXPECTED_QUESTIONS = 6;
 
 export const EVIDENCE_LEVELS = ['strong', 'moderate', 'limited', 'insufficient'] as const;
 export type EvidenceLevel = (typeof EVIDENCE_LEVELS)[number];
+/**
+ * Display labels for the overall `evidenceLevel` key. Despite the key's name it is a band of the
+ * AI score (>= EVIDENCE_BANDS.strong, >= .moderate, below) — not a measure of how much evidence
+ * exists. How much evidence the assessment rests on is the report's reliability section.
+ */
 export const EVIDENCE_LEVEL_LABELS: Readonly<Record<EvidenceLevel, string>> = {
-  strong: 'Strong evidence of competency',
-  moderate: 'Mixed evidence',
-  limited: 'Limited evidence',
-  insufficient: 'Insufficient evidence to assess',
+  strong: 'High AI score band',
+  moderate: 'Middle AI score band',
+  limited: 'Low AI score band',
+  insufficient: 'Too little evidence for a band',
 };
 export const EVIDENCE_BANDS = { strong: 75, moderate: 50 } as const;
 

@@ -1,0 +1,15 @@
+# CoFoundry AI API — runtime dependencies (pinned). Install: pip install -r requirements.txt
+# Audit: python -m pip_audit -r requirements.txt
+fastapi==0.165.0
+starlette==1.10.0
+uvicorn[standard]==0.54.0
+pydantic==2.14.4
+pydantic-settings==2.16.3
+pymongo==4.20.2
+argon2-cffi==25.1.0
+pyotp==2.12.2
+segno==1.6.6
+httpx==0.29.0
+pypdf==7.2.0
+cryptography==50.0.2
+idna==3.20

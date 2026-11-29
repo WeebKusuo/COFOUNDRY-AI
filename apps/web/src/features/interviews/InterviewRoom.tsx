@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react';
 import { Link, useParams } from 'react-router';
 import {
   CircleStop,
@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import {
   INTERVIEW_LIMITS,
+  LIVE_STATUSES,
   QUESTION_TYPE_LABELS,
   TURN_INTENT_LABELS,
   type InterviewSessionView,
@@ -87,6 +88,109 @@ function Transcript({ turns }: { turns: TurnView[] }) {
   );
 }
 
+type RecordingProblemKind = 'refused' | 'too_long' | 'unavailable' | 'limit' | 'other';
+
+interface RecordingProblem {
+  kind: RecordingProblemKind;
+  message: string;
+  /** Recording attempts used for the question before the failed upload. */
+  usedBefore: number;
+}
+
+/**
+ * Sorts an upload failure into what the candidate can do next. The API answers 422 when it
+ * refuses the recording (unreadable or unsupported audio, or too long), 503 when transcription is
+ * unavailable, and 409 once the per-question recordings are used up. The speech service's own
+ * reason is not passed through; the API message is shown as is.
+ */
+function recordingProblemOf(err: unknown, usedBefore: number): RecordingProblem {
+  if (!(err instanceof ApiError)) {
+    return {
+      kind: 'other',
+      message: 'Transcription failed. Try again or type your answer.',
+      usedBefore,
+    };
+  }
+  const kind: RecordingProblemKind =
+    err.status === 503 || err.code === 'SERVICE_UNAVAILABLE'
+      ? 'unavailable'
+      : err.code === 'VALIDATION_FAILED'
+        ? /at most [\d.]+ minutes?/i.test(err.message)
+          ? 'too_long'
+          : 'refused'
+        : err.code === 'INVALID_STATE' && /record at most \d+ times/i.test(err.message)
+          ? 'limit'
+          : 'other';
+  return { kind, message: err.message, usedBefore };
+}
+
+const RECORDING_PROBLEM_TITLES: Record<RecordingProblemKind, string> = {
+  refused: 'This recording could not be read',
+  too_long: 'This recording is too long',
+  unavailable: 'Transcription is unavailable right now',
+  limit: 'No recordings left for this question',
+  other: 'The recording was not transcribed',
+};
+
+function RecordingProblemAlert({
+  problem,
+  used,
+  hasDraft,
+  typed,
+  onType,
+}: {
+  problem: RecordingProblem;
+  /** Attempts used for this question now (re-read from the server after the failure). */
+  used: number;
+  hasDraft: boolean;
+  typed: boolean;
+  onType: () => void;
+}) {
+  const max = INTERVIEW_LIMITS.maxRecordingsPerTurn;
+  const left = Math.max(0, max - used);
+  const counted = used > problem.usedBefore;
+  const leftText =
+    left === 0
+      ? 'You have no recordings left for this question.'
+      : `You have ${left} of ${max} recordings left for this question.`;
+  const fallback = hasDraft
+    ? 'You can still correct the transcript above and submit it.'
+    : typed
+      ? 'The answer box is open for typing; “Answer by voice” tries the microphone again.'
+      : 'Typing your answer works just as well.';
+  let detail = '';
+  if (problem.kind === 'unavailable') {
+    detail = counted
+      ? `This attempt counted toward your ${max} recordings. ${leftText}`
+      : `This attempt was not counted, but if transcription fails again on this question, that attempt may count toward your ${max} recordings.`;
+  } else if (problem.kind !== 'limit') {
+    detail = counted ? `This attempt counted toward your ${max} recordings. ${leftText}` : leftText;
+  }
+  return (
+    <Alert
+      tone={problem.kind === 'other' ? 'danger' : 'caution'}
+      title={RECORDING_PROBLEM_TITLES[problem.kind]}
+      live
+      action={
+        !typed && !hasDraft ? (
+          <Button
+            variant="secondary"
+            size="sm"
+            icon={<Keyboard className="size-4" aria-hidden="true" />}
+            onClick={onType}
+          >
+            Type your answer instead
+          </Button>
+        ) : null
+      }
+    >
+      <p>{problem.message}</p>
+      {detail ? <p className="mt-1">{detail}</p> : null}
+      <p className="mt-1">{fallback}</p>
+    </Alert>
+  );
+}
+
 function Room({ view }: { view: InterviewSessionView }) {
   const clientId = roomClientId(view.id);
   const actions = useInterviewActions(view.id, clientId);
@@ -99,8 +203,17 @@ function Room({ view }: { view: InterviewSessionView }) {
   const [typed, setTyped] = useState(view.consent?.items.speech_transcription !== true);
   const [text, setText] = useState('');
   const [error, setError] = useState<string | null>(null);
+  const [recordingProblem, setRecordingProblem] = useState<RecordingProblem | null>(null);
   const [confirmFinish, setConfirmFinish] = useState(false);
   const spoken = useRef(new Set<number>());
+  // "Type your answer instead" removes itself, so focus moves to the answer box it opens.
+  const answerId = useId();
+  const focusAnswer = useRef(false);
+  useEffect(() => {
+    if (!typed || !focusAnswer.current) return;
+    focusAnswer.current = false;
+    document.getElementById(answerId)?.focus();
+  }, [typed, answerId]);
 
   const voiceConsent = view.consent?.items.speech_transcription === true;
   const voiceAllowed = voiceConsent && view.readiness?.speechToText.available === true;
@@ -111,18 +224,24 @@ function Room({ view }: { view: InterviewSessionView }) {
       ? (view.turns.find((t) => t.index === view.currentTurnIndex) ?? null)
       : null;
   const remaining = useCountdown(view.conversationDeadline, view.serverNow);
+  // Attempts used for this question, refused ones included (the draft only counts successes).
+  const recordingsUsed = current?.recordingsUsed ?? current?.draft?.recordingsUsed ?? 0;
+  const recordingsLeft = Math.max(0, INTERVIEW_LIMITS.maxRecordingsPerTurn - recordingsUsed);
   const thinking =
     view.generation.status === 'running' || actions.upload.isPending || actions.answer.isPending;
 
-  // Keep the session marked as active while the room is open.
+  // Keep this window marked as the connected one, only while the interview is live: on the
+  // submitted or ended screen a running timer would never stop. The heartbeat is a timer, not
+  // user activity, so it does not extend the sign-in session's idle window (see useHeartbeat).
+  const live = LIVE_STATUSES.has(view.status);
   useEffect(() => {
-    if (view.activeElsewhere) return;
+    if (view.activeElsewhere || !live) return;
     const t = window.setInterval(
       () => void heartbeat(view.id, clientId).catch(() => undefined),
       INTERVIEW_LIMITS.heartbeatSeconds * 1000,
     );
     return () => window.clearInterval(t);
-  }, [heartbeat, view.id, clientId, view.activeElsewhere]);
+  }, [heartbeat, view.id, clientId, view.activeElsewhere, live]);
 
   // Draft transcript arrives from the server after an upload.
   useEffect(() => {
@@ -131,6 +250,7 @@ function Room({ view }: { view: InterviewSessionView }) {
   useEffect(() => {
     setText('');
     setError(null);
+    setRecordingProblem(null);
   }, [view.currentTurnIndex]);
 
   // Server voice when available, otherwise the browser's on-device voice; always shown as text.
@@ -178,6 +298,7 @@ function Room({ view }: { view: InterviewSessionView }) {
 
   async function startRecording() {
     setError(null);
+    setRecordingProblem(null);
     const stream = mic.stream() ?? (await mic.request());
     if (!stream || !current) {
       setError('The microphone is not available. Type your answer instead.');
@@ -192,14 +313,17 @@ function Room({ view }: { view: InterviewSessionView }) {
     setRecording(rec);
     const blob = await rec.done;
     setRecording(null);
+    const usedBefore = recordingsUsed;
     try {
       await actions.upload.mutateAsync({ turn: current.index, audio: blob });
     } catch (err) {
-      setError(
-        err instanceof ApiError
-          ? err.message
-          : 'Transcription failed. Try again or type your answer.',
-      );
+      // The session is re-read before this runs, so recordingsUsed already includes the attempt.
+      const problem = recordingProblemOf(err, usedBefore);
+      setRecordingProblem(problem);
+      // Keep the interview moving: without a transcript to correct, fall back to typing.
+      if ((problem.kind === 'unavailable' || problem.kind === 'limit') && !current.draft) {
+        setTyped(true);
+      }
     }
   }
 
@@ -416,11 +540,7 @@ function Room({ view }: { view: InterviewSessionView }) {
                 ) : (
                   <Button
                     icon={<Mic className="size-4" aria-hidden="true" />}
-                    disabled={
-                      speaking ||
-                      thinking ||
-                      (current.draft?.recordingsUsed ?? 0) >= INTERVIEW_LIMITS.maxRecordingsPerTurn
-                    }
+                    disabled={speaking || thinking || recordingsLeft === 0}
                     loading={actions.upload.isPending}
                     onClick={() => void startRecording()}
                   >
@@ -432,7 +552,11 @@ function Room({ view }: { view: InterviewSessionView }) {
                     ? 'Recording… it stops after a long pause, or press Done.'
                     : actions.upload.isPending
                       ? 'Transcribing…'
-                      : `Up to ${INTERVIEW_LIMITS.audioMaxSeconds / 60} minutes per answer.`}
+                      : recordingsLeft === 0
+                        ? 'No recordings left for this question. Correct the transcript or type your answer.'
+                        : recordingsUsed > 0
+                          ? `${recordingsLeft} of ${INTERVIEW_LIMITS.maxRecordingsPerTurn} recordings left for this question.`
+                          : `Up to ${INTERVIEW_LIMITS.audioMaxSeconds / 60} minutes per answer.`}
                 </span>
               </div>
             ) : null}
@@ -461,11 +585,24 @@ function Room({ view }: { view: InterviewSessionView }) {
             ) : null}
             {typed || current.draft ? (
               <TextAreaField
+                id={answerId}
                 label={typed ? 'Type your answer' : 'Transcript (you can correct it)'}
                 value={text}
                 maxLength={INTERVIEW_LIMITS.answerMaxChars}
                 counter={`${text.length}/${INTERVIEW_LIMITS.answerMaxChars}`}
                 onChange={(e) => setText(e.target.value)}
+              />
+            ) : null}
+            {recordingProblem ? (
+              <RecordingProblemAlert
+                problem={recordingProblem}
+                used={recordingsUsed}
+                hasDraft={!!current.draft}
+                typed={typed}
+                onType={() => {
+                  focusAnswer.current = true;
+                  setTyped(true);
+                }}
               />
             ) : null}
             {error ? (

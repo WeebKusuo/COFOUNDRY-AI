@@ -1,0 +1,14 @@
+# Optional error tracking (SENTRY_DSN) for the production install: the runtime lock plus the
+# pinned Sentry SDK and its dependencies, each with the sha256 of its release files.
+#   pip install --require-hashes -r requirements-sentry-lock.txt   (npm run api:setup:prod -- --with-sentry)
+# Same sentry-sdk pin as requirements-sentry.txt and the `sentry` extra in pyproject.toml.
+-r requirements-lock.txt
+
+sentry-sdk==2.77.0 \
+    --hash=sha256:23ae3aa73b440ad45f335a7e10218df73dce1a951d6e2743da7a03ad1f173870 \
+    --hash=sha256:994e09dc433129323511c424c31f6f1a3c7ae2950c7b224d3cdea85d7b20d11e
+    # via -r requirements-sentry.txt
+urllib3==2.8.0 \
+    --hash=sha256:0cf3cae568d36aa9576b28dfb35f11328f1cb974ca7647d9475ebb86c75ac6e3 \
+    --hash=sha256:63bf2ead4c879426ebf22ef2a781eeb4aa3b4ae798a0435506f8687fd5bb9b63
+    # via sentry-sdk

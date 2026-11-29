@@ -2,19 +2,31 @@ import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { ArrowLeft } from 'lucide-react';
 import type { InterviewSessionView } from '@cofoundry/shared';
-import { Alert, Button, Card, CardHeader, QueryState, TextField } from '../../components/ui';
+import {
+  Alert,
+  Button,
+  ButtonLink,
+  Card,
+  CardHeader,
+  QueryState,
+  TextField,
+} from '../../components/ui';
 import { ApiError } from '../../lib/api/client';
 import { formatDate } from '../briefs/status';
-import { useInterview, useInterviewActions } from './api';
+import { useInterview, useInterviewActions, useInterviewAvailability } from './api';
 import { ReportSection } from './ReportView';
 import { SendRequestPanel } from '../collaboration/RequestPages';
 import { BlockControl, ReportControl } from '../safety/SafetyActions';
 import { EvaluationBadge, InterviewStatusBadge } from './status';
+import { newOfferHref } from '../offers/NewOfferPage';
 
 function Body({ view }: { view: InterviewSessionView }) {
   const actions = useInterviewActions(view.id);
   const [reason, setReason] = useState('');
   const canCancel = view.allowedActions.includes('cancel');
+  const unstarted = view.status === 'invited' || view.status === 'accepted';
+  const availability = useInterviewAvailability({ enabled: canCancel && unstarted });
+  const refundsRequest = unstarted && availability.data?.refundsUnstartedInvitations === true;
   return (
     <div className="flex flex-col gap-6">
       <div className="flex flex-col gap-2">
@@ -67,10 +79,17 @@ function Body({ view }: { view: InterviewSessionView }) {
                 variant="danger"
                 disabled={reason.trim().length === 0}
                 loading={actions.cancel.isPending}
+                aria-describedby={refundsRequest ? 'cancel-refund-note' : undefined}
                 onClick={() => actions.cancel.mutate(reason.trim())}
               >
                 Cancel interview
               </Button>
+              {refundsRequest ? (
+                <p id="cancel-refund-note" className="w-full text-sm text-ink-muted">
+                  The interview hasn’t started, so cancelling gives your interview request back. It
+                  also comes back if the candidate declines or the invitation expires.
+                </p>
+              ) : null}
             </div>
           ) : null}
           {actions.cancel.error instanceof ApiError ? (
@@ -82,6 +101,7 @@ function Body({ view }: { view: InterviewSessionView }) {
       ) : view.allowedActions.includes('view_report') ? (
         <ReportSection
           interviewId={view.id}
+          reviewable
           actions={(report) => (
             <SendRequestPanel
               briefId={view.briefId}
@@ -114,6 +134,13 @@ function Body({ view }: { view: InterviewSessionView }) {
             label="Report a problem"
           />
           <BlockControl userId={view.candidateUserId} name={view.candidate.displayName} />
+          <ButtonLink
+            to={newOfferHref(view.candidateUserId, view.briefId)}
+            state={{ contributorName: view.candidate.displayName }}
+            variant="secondary"
+          >
+            Make an offer
+          </ButtonLink>
         </div>
       ) : null}
     </div>

@@ -1,11 +1,15 @@
 import type { ReactNode } from 'react';
 import {
-  EXTERNAL_PAYMENT_NOTICE,
   IP_POLICY_NOTICE,
   MATCH_REQUEST_STATUS_LABELS,
   MATCH_STATUS_LABELS,
+  MINOR_PER_BERRY,
+  SPRINT_PAID_NOTICE,
   SPRINT_STATUS_LABELS,
   compensationSummary,
+  formatBerry,
+  formatInr,
+  formatRupees,
   type CompensationTerms,
   type MatchRequestStatus,
   type MatchStatus,
@@ -53,10 +57,36 @@ export function SprintStatusBadge({ status }: { status: SprintStatus }) {
   return <Badge tone={SPRINT_TONE[status]}>{SPRINT_STATUS_LABELS[status]}</Badge>;
 }
 
+/**
+ * How role payments work now that agreed work is paid through Berry escrow. Replaces the shared
+ * EXTERNAL_PAYMENT_NOTICE ("payments happen outside CoFoundry") in the UI, which is no longer true
+ * for offers and trial sprints.
+ */
+export const ROLE_PAYMENT_NOTICE =
+  'Agreed work (offers) and trial sprints are paid in Berry through CoFoundry escrow: the Berry is held before work starts and released when the work is accepted. 1 Berry = ₹1. CoFoundry doesn’t process or verify any other payment arranged outside the platform.';
+
+/**
+ * Brief and sprint amounts are stored in paise; 1 Berry = ₹1 = 100 paise. "🍓 2,000 Berry
+ * (₹2,000)". An older brief with paise keeps its exact rupee amount.
+ */
+export function formatTermsAmount(amountMinor: number): string {
+  if (amountMinor % MINOR_PER_BERRY !== 0) return `${formatInr(amountMinor)} (INR)`;
+  const berry = amountMinor / MINOR_PER_BERRY;
+  return `${formatBerry(berry)} (${formatRupees(berry)})`;
+}
+
+/** One-line terms summary with paid amounts in Berry (compensationSummary shows rupees only). */
+export function compensationText(terms: CompensationTerms): string {
+  if (terms.type === 'paid') {
+    return `Paid · ${formatTermsAmount(terms.amountMinor)} within ${terms.paymentDueDays} days of submission`;
+  }
+  return compensationSummary(terms);
+}
+
 export function CompensationText({ terms }: { terms: CompensationTerms }) {
   return (
     <span>
-      {compensationSummary(terms)}
+      {compensationText(terms)}
       {terms.type === 'paid' ? ` · ${terms.methodNote}` : ''}
       {terms.type === 'credit_reference' ? ` · ${terms.benefitDescription}` : ''}
     </span>
@@ -72,12 +102,14 @@ export function TermsList({ terms }: { terms: TermsSnapshot }) {
       <Row label="Compensation">
         <CompensationText terms={terms.compensation} />
       </Row>
-      <Row label="Trial cap">At most {terms.trialCapHours} hours in total</Row>
+      <Row label="Trial sprint">
+        At most {terms.trialCapHours} hours in total. {SPRINT_PAID_NOTICE}
+      </Row>
       <Row label="Intellectual property" wide>
         {IP_POLICY_NOTICE}
       </Row>
-      <Row label="Payments" wide>
-        {EXTERNAL_PAYMENT_NOTICE}
+      <Row label="Role payments" wide>
+        {ROLE_PAYMENT_NOTICE}
       </Row>
     </dl>
   );
@@ -116,20 +148,8 @@ export function Timeline({ entries }: { entries: TimelineEntry[] }) {
 }
 
 /** One error line for a failed mutation (409/422 messages come from the server). */
-export function MutationError({
-  error,
-  title = 'That did not work',
-}: {
-  error: unknown;
-  title?: string;
-}) {
-  if (!(error instanceof ApiError)) return null;
-  return (
-    <Alert tone="danger" title={title} live>
-      {error.message}
-    </Alert>
-  );
-}
+/** Failed-mutation message with the server's reference id (shared with every screen). */
+export { MutationError } from '../../components/ui';
 
 /** Field-level message from a 422 response, matching by suffix (body.x / x / changes.x). */
 export function fieldError(error: unknown, field: string): string | undefined {

@@ -46,6 +46,10 @@ export default defineConfig({
     url: `${BASE_URL}/api/v1/health`,
     reuseExistingServer: false,
     timeout: 180_000,
+    // Without this Playwright SIGKILLs the server's process group (POSIX), so the E2E server
+    // never drops its cofoundry_e2e_<random> database. Windows has no graceful shutdown: there
+    // a later run drops databases left behind once they are a day old.
+    gracefulShutdown: { signal: 'SIGTERM', timeout: 15_000 },
     stdout: 'pipe',
     stderr: 'pipe',
   },

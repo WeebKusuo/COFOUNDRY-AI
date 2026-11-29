@@ -4,6 +4,12 @@
  * The code editor creates <style> elements at runtime; tagging every style element we create
  * with that nonce lets the strict CSP (`style-src 'self' 'nonce-…'`, no 'unsafe-inline') allow
  * them. Installed once, before the editor module loads.
+ *
+ * When payments are enabled the production CSP also sends `style-src-elem 'self'
+ * 'unsafe-inline'`, because Razorpay Checkout injects a <style> element without a nonce (the
+ * allowance sits in style-src-elem only: a nonce in the same directive would make browsers ignore
+ * 'unsafe-inline'). Tagging our style elements with the nonce still works under both policies —
+ * and remains required when payments are off — so keep it.
  */
 let installed = false;
 

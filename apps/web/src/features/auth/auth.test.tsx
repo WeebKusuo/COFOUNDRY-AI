@@ -1,10 +1,13 @@
+import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
-import { act, screen } from '@testing-library/react';
+import { act, render, renderHook, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { renderRoute } from '../../test/render';
+import { QueryClientProvider } from '@tanstack/react-query';
+import { renderRoute, testQueryClient } from '../../test/render';
 import { demoUser, installFakeApi } from '../../test/fake-api';
-import { homePathFor, safeRedirect } from '../../lib/auth';
+import { AuthProvider, homePathFor, meQueryKey, safeRedirect, useAuth } from '../../lib/auth';
 import { api } from '../../lib/api/client';
+import { useHealth } from '../../lib/api/hooks';
 
 const EMAIL = 'founder@demo.cofoundry.test';
 
@@ -102,11 +105,18 @@ describe('sign-in page', () => {
     expect(password).toHaveAttribute('type', 'text');
   });
 
-  it('states that demo accounts are shared and that there is no sign-up', async () => {
+  it('states that demo accounts are shared and links to sign-up and password reset', async () => {
     installFakeApi();
     renderRoute('/sign-in');
     expect(await screen.findByText(/Demo accounts are shared/)).toBeInTheDocument();
-    expect(screen.getByText(/no sign-up or password reset/)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'Create an account' })).toHaveAttribute(
+      'href',
+      '/sign-up',
+    );
+    expect(screen.getByRole('link', { name: 'Forgot your password?' })).toHaveAttribute(
+      'href',
+      '/forgot-password',
+    );
   });
 
   it('sends an already signed-in user straight to their workspace', async () => {
@@ -167,5 +177,48 @@ describe('redirect safety', () => {
 
   it('picks the home workspace in founder, candidate, moderator order', () => {
     expect(homePathFor(demoUser(['moderator', 'candidate']))).toBe('/candidate');
+  });
+});
+
+describe('background checks do not count as activity', () => {
+  const headersOf = (call: unknown[]) =>
+    ((call[1] as RequestInit | undefined)?.headers ?? {}) as Record<string, string>;
+  const pathOf = (call: unknown[]) => String(call[0]).replace(/^\/api\/v1/, '');
+
+  it('the first /me load is activity; every later /me re-check is marked background', async () => {
+    const { fetchFn } = installFakeApi({ user: demoUser(['founder']) });
+    const qc = testQueryClient();
+    function Probe() {
+      const { status } = useAuth();
+      return <p>{status}</p>;
+    }
+    render(
+      <QueryClientProvider client={qc}>
+        <AuthProvider>
+          <Probe />
+        </AuthProvider>
+      </QueryClientProvider>,
+    );
+    expect(await screen.findByText('signed-in')).toBeInTheDocument();
+    const meCalls = () => fetchFn.mock.calls.filter((c) => pathOf(c) === '/me');
+    expect(meCalls()).toHaveLength(1);
+    expect(headersOf(meCalls()[0]!)['X-CoFoundry-Activity']).toBeUndefined();
+    // The interval and refocus re-checks run the same query function.
+    await act(() => qc.refetchQueries({ queryKey: meQueryKey }));
+    expect(meCalls()).toHaveLength(2);
+    expect(headersOf(meCalls()[1]!)['X-CoFoundry-Activity']).toBe('background');
+  });
+
+  it('the API health poll is always background', async () => {
+    const { fetchFn } = installFakeApi({ healthy: true });
+    const qc = testQueryClient();
+    const { result } = renderHook(() => useHealth(), {
+      wrapper: ({ children }: { children: ReactNode }) => (
+        <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+      ),
+    });
+    await waitFor(() => expect(result.current.isFetched).toBe(true));
+    const health = fetchFn.mock.calls.find((c) => pathOf(c) === '/health')!;
+    expect(headersOf(health)['X-CoFoundry-Activity']).toBe('background');
   });
 });

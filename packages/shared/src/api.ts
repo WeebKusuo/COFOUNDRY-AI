@@ -27,6 +27,11 @@ export const ERROR_CODES = [
   'RESUME_REQUIRED',
   'PREPARATION_REQUIRED',
   'ACTIVE_ELSEWHERE',
+  // Added with the FastAPI backend (accounts, payments, plans).
+  'MFA_REQUIRED',
+  'EMAIL_NOT_VERIFIED',
+  'INSUFFICIENT_BALANCE',
+  'SUBSCRIPTION_REQUIRED',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];
@@ -57,6 +62,10 @@ export const ERROR_STATUS: Readonly<Record<ErrorCode, number>> = Object.freeze({
   RESUME_REQUIRED: 409,
   PREPARATION_REQUIRED: 409,
   ACTIVE_ELSEWHERE: 409,
+  MFA_REQUIRED: 403,
+  EMAIL_NOT_VERIFIED: 403,
+  INSUFFICIENT_BALANCE: 409,
+  SUBSCRIPTION_REQUIRED: 402,
 });
 
 /** Field path (dot notation) -> human-readable messages. */
@@ -85,6 +94,40 @@ export interface ApiList<T> {
 /** GET /api/v1/health — liveness only, no internals (Section 18). */
 export interface HealthData {
   status: 'ok';
+}
+
+/**
+ * POST /api/v1/client-errors (contract C5): browser crash reports. Public and CSRF-exempt, JSON
+ * only (`application/json`), at most `bodyMaxBytes`; unknown fields and over-long values are
+ * refused with 422. Answers 204; rate limited per client IP (10/min) and process-wide.
+ */
+export const CLIENT_ERRORS_PATH = '/client-errors' as const;
+
+export const CLIENT_ERROR_KINDS = ['error', 'unhandledrejection', 'react', 'resource'] as const;
+
+export type ClientErrorKind = (typeof CLIENT_ERROR_KINDS)[number];
+
+/** Field limits of a ClientErrorReport (characters), and the request body cap (bytes). */
+export const CLIENT_ERROR_LIMITS = Object.freeze({
+  messageMax: 500,
+  routeMax: 200,
+  stackMax: 4000,
+  buildIdMax: 64,
+  bodyMaxBytes: 8192,
+});
+
+/**
+ * One browser-side failure. `route` is the route TEMPLATE (`/founder/briefs/:briefId`), never a
+ * URL with a query string; no user data anywhere. `buildId` is 1-64 characters of
+ * [A-Za-z0-9._:+-]; `lastRequestId` is the requestId (UUID) of the last API response seen.
+ */
+export interface ClientErrorReport {
+  kind: ClientErrorKind;
+  message: string;
+  route: string;
+  stack?: string;
+  buildId?: string;
+  lastRequestId?: string;
 }
 
 export function isErrorCode(value: unknown): value is ErrorCode {

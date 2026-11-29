@@ -1,0 +1,152 @@
+# Quality gate and dependency scanning for every push to main and every pull request, plus a
+# weekly run so new advisories against unchanged dependencies are noticed. The same commands
+# run locally: npm run verify, npm run test:speech, npm run audit.
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+  schedule:
+    - cron: '23 4 * * 1'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  FORCE_COLOR: '1'
+  PIP_DISABLE_PIP_VERSION_CHECK: '1'
+  NPM_CONFIG_UPDATE_NOTIFIER: 'false'
+
+jobs:
+  web:
+    name: Format, lint, typecheck, web and script tests, build
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - id: install
+        run: npm ci
+      # Every check runs even when an earlier one failed, so one run shows all problems.
+      - name: Format (Prettier)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run format:check
+      - name: Lint (ESLint)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run lint
+      - name: Typecheck
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run typecheck
+      - name: Web and shared tests (Vitest)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run test:web
+      - name: Script tests (node:test)
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run test:scripts
+      - name: Build
+        if: ${{ !cancelled() && steps.install.outcome == 'success' }}
+        run: npm run build
+
+  api:
+    name: API (ruff, pytest on a MongoDB replica set)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # Only for scripts/api.mjs (Node built-ins): no npm install needed.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: apps/api/requirements*.txt
+      # The pytest harness (apps/api/tests/conftest.py) starts its own throwaway single-node
+      # replica set from the mongod binary on PATH.
+      - name: Install mongod (MongoDB 8.0)
+        run: |
+          curl -fsSL https://pgp.mongodb.com/server-8.0.asc \
+            | sudo gpg --dearmor -o /usr/share/keyrings/mongodb-server-8.0.gpg
+          echo "deb [ arch=amd64 signed-by=/usr/share/keyrings/mongodb-server-8.0.gpg ] https://repo.mongodb.org/apt/ubuntu noble/mongodb-org/8.0 multiverse" \
+            | sudo tee /etc/apt/sources.list.d/mongodb-org-8.0.list
+          sudo apt-get update -q
+          sudo apt-get install -y -q mongodb-org-server
+          mongod --version
+      - id: setup
+        run: npm run api:setup
+      - name: Tests (pytest)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: npm run test:api
+      - name: Lint (ruff)
+        if: ${{ !cancelled() && steps.setup.outcome == 'success' }}
+        run: npm run lint:api
+
+  speech:
+    name: Speech service tests (real media decoding)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    defaults:
+      run:
+        working-directory: services/speech
+    env:
+      # A missing PyAV must fail the job, not skip the decompression-bomb tests.
+      SPEECH_REQUIRE_MEDIA_TESTS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+          cache: pip
+          cache-dependency-path: services/speech/requirements.txt
+      - run: python -m venv .venv && .venv/bin/python -m pip install -r requirements.txt
+      - run: .venv/bin/python -m unittest discover -s tests -t . -v
+      # pip-audit -r (audit job) resolves the unpinned transitive dependencies to their newest
+      # versions; this audits the packages that were actually installed and tested above.
+      - name: pip-audit of the installed speech environment
+        run: |
+          python -m pip install pip-audit==2.10.1
+          site="$(.venv/bin/python -c 'import sysconfig; print(sysconfig.get_paths()["purelib"])')"
+          python -m pip_audit --progress-spinner off --path "$site"
+
+  audit:
+    name: Dependency audit (npm audit, pip-audit)
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      # npm audit reads package-lock.json; no install needed.
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.12'
+      - run: python -m pip install pip-audit==2.10.1
+      # Fails on high/critical advisories in shipped workspaces unless allow-listed with a
+      # reason and an expiry date in scripts/audit-allowlist.json.
+      - name: npm audit (web, shared)
+        run: npm run audit:web
+      # pip-audit fails on any known vulnerability. Both files pin their direct dependencies
+      # exactly; the speech job also audits its installed environment.
+      - name: pip-audit apps/api
+        run: python -m pip_audit --progress-spinner off -r apps/api/requirements.txt
+      - name: pip-audit services/speech
+        run: python -m pip_audit --progress-spinner off -r services/speech/requirements.txt

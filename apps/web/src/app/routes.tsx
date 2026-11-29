@@ -8,6 +8,12 @@ import { NotFoundPage } from '../features/NotFoundPage';
 import { WORKSPACES } from '../features/workspace/nav';
 import { PlannedScreen, WorkspaceHome } from '../features/workspace/WorkspacePages';
 import { SignInPage } from '../features/auth/SignInPage';
+import { SignUpPage } from '../features/auth/SignUpPage';
+import {
+  ForgotPasswordPage,
+  ResetPasswordPage,
+  VerifyEmailPage,
+} from '../features/auth/EmailLinkPages';
 import { RequireRole } from '../features/auth/RequireRole';
 import { CandidateProfilePage } from '../features/profile/CandidateProfilePage';
 import { FounderProfilePage } from '../features/profile/FounderProfilePage';
@@ -24,6 +30,16 @@ import { RequestDetailPage, SentRequestsPage } from '../features/collaboration/R
 import { MatchDetailPage, MatchListPage } from '../features/collaboration/MatchPages';
 import { SafetyPage } from '../features/safety/SafetyPage';
 import { CaseDetailPage, CaseQueuePage } from '../features/safety/ModerationPages';
+import { SecurityPage } from '../features/account/SecurityPage';
+import { WalletPage } from '../features/wallet/WalletPage';
+import { ReceiptPage } from '../features/wallet/ReceiptPage';
+import { PlanPage } from '../features/billing/PlanPage';
+import { OffersListPage } from '../features/offers/OffersPages';
+import { OfferDetailPage } from '../features/offers/OfferDetailPage';
+import { NewOfferPage } from '../features/offers/NewOfferPage';
+import { AdminPaymentsPage, AdminUsersPage, AuditLogPage } from '../features/admin/AdminPages';
+import { DisputeDetailPage, DisputesPage } from '../features/admin/DisputePages';
+import { RouteErrorPage } from './ErrorBoundary';
 import type { ReactElement } from 'react';
 import type { UserRole } from '@cofoundry/shared';
 
@@ -33,6 +49,8 @@ const SCREENS: Partial<Record<UserRole, Record<string, ReactElement>>> = {
     profile: <CandidateProfilePage />,
     inbox: <CandidateInboxPage />,
     matches: <MatchListPage viewer="candidate" />,
+    offers: <OffersListPage viewer="candidate" />,
+    wallet: <WalletPage viewer="candidate" />,
     account: <SafetyPage />,
   },
   founder: {
@@ -42,10 +60,21 @@ const SCREENS: Partial<Record<UserRole, Record<string, ReactElement>>> = {
     interviews: <InterviewListPage viewer="founder" />,
     requests: <SentRequestsPage />,
     matches: <MatchListPage viewer="founder" />,
+    offers: <OffersListPage viewer="founder" />,
+    wallet: <WalletPage viewer="founder" />,
+    plan: <PlanPage />,
     account: <SafetyPage />,
   },
   moderator: {
     cases: <CaseQueuePage />,
+    account: <SecurityPage />,
+  },
+  admin: {
+    users: <AdminUsersPage />,
+    audit: <AuditLogPage />,
+    payments: <AdminPaymentsPage />,
+    disputes: <DisputesPage />,
+    account: <SecurityPage />,
   },
 };
 
@@ -56,6 +85,9 @@ const DETAIL_ROUTES: Partial<Record<UserRole, RouteObject[]>> = {
     { path: 'interviews/:interviewId', element: <FounderInterviewPage /> },
     { path: 'requests/:requestId', element: <RequestDetailPage /> },
     { path: 'matches/:matchId', element: <MatchDetailPage /> },
+    { path: 'offers/new', element: <NewOfferPage /> },
+    { path: 'offers/:offerId', element: <OfferDetailPage viewer="founder" /> },
+    { path: 'wallet/receipts/:orderId', element: <ReceiptPage /> },
   ],
   candidate: [
     { path: 'inbox/:interviewId', element: <CandidateInterviewPage /> },
@@ -63,8 +95,10 @@ const DETAIL_ROUTES: Partial<Record<UserRole, RouteObject[]>> = {
     { path: 'interviews/:interviewId/room', element: <InterviewRoomPage /> },
     { path: 'requests/:requestId', element: <RequestDetailPage /> },
     { path: 'matches/:matchId', element: <MatchDetailPage /> },
+    { path: 'offers/:offerId', element: <OfferDetailPage viewer="candidate" /> },
   ],
   moderator: [{ path: 'cases/:caseId', element: <CaseDetailPage /> }],
+  admin: [{ path: 'disputes/:offerId', element: <DisputeDetailPage /> }],
 };
 
 /**
@@ -72,7 +106,7 @@ const DETAIL_ROUTES: Partial<Record<UserRole, RouteObject[]>> = {
  * reachable screen. Workspaces render only for a signed-in user holding that role; the server
  * enforces the same rules on every API route.
  */
-export const routes: RouteObject[] = [
+const pageRoutes: RouteObject[] = [
   {
     element: <PublicLayout />,
     children: [
@@ -81,6 +115,10 @@ export const routes: RouteObject[] = [
     ],
   },
   { path: '/sign-in', element: <SignInPage /> },
+  { path: '/sign-up', element: <SignUpPage /> },
+  { path: '/verify-email', element: <VerifyEmailPage /> },
+  { path: '/forgot-password', element: <ForgotPasswordPage /> },
+  { path: '/reset-password', element: <ResetPasswordPage /> },
   ...USER_ROLES.map((role): RouteObject => ({
     path: WORKSPACES[role].basePath,
     element: (
@@ -105,3 +143,6 @@ export const routes: RouteObject[] = [
     children: [{ path: '*', element: <NotFoundPage /> }],
   },
 ];
+
+/** A pathless root: a crash in any screen renders the branded error page and is reported. */
+export const routes: RouteObject[] = [{ errorElement: <RouteErrorPage />, children: pageRoutes }];

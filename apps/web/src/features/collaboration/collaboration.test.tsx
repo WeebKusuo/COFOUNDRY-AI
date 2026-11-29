@@ -1,5 +1,7 @@
+import type { ReactNode } from 'react';
 import { describe, expect, it } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { act, renderHook, screen, waitFor, within } from '@testing-library/react';
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query';
 import userEvent from '@testing-library/user-event';
 import type {
   CaseContextView,
@@ -10,7 +12,9 @@ import type {
   SprintView,
   TermsSnapshot,
 } from '@cofoundry/shared';
-import { renderRoute } from '../../test/render';
+import { renderRoute, testQueryClient } from '../../test/render';
+import { walletKeys } from '../wallet/api';
+import { collabKeys, useSprintActions } from './api';
 import { demoUser, installFakeApi } from '../../test/fake-api';
 
 const candidate = demoUser(['candidate'], { displayName: 'Asha' });
@@ -224,6 +228,10 @@ describe('Phase 11 — requests and matches UI', () => {
     await userEvent.click(await screen.findByRole('link', { name: terms.title }));
     expect(await screen.findByText('Your reconciliation answers were great.')).toBeInTheDocument();
     expect(screen.getByText(/1 correction request\(s\) are open/)).toBeInTheDocument();
+    // The stored evidenceLevel is a band of the AI score, labelled as such.
+    expect(screen.getByText('AI score band')).toBeInTheDocument();
+    expect(screen.getByText('High AI score band')).toBeInTheDocument();
+    expect(screen.queryByText('Evidence')).not.toBeInTheDocument();
     expect(screen.getByText(/You retain ownership/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('button', { name: 'Accept and match' }));
     expect(await screen.findByRole('link', { name: 'Open the match' })).toHaveAttribute(
@@ -300,7 +308,7 @@ describe('Phase 12-13 — sprint UI', () => {
     });
   });
 
-  it('non-monetary terms need the "no monetary payment" acknowledgement too', async () => {
+  it('legacy unpaid terms cannot be approved and nothing sends acknowledgeUnpaid', async () => {
     const unpaid = sprint({
       terms: sprintTerms({ compensation: { type: 'unpaid' } }),
       history: [],
@@ -308,18 +316,197 @@ describe('Phase 12-13 — sprint UI', () => {
     const a = recorder((m, p) => {
       if (p === `/matches/${MID}`) return ok(match());
       if (p === `/sprints/${SID}` && m === 'GET') return ok(unpaid);
-      if (p === `/sprints/${SID}/approve`) return ok(unpaid);
       return undefined;
     });
     installFakeApi({ user: candidate, routes: a.routes });
     renderRoute(`/candidate/matches/${MID}`);
-    await userEvent.click(await screen.findByLabelText(/I approve version 2/));
-    const approve = screen.getByRole('button', { name: 'Approve and start the sprint' });
-    expect(approve).toBeDisabled();
-    await userEvent.click(screen.getByLabelText(/No monetary payment promised/));
-    await userEvent.click(approve);
-    expect(a.calls.find((c) => c.path.endsWith('/approve'))!.body).toMatchObject({
-      acknowledgeUnpaid: true,
+    expect(await screen.findByText('These terms need an amount in Berry')).toBeInTheDocument();
+    await userEvent.click(screen.getByLabelText(/I approve version 2/));
+    expect(screen.getByRole('button', { name: 'Approve and start the sprint' })).toBeDisabled();
+    expect(screen.queryByLabelText(/No monetary payment promised/)).not.toBeInTheDocument();
+  });
+
+  it('shows the payment card and words INSUFFICIENT_BALANCE for the contributor', async () => {
+    const s = sprint({
+      history: [],
+      payment: {
+        amountBerry: 2000,
+        status: 'not_funded',
+        heldAt: null,
+        settledAt: null,
+        releasedBerry: 0,
+        returnedBerry: 0,
+        fundsAvailable: null,
+        resolution: null,
+        notice: 'Trial sprints are paid.',
+      },
+    });
+    const a = recorder((m, p) => {
+      if (p === `/matches/${MID}`) return ok(match());
+      if (p === `/sprints/${SID}` && m === 'GET') return ok(s);
+      if (p === `/sprints/${SID}/approve`)
+        return {
+          status: 409,
+          body: {
+            error: {
+              code: 'INSUFFICIENT_BALANCE',
+              message: 'The founder has not added enough Berry.',
+            },
+            requestId: 'r',
+          },
+        };
+      return undefined;
+    });
+    installFakeApi({ user: candidate, routes: a.routes });
+    renderRoute(`/candidate/matches/${MID}`);
+    const card = await screen.findByRole('region', { name: 'Payment' });
+    expect(within(card).getByText('Not funded yet')).toBeInTheDocument();
+    expect(within(card).getByText('🍓 2,000 Berry')).toBeInTheDocument();
+    expect(within(card).getByText(/Don’t start yet/)).toBeInTheDocument();
+    await userEvent.click(screen.getByLabelText(/I approve version 2/));
+    await userEvent.click(screen.getByRole('button', { name: 'Approve and start the sprint' }));
+    expect(
+      await screen.findByText(/The founder needs to add Berry before the sprint can start/),
+    ).toHaveTextContent('your approval was not recorded, try again later');
+    expect(a.calls.find((c) => c.path.endsWith('/approve'))!.body).toEqual({
+      expectedVersion: 2,
+      termsHash: 'b'.repeat(64),
+    });
+  });
+
+  it('prompts the founder to add Berry before approving and maps INSUFFICIENT_BALANCE', async () => {
+    const s = sprint({
+      viewerRole: 'founder',
+      proposerRole: 'candidate',
+      history: [],
+      approvals: [
+        {
+          role: 'candidate',
+          version: 2,
+          termsHash: 'b'.repeat(64),
+          approvedAt: new Date().toISOString(),
+        },
+      ],
+      payment: {
+        amountBerry: 2000,
+        status: 'not_funded',
+        heldAt: null,
+        settledAt: null,
+        releasedBerry: 0,
+        returnedBerry: 0,
+        fundsAvailable: false,
+        resolution: null,
+        notice: 'Trial sprints are paid.',
+      },
+    });
+    const a = recorder((m, p) => {
+      if (p === `/matches/${MID}`) return ok(match({ viewerRole: 'founder' }));
+      if (p === `/sprints/${SID}` && m === 'GET') return ok(s);
+      if (p === `/sprints/${SID}/approve`)
+        return {
+          status: 409,
+          body: {
+            error: { code: 'INSUFFICIENT_BALANCE', message: 'Add Berry to your wallet first.' },
+            requestId: 'r',
+          },
+        };
+      return undefined;
+    });
+    installFakeApi({ user: founder, routes: a.routes });
+    renderRoute(`/founder/matches/${MID}`);
+    expect(await screen.findByText('Add Berry before approving')).toBeInTheDocument();
+    await userEvent.click(screen.getByLabelText(/I approve version 2/));
+    await userEvent.click(screen.getByRole('button', { name: 'Approve and start the sprint' }));
+    expect(await screen.findByText('Add Berry to approve')).toBeInTheDocument();
+    for (const link of screen.getAllByRole('link', { name: 'Add Berry' })) {
+      expect(link).toHaveAttribute('href', '/founder/wallet');
+    }
+  });
+
+  it('a held and then released payment is shown to both participants', async () => {
+    const s = sprint({
+      status: 'completed',
+      history: [],
+      allowedActions: [],
+      completedAt: new Date().toISOString(),
+      payment: {
+        amountBerry: 2000,
+        status: 'released',
+        heldAt: new Date().toISOString(),
+        settledAt: new Date().toISOString(),
+        releasedBerry: 2000,
+        returnedBerry: 0,
+        fundsAvailable: null,
+        resolution: null,
+        notice: 'Trial sprints are paid.',
+      },
+    });
+    installFakeApi({
+      user: candidate,
+      routes: (m, p) =>
+        p === `/matches/${MID}`
+          ? ok(match({ status: 'completed' }))
+          : p === `/sprints/${SID}` && m === 'GET'
+            ? ok(s)
+            : undefined,
+    });
+    renderRoute(`/candidate/matches/${MID}`);
+    const card = await screen.findByRole('region', { name: 'Payment' });
+    // Status badge plus the "paid to the contributor" amount row.
+    expect(within(card).getAllByText('Paid to the contributor')).toHaveLength(2);
+    expect(within(card).getAllByText('🍓 2,000 Berry')).toHaveLength(2);
+  });
+
+  it('the proposal form offers paid Berry terms only and sends amountMinor = Berry × 100', async () => {
+    const m = match({
+      sprint: null,
+      allowedActions: ['end', 'propose_sprint'],
+      viewerRole: 'founder',
+    });
+    const a = recorder((meth, p) => {
+      if (p === `/matches/${MID}` && meth === 'GET') return ok(m);
+      if (p === `/matches/${MID}/sprints` && meth === 'POST')
+        return ok(sprint({ viewerRole: 'founder' }), 201);
+      if (p === `/sprints/${SID}`) return ok(sprint({ viewerRole: 'founder' }));
+      return undefined;
+    });
+    installFakeApi({ user: founder, routes: a.routes });
+    renderRoute(`/founder/matches/${MID}`);
+    await userEvent.click(await screen.findByRole('button', { name: 'Propose a trial sprint' }));
+    const form = screen.getByRole('region', { name: 'Propose a trial sprint' });
+    expect(within(form).getByText(/Trial sprints are always paid/)).toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Type/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('option', { name: 'Unpaid' })).not.toBeInTheDocument();
+    const amount = screen.getByLabelText(/Amount \(Berry\)/);
+    // The brief promised ₹2,000; the sprint can't offer less.
+    expect(amount).toHaveValue('2000');
+    await userEvent.type(screen.getByLabelText(/^Title/), 'Webhook ingestion endpoint');
+    await userEvent.type(
+      screen.getByLabelText(/^Scope/),
+      'Build one REST endpoint that ingests payout webhooks idempotently, with tests.',
+    );
+    await userEvent.type(screen.getByLabelText(/^Deliverables/), 'Endpoint');
+    await userEvent.type(screen.getByLabelText(/acceptance criteria/), 'Duplicates stored once');
+    await userEvent.clear(amount);
+    await userEvent.type(amount, '1500');
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft proposal' }));
+    expect(screen.getByText(/the sprint can’t offer less/)).toBeInTheDocument();
+    await userEvent.clear(amount);
+    await userEvent.type(amount, '2500');
+    await userEvent.click(screen.getByRole('button', { name: 'Save draft proposal' }));
+    await waitFor(() =>
+      expect(a.calls.some((c) => c.path === `/matches/${MID}/sprints`)).toBe(true),
+    );
+    const body = a.calls.find((c) => c.path === `/matches/${MID}/sprints`)!.body as {
+      compensation: unknown;
+    };
+    expect(body.compensation).toEqual({
+      type: 'paid',
+      amountMinor: 250_000,
+      currency: 'INR',
+      payer: 'founder',
+      paymentDueDays: 7,
+      methodNote: 'External bank/UPI transfer agreed directly.',
     });
   });
 
@@ -556,5 +743,298 @@ describe('Phase 14 — safety and moderation UI', () => {
       suspendTarget: false,
     });
     expect(resolve.headers['Idempotency-Key']).toBeTruthy();
+  });
+});
+
+describe('screens that depend on Berry stay fresh', () => {
+  function setup(approve: () => { status: number; body?: unknown }) {
+    installFakeApi({
+      user: founder,
+      routes: (m, p) => (m === 'POST' && p === `/sprints/${SID}/approve` ? approve() : undefined),
+    });
+    const qc = testQueryClient();
+    qc.setQueryData(walletKeys.wallet, { funds: 2000 });
+    qc.setQueryData(walletKeys.transactions, { pages: [], pageParams: [] });
+    qc.setQueryData(collabKeys.match(MID), match());
+    const wrapper = ({ children }: { children: ReactNode }) => (
+      <QueryClientProvider client={qc}>{children}</QueryClientProvider>
+    );
+    const { result } = renderHook(() => useSprintActions(SID), { wrapper });
+    return { qc, result };
+  }
+  const stale = (qc: QueryClient, key: readonly unknown[]) =>
+    qc.getQueryState(key)?.isInvalidated ?? false;
+
+  it('approving a sprint (which holds Berry) refreshes the wallet, history and match', async () => {
+    const { qc, result } = setup(() => ok(sprint({ status: 'active' })));
+    await act(() =>
+      result.current.approve.mutateAsync({ expectedVersion: 2, termsHash: 'b'.repeat(64) }),
+    );
+    expect(stale(qc, walletKeys.wallet)).toBe(true);
+    expect(stale(qc, walletKeys.transactions)).toBe(true);
+    expect(stale(qc, collabKeys.match(MID))).toBe(true);
+  });
+
+  it('a refused sprint action also re-reads the wallet', async () => {
+    const { qc, result } = setup(() => ({
+      status: 409,
+      body: {
+        error: { code: 'INSUFFICIENT_BALANCE', message: 'Not enough Berry.' },
+        requestId: 'r',
+      },
+    }));
+    await act(async () => {
+      await result.current.approve
+        .mutateAsync({ expectedVersion: 2, termsHash: 'b'.repeat(64) })
+        .catch(() => undefined);
+    });
+    await waitFor(() => expect(stale(qc, walletKeys.wallet)).toBe(true));
+  });
+});
+
+describe('paid sprints: claim window and legacy payment labels', () => {
+  const DAY = 86_400_000;
+  const held = (over: Partial<NonNullable<SprintView['payment']>> = {}) => ({
+    amountBerry: 2000,
+    status: 'held' as const,
+    heldAt: new Date().toISOString(),
+    settledAt: null,
+    releasedBerry: 0,
+    returnedBerry: 0,
+    fundsAvailable: null,
+    resolution: null,
+    claimDeadline: null,
+    claimState: null,
+    notice: 'Trial sprints are paid.',
+    ...over,
+  });
+  const ended = (payment: SprintView['payment'], over: Partial<SprintView> = {}) =>
+    sprint({
+      status: 'cancelled',
+      terminalReason: 'participant_cancelled',
+      startedAt: new Date().toISOString(),
+      cancelledAt: new Date().toISOString(),
+      history: [],
+      allowedActions: [],
+      payment,
+      ...over,
+    });
+
+  it('the contributor claims payment for work done through a sprint report', async () => {
+    const window = held({
+      claimDeadline: new Date(Date.now() + 6 * DAY + 3_600_000).toISOString(),
+      claimState: 'open',
+    });
+    let current = ended(window, { allowedActions: ['claim_payment'] });
+    const a = recorder((m, p) => {
+      if (p === `/matches/${MID}`) return ok(match({ status: 'ended', allowedActions: [] }));
+      if (p === `/sprints/${SID}` && m === 'GET') return ok(current);
+      if (p === '/reports' && m === 'POST') {
+        current = ended({ ...window, claimState: 'claimed' });
+        return ok({ id: 'c'.repeat(24), status: 'open' }, 201);
+      }
+      return undefined;
+    });
+    installFakeApi({ user: candidate, routes: a.routes });
+    renderRoute(`/candidate/matches/${MID}`);
+    const payment = await screen.findByRole('region', { name: 'Payment' });
+    expect(within(payment).getByText('Claim window open')).toBeInTheDocument();
+    expect(within(payment).getByText(/stays held until .*\(6 days left\)/)).toBeInTheDocument();
+
+    const claim = screen.getByRole('region', { name: 'Claim payment for work done' });
+    await userEvent.click(
+      within(claim).getByRole('button', { name: 'Claim payment for work done' }),
+    );
+    // The form replaces the button just pressed: its field takes the focus, and Back returns it.
+    expect(within(claim).getByLabelText(/The work you did/)).toHaveFocus();
+    await userEvent.click(within(claim).getByRole('button', { name: 'Back' }));
+    expect(
+      within(claim).getByRole('button', { name: 'Claim payment for work done' }),
+    ).toHaveFocus();
+    await userEvent.keyboard('{Enter}');
+    expect(within(claim).getByLabelText(/The work you did/)).toHaveFocus();
+    const send = within(claim).getByRole('button', { name: 'Send claim' });
+    expect(send).toBeDisabled();
+    await userEvent.type(
+      within(claim).getByLabelText(/The work you did/),
+      'Endpoint and duplicate tests were done before the sprint ended.',
+    );
+    await userEvent.click(send);
+    // The sprint is read again: the claim is recorded and the action is gone.
+    expect(await within(payment).findByText('Payment claimed')).toBeInTheDocument();
+    const post = a.calls.find((c) => c.path === '/reports')!;
+    expect(post.body).toEqual({
+      targetType: 'sprint',
+      targetId: SID,
+      category: 'sprint_dispute',
+      text: 'Endpoint and duplicate tests were done before the sprint ended.',
+    });
+    expect(post.headers['Idempotency-Key']).toMatch(/^[0-9a-f-]{36}$/);
+    expect(
+      screen.queryByRole('region', { name: 'Claim payment for work done' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('Berry held after an unsubmitted sprint ended is explained by the open report', async () => {
+    // The contributor (or the deadline) ended the sprint before submission while a sprint report
+    // was open: the server keeps the Berry for an administrator without a claim window.
+    const s = ended(held(), { submittedAt: null, terminalReason: 'participant_cancelled' });
+    installFakeApi({
+      user: candidate,
+      routes: (m, p) =>
+        p === `/matches/${MID}`
+          ? ok(match({ status: 'ended', allowedActions: [] }))
+          : p === `/sprints/${SID}` && m === 'GET'
+            ? ok(s)
+            : undefined,
+    });
+    renderRoute(`/candidate/matches/${MID}`);
+    const payment = await screen.findByRole('region', { name: 'Payment' });
+    expect(
+      within(payment).getByText('Held while CoFoundry reviews this sprint'),
+    ).toBeInTheDocument();
+    expect(payment).toHaveTextContent(
+      'The sprint ended while a report about it was open, so an administrator decides how the held Berry is split.',
+    );
+    expect(payment).not.toHaveTextContent('after work was submitted');
+  });
+
+  it('Berry held after a submitted sprint ended says the work was submitted', async () => {
+    const s = ended(held(), { submittedAt: new Date().toISOString() });
+    installFakeApi({
+      user: candidate,
+      routes: (m, p) =>
+        p === `/matches/${MID}`
+          ? ok(match({ status: 'ended', allowedActions: [] }))
+          : p === `/sprints/${SID}` && m === 'GET'
+            ? ok(s)
+            : undefined,
+    });
+    renderRoute(`/candidate/matches/${MID}`);
+    const payment = await screen.findByRole('region', { name: 'Payment' });
+    expect(payment).toHaveTextContent(
+      'The sprint ended after work was submitted, so an administrator decides how the held Berry is split.',
+    );
+  });
+
+  it('the founder reads the claim window and the claimed state', async () => {
+    const s = ended(
+      held({
+        claimDeadline: new Date(Date.now() + 3 * DAY + 3_600_000).toISOString(),
+        claimState: 'open',
+      }),
+      { viewerRole: 'founder' },
+    );
+    installFakeApi({
+      user: founder,
+      routes: (m, p) =>
+        p === `/matches/${MID}`
+          ? ok(match({ status: 'ended', viewerRole: 'founder', allowedActions: [] }))
+          : p === `/sprints/${SID}` && m === 'GET'
+            ? ok(s)
+            : undefined,
+    });
+    renderRoute(`/founder/matches/${MID}`);
+    const payment = await screen.findByRole('region', { name: 'Payment' });
+    expect(
+      within(payment).getByText(/the contributor can claim payment for work already done/),
+    ).toHaveTextContent(/\(3 days left\).*Without a claim it comes back to you then\./);
+    expect(
+      screen.queryByRole('button', { name: 'Claim payment for work done' }),
+    ).not.toBeInTheDocument();
+  });
+
+  it('labels legacy sprints and explains them with the server notice', async () => {
+    const notice =
+      'This trial sprint started before CoFoundry held Berry in escrow. No Berry is held for it.';
+    const s = sprint({
+      status: 'active',
+      startedAt: new Date().toISOString(),
+      history: [],
+      allowedActions: ['submit', 'cancel'],
+      payment: held({ status: 'legacy_unfunded', heldAt: null, notice }),
+    });
+    installFakeApi({
+      user: candidate,
+      routes: (m, p) =>
+        p === `/matches/${MID}`
+          ? ok(match())
+          : p === `/sprints/${SID}` && m === 'GET'
+            ? ok(s)
+            : undefined,
+    });
+    renderRoute(`/candidate/matches/${MID}`);
+    const payment = await screen.findByRole('region', { name: 'Payment' });
+    expect(within(payment).getByText('Paid outside CoFoundry')).toBeInTheDocument();
+    expect(within(payment).getByText('No Berry is held for this sprint')).toBeInTheDocument();
+    expect(within(payment).getAllByText(notice)).toHaveLength(1);
+    expect(screen.getByRole('region', { name: 'Cancel the sprint' })).toHaveTextContent(
+      'No Berry is held for this sprint.',
+    );
+  });
+
+  it('ending the match of a legacy sprint doesn’t promise held Berry to the founder', async () => {
+    const s = sprint({
+      viewerRole: 'founder',
+      status: 'active',
+      startedAt: new Date().toISOString(),
+      history: [],
+      allowedActions: ['submit', 'cancel'],
+      payment: held({ status: 'legacy_unpaid', heldAt: null, notice: 'No Berry is held.' }),
+    });
+    installFakeApi({
+      user: founder,
+      routes: (m, p) =>
+        p === `/matches/${MID}`
+          ? ok(
+              match({
+                viewerRole: 'founder',
+                sprint: { ...match().sprint!, status: 'active' },
+              }),
+            )
+          : p === `/sprints/${SID}` && m === 'GET'
+            ? ok(s)
+            : undefined,
+    });
+    renderRoute(`/founder/matches/${MID}`);
+    // Wait for the sprint (the payment status decides the End-the-match copy).
+    expect(await screen.findByRole('region', { name: 'Payment' })).toBeInTheDocument();
+    const end = screen.getByRole('region', { name: 'End the match' });
+    expect(end).toHaveTextContent('An unfinished sprint is cancelled. This cannot be undone.');
+    expect(end).not.toHaveTextContent('held Berry');
+  });
+
+  it('tells the founder that cancelling started work keeps the Berry for the claim window', async () => {
+    const s = sprint({
+      viewerRole: 'founder',
+      status: 'active',
+      startedAt: new Date().toISOString(),
+      history: [],
+      allowedActions: ['cancel'],
+      payment: held(),
+    });
+    installFakeApi({
+      user: founder,
+      routes: (m, p) =>
+        p === `/matches/${MID}`
+          ? ok(
+              match({
+                viewerRole: 'founder',
+                sprint: { ...match().sprint!, status: 'active' },
+              }),
+            )
+          : p === `/sprints/${SID}` && m === 'GET'
+            ? ok(s)
+            : undefined,
+    });
+    renderRoute(`/founder/matches/${MID}`);
+    const cancel = await screen.findByRole('region', { name: 'Cancel the sprint' });
+    expect(cancel).toHaveTextContent(
+      'the held Berry stays held for a few days after you cancel (or end the match): the contributor can claim payment for work already done',
+    );
+    expect(cancel).not.toHaveTextContent('Any held Berry goes back to the founder.');
+    expect(screen.getByRole('region', { name: 'End the match' })).toHaveTextContent(
+      'the held Berry stays held for a few days so the contributor can claim payment',
+    );
   });
 });

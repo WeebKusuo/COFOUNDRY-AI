@@ -11,8 +11,16 @@ export const ROLE_KEY = 'backend-node-v1' as const;
 export const OPPORTUNITY_TYPE = 'contributor' as const;
 export const WORK_MODE = 'remote' as const;
 
-export const USER_ROLES = ['founder', 'candidate', 'moderator'] as const;
+/**
+ * Account roles. `candidate` is the contributor role (shown as "Contributor" where the UI uses
+ * friendlier wording). `moderator` and `admin` are granted by an administrator, never chosen.
+ */
+export const USER_ROLES = ['founder', 'candidate', 'moderator', 'admin'] as const;
 export type UserRole = (typeof USER_ROLES)[number];
+
+/** Roles a person may choose when signing up. */
+export const SELF_SERVICE_ROLES = ['founder', 'candidate'] as const;
+export type SelfServiceRole = (typeof SELF_SERVICE_ROLES)[number];
 
 /** Section 03: canonical skill IDs. */
 export const SKILL_IDS = [

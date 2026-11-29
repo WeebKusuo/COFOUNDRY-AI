@@ -293,7 +293,12 @@ export const SPRINT_ACTIONS = [
   'review',
   'acknowledge',
 ] as const;
-export type SprintAction = (typeof SPRINT_ACTIONS)[number];
+/**
+ * `claim_payment` (FastAPI, contributor): the founder ended the started sprint before submission
+ * and the claim window is open — claim payment for work done by reporting the sprint
+ * (POST /reports, targetType `sprint`). It is not a sprint transition, so not in SPRINT_ACTIONS.
+ */
+export type SprintAction = (typeof SPRINT_ACTIONS)[number] | 'claim_payment';
 
 export const CRITERION_OUTCOMES = ['met', 'partially_met', 'not_met'] as const;
 export type CriterionOutcome = (typeof CRITERION_OUTCOMES)[number];
@@ -425,6 +430,86 @@ export interface SprintView {
   founder: ParticipantSummary;
   candidate: ParticipantSummary;
   serverNow: string;
+  /**
+   * Escrow state of the sprint's Berry (FastAPI backend; optional because the retired Express
+   * server does not send it).
+   */
+  payment?: SprintPaymentView;
+}
+
+// --- Paid trial sprints (FastAPI backend) --------------------------------------------------------
+
+/** Shown wherever sprint terms are written or approved. */
+export const SPRINT_PAID_NOTICE =
+  'Trial sprints are always paid. The Berry is held when work starts and released when the sprint completes.';
+
+/** 1 Berry = ₹1 = 100 paise: sprint amounts are whole Berry. */
+export const MINOR_PER_BERRY = 100;
+
+/**
+ * `legacy_unpaid` / `legacy_unfunded`: sprints that started before trial sprints were paid through
+ * escrow (no Berry is held for them; `notice` explains which).
+ */
+export type SprintPaymentStatus =
+  'not_funded' | 'legacy_unpaid' | 'legacy_unfunded' | 'held' | 'released' | 'returned' | 'split';
+
+export const SPRINT_PAYMENT_STATUS_LABELS: Readonly<Record<SprintPaymentStatus, string>> = {
+  not_funded: 'Not funded yet',
+  legacy_unpaid: 'Unpaid (older terms)',
+  legacy_unfunded: 'Paid outside CoFoundry',
+  held: 'Berry held in escrow',
+  released: 'Paid to the contributor',
+  returned: 'Returned to the founder',
+  split: 'Split by CoFoundry',
+};
+
+/**
+ * The claim window of a sprint the founder ended before submission: `open` (the contributor may
+ * claim payment for work done), `claimed` (they did; an administrator settles), `admin_review`
+ * (the window closed with a sprint case open), `returned` (no claim: Berry back to the founder),
+ * `settled` (an administrator split the Berry).
+ */
+export type SprintClaimState = 'open' | 'claimed' | 'admin_review' | 'returned' | 'settled';
+
+export interface SprintPaymentView {
+  amountBerry: number;
+  status: SprintPaymentStatus;
+  heldAt: string | null;
+  settledAt: string | null;
+  releasedBerry: number;
+  returnedBerry: number;
+  /**
+   * Founder only, before funding: whether the founder's wallet covers the amount (never the
+   * balance itself). Null for the contributor and once funded.
+   */
+  fundsAvailable: boolean | null;
+  /** An administrator's resolution of held Berry, shown to both participants. */
+  resolution: string | null;
+  /**
+   * FastAPI (always sent; optional so older fixtures type-check): the founder ended the started
+   * sprint before submission, so the contributor may claim payment for work done until
+   * `claimDeadline`. Null when there is no claim window.
+   */
+  claimDeadline?: string | null;
+  claimState?: SprintClaimState | null;
+  /** How this sprint is paid; for legacy sprints, why no Berry is held. */
+  notice: string;
+}
+
+/** The paid-sprint rule: paid, amountMinor > 0 and a whole number of Berry. */
+export function paidSprintIssues(c: CompensationTerms): FieldIssue[] {
+  if (c.type !== 'paid') {
+    return [
+      { field: 'compensation.type', message: 'Trial sprints are paid: offer an amount in Berry.' },
+    ];
+  }
+  if (!Number.isSafeInteger(c.amountMinor) || c.amountMinor < MINOR_PER_BERRY) {
+    return [{ field: 'compensation.amountMinor', message: 'Offer at least 1 Berry.' }];
+  }
+  if (c.amountMinor % MINOR_PER_BERRY !== 0) {
+    return [{ field: 'compensation.amountMinor', message: 'Offer a whole number of Berry.' }];
+  }
+  return [];
 }
 
 export interface SprintPatchBody {
@@ -433,11 +518,13 @@ export interface SprintPatchBody {
 }
 export interface SprintSendBody {
   expectedVersion: number;
+  /** @deprecated Trial sprints are paid; `true` is rejected by the FastAPI backend. Never send it. */
   acknowledgeUnpaid?: boolean;
 }
 export interface SprintApproveBody {
   expectedVersion: number;
   termsHash: string;
+  /** @deprecated Trial sprints are paid; `true` is rejected by the FastAPI backend. Never send it. */
   acknowledgeUnpaid?: boolean;
 }
 export interface SprintRejectBody {

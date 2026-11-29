@@ -1,0 +1,8 @@
+# Lint settings for the speech service (checked by `npm run lint:api` together with apps/api).
+# Same pragmatic defect-only rule set as apps/api/pyproject.toml; Python 3.9+ like the service.
+line-length = 120
+target-version = "py39"
+
+[lint]
+select = ["E4", "E7", "E9", "F", "B", "ASYNC", "DTZ", "BLE", "T20"]
+ignore = ["B007", "B023", "B905"]

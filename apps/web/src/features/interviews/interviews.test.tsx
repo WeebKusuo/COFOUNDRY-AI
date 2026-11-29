@@ -420,6 +420,7 @@ describe('readiness screen', () => {
           askedAt: '',
           answer: null,
           draft: null,
+          recordingsUsed: null,
         },
       ],
       generation: { status: 'running', message: null },
@@ -459,6 +460,7 @@ const question = {
   askedAt: '',
   answer: null,
   draft: null,
+  recordingsUsed: 0 as number | null,
 };
 
 describe('interview room', () => {
@@ -485,6 +487,7 @@ describe('interview room', () => {
           difficulty: null,
           prompt: INTERVIEW_INTRO_TEXT,
           resumeEvidence: null,
+          recordingsUsed: null,
         },
         question,
       ],
@@ -782,6 +785,84 @@ describe('interview room', () => {
       vi.useRealTimers();
     }
   });
+
+  describe('heartbeat and the idle sign-out', () => {
+    const heartbeats = (calls: ReturnType<typeof api>['calls']) =>
+      calls.filter((c) => c.path === `/interviews/${ID}/heartbeat`);
+    const wait = async (seconds: number) => {
+      for (let i = 0; i < seconds; i++) await act(() => vi.advanceTimersByTimeAsync(1000));
+    };
+    const beat = ok({ serverNow: new Date().toISOString(), activeElsewhere: false });
+
+    it('marks the live-room heartbeat as background so it never extends the session', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        const a = api((m, p) => {
+          if (p === `/interviews/${ID}` && m === 'GET') return ok(live());
+          if (p === `/interviews/${ID}/heartbeat`) return beat;
+          return undefined;
+        });
+        installFakeApi({ user: candidate, routes: a.routes });
+        renderRoute(`/candidate/interviews/${ID}/room`);
+        await screen.findByRole('button', { name: 'Enter the interview room' });
+        await wait(16);
+        await waitFor(() => expect(heartbeats(a.calls).length).toBeGreaterThan(0));
+        for (const call of heartbeats(a.calls)) {
+          expect(call.method).toBe('POST');
+          expect(call.headers['X-CoFoundry-Activity']).toBe('background');
+          expect(call.headers['X-Interview-Client']).toMatch(/^[0-9a-f-]{36}$/);
+        }
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('sends no heartbeat on the submitted screen, however long the tab stays open', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        const a = api((m, p) => {
+          if (p === `/interviews/${ID}` && m === 'GET')
+            return ok(live({ status: 'submitted', evaluationStatus: 'succeeded' }));
+          if (p === `/interviews/${ID}/heartbeat`) return beat;
+          return undefined;
+        });
+        installFakeApi({ user: candidate, routes: a.routes });
+        renderRoute(`/candidate/interviews/${ID}/room`);
+        expect(await screen.findByText(/Interview submitted/)).toBeInTheDocument();
+        // Past the 30-minute idle timeout: nothing on this screen may keep the session alive.
+        await act(() => vi.advanceTimersByTimeAsync(31 * 60_000));
+        expect(heartbeats(a.calls)).toHaveLength(0);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
+    it('stops the heartbeat once the room learns the interview is no longer in progress', async () => {
+      vi.useFakeTimers({ shouldAdvanceTime: true });
+      try {
+        let status: InterviewSessionView['status'] = 'in_progress';
+        const a = api((m, p) => {
+          if (p === `/interviews/${ID}` && m === 'GET') return ok(live({ status }));
+          if (p === `/interviews/${ID}/heartbeat`) return beat;
+          return undefined;
+        });
+        installFakeApi({ user: candidate, routes: a.routes });
+        renderRoute(`/candidate/interviews/${ID}/room`);
+        await screen.findByRole('button', { name: 'Enter the interview room' });
+        await wait(16);
+        await waitFor(() => expect(heartbeats(a.calls).length).toBeGreaterThan(0));
+        // The global time limit ends the interview; the room's 15-second poll picks it up.
+        status = 'expired';
+        await wait(16);
+        expect(await screen.findByText('This interview is not in progress')).toBeInTheDocument();
+        const sent = heartbeats(a.calls).length;
+        await wait(60);
+        expect(heartbeats(a.calls)).toHaveLength(sent);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+  });
 });
 
 const report: InterviewReportView = {
@@ -816,6 +897,7 @@ const report: InterviewReportView = {
       answer: {
         text: 'I built it with retries.',
         inputMode: 'voice',
+        transcriptOriginal: 'I built it with retrys.',
         transcriptConfidence: 'low',
         uncertainSegments: 1,
         edited: true,
@@ -896,6 +978,35 @@ describe('founder interview page and report', () => {
     expect(screen.getByRole('button', { name: 'Cancel interview' })).toBeDisabled();
   });
 
+  it('tells the founder that cancelling an unstarted invitation gives the request back', async () => {
+    const view = session({
+      viewerRole: 'founder',
+      status: 'invited',
+      allowedActions: ['cancel', 'view_brief'],
+    });
+    installFakeApi({
+      user: founderUser,
+      routes: api((_m, p) =>
+        p === `/interviews/${ID}`
+          ? ok(view)
+          : p === '/interviews/availability'
+            ? ok({
+                interviewsAvailable: true,
+                message: null,
+                providers: [],
+                codeExecution: { available: true, message: null },
+                refundsUnstartedInvitations: true,
+              })
+            : undefined,
+      ).routes,
+    });
+    renderRoute(`/founder/interviews/${ID}`);
+    const cancel = await screen.findByRole('button', { name: 'Cancel interview' });
+    await waitFor(() =>
+      expect(cancel).toHaveAccessibleDescription(/cancelling gives your interview request back/),
+    );
+  });
+
   it('renders the report with separate dimensions, evidence and limitations', async () => {
     const view = session({
       viewerRole: 'founder',
@@ -916,11 +1027,15 @@ describe('founder interview page and report', () => {
     renderRoute(`/founder/interviews/${ID}`);
     expect(await screen.findByText('Asha answered 7 of 8 questions.')).toBeInTheDocument();
     expect(screen.getByText('78.50')).toBeInTheDocument();
-    expect(screen.getByText('Strong evidence of competency')).toBeInTheDocument();
+    expect(screen.getByText('High AI score band')).toBeInTheDocument();
     expect(screen.getByText('Never part of the technical assessment')).toBeInTheDocument();
     expect(screen.getByText(/no evidence given — not the same as wrong/)).toBeInTheDocument();
     expect(screen.getByText(/Low transcript confidence/)).toBeInTheDocument();
     expect(screen.getByText(/Transcript edited \(10% of words\)/)).toBeInTheDocument();
+    await userEvent.click(screen.getByRole('button', { name: 'Show original transcript' }));
+    expect(screen.getByLabelText('Original transcript')).toHaveTextContent(
+      'I built it with retrys.',
+    );
     expect(screen.getByText('AI evaluations can be wrong.')).toBeInTheDocument();
     expect(screen.getByText(/not a hiring decision/)).toBeInTheDocument();
   });

@@ -2,6 +2,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { expect, test, type Page } from '@playwright/test';
 import { ACCOUNTS, E2E_PASSWORD } from '../shared';
+import { addBerry, berry, wallet } from '../flows';
 
 /**
  * Phases 7-10 end to end in a real browser against the real server and MongoDB:
@@ -191,6 +192,104 @@ async function ashaInterviewId(page: Page): Promise<string> {
   return submitted.id;
 }
 
+test('the founder’s private review of the report is saved, reloads, and never reaches the candidate', async ({
+  browser,
+}) => {
+  test.setTimeout(90_000);
+  const AREA_NOTE = 'E2E-PRIVATE-AREA-NOTE the retry answer deserved more credit';
+  const FLAG_NOTE = 'E2E-PRIVATE-FLAG-NOTE the first answer was scored generously';
+  const OVERALL_NOTE = 'E2E-PRIVATE-OVERALL-NOTE talk to Asha about the coding round';
+  const asha = await browser.newPage();
+  await signIn(asha, ACCOUNTS.candidate);
+  const interviewId = await ashaInterviewId(asha);
+
+  const founder = await browser.newPage();
+  await signIn(founder, ACCOUNTS.founder);
+  await founder.goto(`/founder/interviews/${interviewId}`);
+  const review = founder.getByRole('region', { name: /^Your review/ });
+  await expect(
+    review.getByRole('heading', { name: 'Your verdict next to each AI score' }),
+  ).toBeVisible({ timeout: 30_000 });
+  await expect(founder.getByText('You haven’t reviewed this report yet.')).toBeVisible();
+  const save = review.getByRole('button', { name: 'Save review' });
+  await expect(save).toBeDisabled();
+
+  // A verdict next to an AI number, with the founder's own score and a note.
+  const technical = review.getByRole('group', { name: /^Technical answers/ });
+  await technical.getByText('Disagree', { exact: true }).click();
+  await expect(technical.getByRole('radio', { name: 'Disagree' })).toBeChecked();
+  await technical.getByLabel('Your score (optional)').fill('60');
+  await technical.getByLabel('Note (optional)', { exact: true }).fill(AREA_NOTE);
+
+  // A flag on one answer, from its question card.
+  const question1 = founder.getByRole('article', { name: 'Question 1', exact: true });
+  await question1.getByRole('button', { name: 'Question this assessment' }).click();
+  await question1
+    .getByLabel('What concerns you about this assessment?')
+    .selectOption({ label: 'Score too high' });
+  await question1.getByLabel('Note (optional, private)').fill(FLAG_NOTE);
+  await question1.getByRole('button', { name: 'Add to my review' }).click();
+  await expect(question1.getByText('In your review:')).toBeVisible();
+  const flags = review.getByRole('list', { name: 'Questioned answers' });
+  await expect(flags.getByRole('listitem')).toHaveCount(1);
+  await expect(flags).toContainText('Question 1 · Score too high');
+  await expect(flags).toContainText(FLAG_NOTE);
+
+  await review.getByLabel('Overall note (private)').fill(OVERALL_NOTE);
+  await review.getByRole('radio', { name: 'Hold' }).check();
+  await expect(review.getByText('Unsaved changes')).toBeVisible();
+  await save.click();
+  await expect(review.getByText('Saved as revision 1.')).toBeVisible();
+  await expect(review.getByText('Unsaved changes')).toHaveCount(0);
+
+  // Persisted on the server: a reload shows the same review.
+  await founder.reload();
+  await expect(founder.getByText('Your private review: revision 1, decision hold.')).toBeVisible({
+    timeout: 30_000,
+  });
+  const reloaded = founder.getByRole('group', { name: /^Technical answers/ });
+  await expect(reloaded.getByRole('radio', { name: 'Disagree' })).toBeChecked();
+  await expect(reloaded.getByLabel('Your score (optional)')).toHaveValue('60');
+  await expect(reloaded.getByLabel('Note (optional)', { exact: true })).toHaveValue(AREA_NOTE);
+  await expect(review.getByRole('list', { name: 'Questioned answers' })).toContainText(
+    'Question 1 · Score too high',
+  );
+  await expect(review.getByLabel('Overall note (private)')).toHaveValue(OVERALL_NOTE);
+  await expect(review.getByRole('radio', { name: 'Hold' })).toBeChecked();
+  await expect(review.getByText(/^Revision 1 · saved /)).toBeVisible();
+  await expect(save).toBeDisabled();
+  // The founder's own report view carries the review (what the candidate checks below rule out).
+  const founderReport = await founder.request.get(`/api/v1/interviews/${interviewId}/report`);
+  expect(await founderReport.text()).toContain(OVERALL_NOTE);
+
+  // The candidate reads the same report without any of it.
+  await asha.goto(`/candidate/inbox/${interviewId}`);
+  await expect(asha.getByRole('heading', { name: 'Scoring methodology' })).toBeVisible({
+    timeout: 30_000,
+  });
+  await expect(
+    asha.getByRole('heading', { name: 'Question-by-question evaluation' }),
+  ).toBeVisible();
+  await expect(asha.getByRole('region', { name: /^Your review/ })).toHaveCount(0);
+  await expect(asha.getByRole('button', { name: 'Question this assessment' })).toHaveCount(0);
+  const visible = await asha.content();
+  for (const secret of [AREA_NOTE, FLAG_NOTE, OVERALL_NOTE]) expect(visible).not.toContain(secret);
+  // ...and the API withholds it as well.
+  expect((await asha.request.get(`/api/v1/interviews/${interviewId}/review`)).status()).toBe(404);
+  for (const p of [
+    `/api/v1/interviews/${interviewId}/report`,
+    `/api/v1/interviews/${interviewId}`,
+  ]) {
+    const res = await asha.request.get(p);
+    expect(res.status()).toBe(200);
+    const body = await res.text();
+    for (const secret of [AREA_NOTE, FLAG_NOTE, OVERALL_NOTE]) expect(body).not.toContain(secret);
+    expect(body).not.toContain('humanReview":{');
+  }
+  await founder.close();
+  await asha.close();
+});
+
 test('collaboration request, match and a mutually approved trial sprint to completion', async ({
   browser,
 }) => {
@@ -202,6 +301,9 @@ test('collaboration request, match and a mutually approved trial sprint to compl
   // Phase 11: the founder sends a request from the completed report.
   const founder = await browser.newPage();
   await signIn(founder, ACCOUNTS.founder);
+  // Trial sprints are paid: the founder adds the Berry the sprint will hold (mock checkout).
+  await addBerry(founder, 2000);
+  const earningsBefore = (await wallet(asha)).earnings;
   await founder.goto(`/founder/interviews/${interviewId}`);
   const panel = founder.getByRole('region', { name: 'Invite Asha to collaborate' });
   await panel.getByLabel('Message (optional)').fill('Your reconciliation answers were great.');
@@ -234,7 +336,8 @@ test('collaboration request, match and a mutually approved trial sprint to compl
     .getByLabel('Measurable acceptance criteria (one per line)')
     .fill('Duplicate deliveries are stored once\nTests cover retries');
   await founder.getByLabel('Expected effort (total hours)').fill('6');
-  await founder.getByLabel('Amount (INR)').fill('2000');
+  await expect(founder.getByText(/Trial sprints are always paid/).first()).toBeVisible();
+  await founder.getByLabel('Amount (Berry)').fill('2000');
   await founder.getByRole('button', { name: 'Save draft proposal' }).click();
   await expect(founder.getByText('Draft proposal')).toBeVisible();
   await founder.getByLabel(/I approve version 1 of these terms/).check();
@@ -244,8 +347,19 @@ test('collaboration request, match and a mutually approved trial sprint to compl
   await asha.reload();
   await expect(asha.getByText('Waiting for approval')).toBeVisible();
   await asha.getByLabel(/I approve version 1 of these terms/).check();
+  await expect(
+    asha.getByRole('region', { name: 'Payment' }).getByText('Not funded yet'),
+  ).toBeVisible();
   await asha.getByRole('button', { name: 'Approve and start the sprint' }).click();
   await expect(asha.getByText('Active — work in progress')).toBeVisible();
+  // The final approval held the founder's Berry in escrow.
+  await expect(
+    asha.getByRole('region', { name: 'Payment' }).getByText('Berry held in escrow'),
+  ).toBeVisible();
+  await founder.reload();
+  await expect(
+    founder.getByRole('region', { name: 'Payment' }).getByText('Berry held in escrow'),
+  ).toBeVisible();
 
   // Phase 13: submission, criterion review and both acknowledgements.
   await asha
@@ -278,8 +392,18 @@ test('collaboration request, match and a mutually approved trial sprint to compl
     .fill('The retry test is in tests/retry.test.ts.');
   await asha.getByRole('button', { name: 'Acknowledge the outcome' }).click();
   await expect(asha.getByText('Completed trial').first()).toBeVisible();
+  await expect(
+    asha.getByRole('region', { name: 'Payment' }).getByText('Paid to the contributor').first(),
+  ).toBeVisible();
   await founder.reload();
   await expect(founder.getByText('Completed trial').first()).toBeVisible();
+
+  // Completion released the held Berry to the contributor's earnings.
+  expect((await wallet(asha)).earnings).toBe(earningsBefore + 2000);
+  await asha.goto('/candidate/wallet');
+  await expect(
+    asha.getByRole('listitem').filter({ hasText: 'Berry paid to you for work' }),
+  ).toContainText(berry(earningsBefore + 2000));
 
   // Exactly one match for the pair; another candidate cannot open it.
   const matches = (await (await founder.request.get('/api/v1/matches?role=founder')).json()) as {

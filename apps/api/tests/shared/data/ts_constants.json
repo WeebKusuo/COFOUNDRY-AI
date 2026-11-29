@@ -1,0 +1,1323 @@
+{
+ "_comment": "Every exported UPPER_CASE constant of packages/shared/src/index.ts, dumped with tsx by tests/shared/test_constants_parity.py. Regenerate: cd apps/api && .venv/Scripts/python -m tests.shared.test_constants_parity",
+ "constants": {
+  "ACCOUNT_MODES": [
+   "demo",
+   "pilot"
+  ],
+  "ACCOUNT_STATUSES": [
+   "active",
+   "suspended",
+   "deletion_pending",
+   "deleted"
+  ],
+  "ACKNOWLEDGEMENT_NOTICE": "Acknowledging records that you received the outcome. It is not agreement; add a note if you disagree.",
+  "ADMIN_LIMITS": {
+   "reasonMin": 3,
+   "reasonMax": 500,
+   "adjustmentReasonMin": 5,
+   "adjustmentReasonMax": 200,
+   "adjustmentMax": 1000000,
+   "resolutionMin": 5,
+   "resolutionMax": 1000
+  },
+  "ANSWER_CONCERNS": [
+   "score_too_high",
+   "score_too_low",
+   "evidence_misread",
+   "transcription_error",
+   "question_unfair",
+   "other"
+  ],
+  "ANSWER_CONCERN_LABELS": {
+   "score_too_high": "Score too high",
+   "score_too_low": "Score too low",
+   "evidence_misread": "Evidence misread",
+   "transcription_error": "Transcription error",
+   "question_unfair": "Unfair question",
+   "other": "Other"
+  },
+  "ANSWER_SIGNALS": [
+   "strong",
+   "partial",
+   "vague",
+   "incorrect",
+   "unclear_audio",
+   "no_answer",
+   "not_applicable"
+  ],
+  "API_PREFIX": "/api/v1",
+  "AUDIO_CONTENT_TYPES": [
+   "audio/webm",
+   "audio/ogg",
+   "audio/wav",
+   "audio/mp4",
+   "audio/mpeg"
+  ],
+  "BERRY": {
+   "symbol": "🍓",
+   "name": "Berry",
+   "inrPerBerry": 1
+  },
+  "BRIEF_LIMITS": {
+   "titleMax": 100,
+   "teaserMin": 50,
+   "teaserMax": 500,
+   "problemMin": 50,
+   "problemMax": 3000,
+   "solutionMin": 50,
+   "solutionMax": 3000,
+   "interestTagsMin": 1,
+   "interestTagsMax": 5,
+   "requiredSkillsMin": 1,
+   "requiredSkillsMax": 8,
+   "requiredLevelMin": 1,
+   "requiredLevelMax": 5,
+   "importanceMin": 1,
+   "importanceMax": 5,
+   "teamLevelMin": 0,
+   "teamLevelMax": 5,
+   "hoursMin": 1,
+   "hoursMax": 40,
+   "monthsMin": 1,
+   "monthsMax": 12,
+   "closeReasonMax": 500,
+   "paymentDueDaysMin": 1,
+   "paymentDueDaysMax": 30,
+   "methodNoteMax": 300,
+   "benefitDescriptionMin": 20,
+   "benefitDescriptionMax": 500
+  },
+  "BRIEF_STATUSES": [
+   "draft",
+   "open",
+   "closed"
+  ],
+  "BRIEF_WRITABLE_FIELDS": [
+   "title",
+   "teaser",
+   "problem",
+   "solution",
+   "industryTags",
+   "missionTags",
+   "teamSkills",
+   "requiredSkills",
+   "hoursRequiredPerWeek",
+   "commitmentMonths",
+   "mandatoryAvailability",
+   "mandatoryCommitment",
+   "compensation"
+  ],
+  "CANCELLATION_REASONS": [
+   "founder_cancelled",
+   "candidate_cancelled",
+   "brief_closed",
+   "consent_withdrawn",
+   "blocked",
+   "account_suspended",
+   "unavailable"
+  ],
+  "CASE_KINDS": [
+   "report",
+   "correction"
+  ],
+  "CASE_STATUSES": [
+   "open",
+   "in_review",
+   "resolved",
+   "dismissed"
+  ],
+  "CASE_STATUS_LABELS": {
+   "open": "Open — waiting for a moderator",
+   "in_review": "In review",
+   "resolved": "Resolved",
+   "dismissed": "Dismissed"
+  },
+  "CASE_TARGET_TYPE_LABELS": {
+   "user": "Person",
+   "profile": "Profile",
+   "brief": "Startup brief",
+   "report": "Interview report",
+   "sprint": "Trial sprint"
+  },
+  "CLIENT_ERRORS_PATH": "/client-errors",
+  "CLIENT_ERROR_KINDS": [
+   "error",
+   "unhandledrejection",
+   "react",
+   "resource"
+  ],
+  "CLIENT_ERROR_LIMITS": {
+   "messageMax": 500,
+   "routeMax": 200,
+   "stackMax": 4000,
+   "buildIdMax": 64,
+   "bodyMaxBytes": 8192
+  },
+  "CODE_LANGUAGES": [
+   "javascript",
+   "python"
+  ],
+  "CODE_LANGUAGE_LABELS": {
+   "javascript": "JavaScript (Node.js)",
+   "python": "Python 3"
+  },
+  "CODE_REVIEW_DIMENSIONS": [
+   "readability",
+   "approach",
+   "edge_case_handling"
+  ],
+  "CODE_REVIEW_RUBRIC": {
+   "readability": {
+    "label": "Readability",
+    "weight": 0.3333333333333333,
+    "levels": [
+     "Unreadable.",
+     "Hard to read.",
+     "Readable with effort.",
+     "Readable and well named.",
+     "Exemplary readability."
+    ]
+   },
+   "approach": {
+    "label": "Approach",
+    "weight": 0.3333333333333333,
+    "levels": [
+     "No workable approach.",
+     "Flawed approach.",
+     "Workable but weak.",
+     "Sound approach.",
+     "Excellent, idiomatic approach."
+    ]
+   },
+   "edge_case_handling": {
+    "label": "Edge-case handling",
+    "weight": 0.3333333333333333,
+    "levels": [
+     "Ignores edge cases.",
+     "Handles few edge cases.",
+     "Handles some edge cases.",
+     "Handles the important edge cases.",
+     "Handles edge cases thoroughly."
+    ]
+   }
+  },
+  "CODING_TASK_KINDS": [
+   "fix_bug",
+   "complete_function",
+   "improve_efficiency",
+   "handle_edge_cases"
+  ],
+  "CODING_TASK_KIND_LABELS": {
+   "fix_bug": "Fix a bug",
+   "complete_function": "Complete a function",
+   "improve_efficiency": "Improve inefficient code",
+   "handle_edge_cases": "Handle edge cases"
+  },
+  "CODING_WEIGHTS": {
+   "functional": 0.6,
+   "efficiency": 0.15,
+   "quality": 0.25
+  },
+  "COLLABORATION_CONTRACT_VERSION": "collaboration-v1",
+  "COLLABORATION_LIMITS": {
+   "requestTtlMs": 604800000,
+   "requestMessageMax": 1000,
+   "reasonMax": 500,
+   "endReasonMin": 1,
+   "requestsPerFounderPerDay": 20,
+   "dormantMatchMs": 2592000000
+  },
+  "COMMUNICATION_DIMENSIONS": [
+   "clarity",
+   "structure",
+   "technical_explanation",
+   "reasoning_communication",
+   "grammar"
+  ],
+  "COMMUNICATION_RUBRIC": {
+   "clarity": {
+    "label": "Clarity",
+    "weight": 0.25,
+    "levels": [
+     "Hard to follow.",
+     "Often unclear.",
+     "Understandable with effort.",
+     "Clear.",
+     "Very clear and concise."
+    ]
+   },
+   "structure": {
+    "label": "Sentence & answer structure",
+    "weight": 0.2,
+    "levels": [
+     "No discernible structure.",
+     "Disorganised.",
+     "Some structure.",
+     "Well organised.",
+     "Logically sequenced throughout."
+    ]
+   },
+   "technical_explanation": {
+    "label": "Technical explanation",
+    "weight": 0.25,
+    "levels": [
+     "Cannot explain technical points.",
+     "Explanations are confusing.",
+     "Explains with gaps.",
+     "Explains technical points well.",
+     "Explains complex points simply and accurately."
+    ]
+   },
+   "reasoning_communication": {
+    "label": "Communicating reasoning",
+    "weight": 0.2,
+    "levels": [
+     "Reasoning is not expressed.",
+     "Reasoning is hard to follow.",
+     "Reasoning partly expressed.",
+     "Reasoning expressed clearly.",
+     "Reasoning expressed step by step with justification."
+    ]
+   },
+   "grammar": {
+    "label": "Grammar (lenient)",
+    "weight": 0.1,
+    "levels": [
+     "Errors prevent understanding.",
+     "Frequent errors that impede understanding.",
+     "Errors that rarely impede understanding.",
+     "Few errors.",
+     "Essentially error-free."
+    ]
+   }
+  },
+  "COMPENSATION_TYPES": [
+   "paid",
+   "credit_reference",
+   "unpaid"
+  ],
+  "COMPENSATION_TYPE_LABELS": {
+   "paid": "Paid",
+   "credit_reference": "Credit or reference",
+   "unpaid": "Unpaid"
+  },
+  "CONFIDENTIALITY_NOTICE": "This acknowledgement is not a signed NDA. Do not disclose secrets; arrange any legal agreement separately.",
+  "CONTRACT_VERSION": "v3.0",
+  "CORRECTION_TARGET_TYPES": [
+   "profile",
+   "report"
+  ],
+  "CRITERION_OUTCOMES": [
+   "met",
+   "partially_met",
+   "not_met"
+  ],
+  "CRITERION_OUTCOME_LABELS": {
+   "met": "Met",
+   "partially_met": "Partially met",
+   "not_met": "Not met"
+  },
+  "CSRF_HEADER": "X-CSRF-Token",
+  "CURRENCY": "INR",
+  "DEFAULT_COMPENSATION": {
+   "type": "paid",
+   "amountMinor": null,
+   "paymentDueDays": null,
+   "methodNote": "",
+   "benefitDescription": ""
+  },
+  "DISCOVERY_POOL_MAX": 1000,
+  "DISCOVERY_SEARCHES_PER_MINUTE": 10,
+  "ERROR_CODES": [
+   "BAD_REQUEST",
+   "UNAUTHENTICATED",
+   "FORBIDDEN",
+   "CSRF_INVALID",
+   "NOT_FOUND",
+   "INVALID_STATE",
+   "VERSION_CONFLICT",
+   "STALE_RECOMMENDATION",
+   "DUPLICATE_PAIR",
+   "GATE_CHANGED",
+   "EXPIRED",
+   "QUESTION_CLOSED",
+   "IDEMPOTENCY_CONFLICT",
+   "BODY_TOO_LARGE",
+   "VALIDATION_FAILED",
+   "NO_SKILL_GAP",
+   "RATE_LIMITED",
+   "INTERNAL_ERROR",
+   "UPSTREAM_FAILED",
+   "SERVICE_UNAVAILABLE",
+   "CAPACITY_LIMIT",
+   "RESUME_REQUIRED",
+   "PREPARATION_REQUIRED",
+   "ACTIVE_ELSEWHERE",
+   "MFA_REQUIRED",
+   "EMAIL_NOT_VERIFIED",
+   "INSUFFICIENT_BALANCE",
+   "SUBSCRIPTION_REQUIRED"
+  ],
+  "ERROR_STATUS": {
+   "BAD_REQUEST": 400,
+   "UNAUTHENTICATED": 401,
+   "FORBIDDEN": 403,
+   "CSRF_INVALID": 403,
+   "NOT_FOUND": 404,
+   "INVALID_STATE": 409,
+   "VERSION_CONFLICT": 409,
+   "STALE_RECOMMENDATION": 409,
+   "DUPLICATE_PAIR": 409,
+   "GATE_CHANGED": 409,
+   "EXPIRED": 409,
+   "QUESTION_CLOSED": 409,
+   "IDEMPOTENCY_CONFLICT": 409,
+   "BODY_TOO_LARGE": 413,
+   "VALIDATION_FAILED": 422,
+   "NO_SKILL_GAP": 422,
+   "RATE_LIMITED": 429,
+   "INTERNAL_ERROR": 500,
+   "UPSTREAM_FAILED": 502,
+   "SERVICE_UNAVAILABLE": 503,
+   "CAPACITY_LIMIT": 503,
+   "RESUME_REQUIRED": 409,
+   "PREPARATION_REQUIRED": 409,
+   "ACTIVE_ELSEWHERE": 409,
+   "MFA_REQUIRED": 403,
+   "EMAIL_NOT_VERIFIED": 403,
+   "INSUFFICIENT_BALANCE": 409,
+   "SUBSCRIPTION_REQUIRED": 402
+  },
+  "EVALUATION_STATUSES": [
+   "none",
+   "queued",
+   "running",
+   "failed",
+   "succeeded"
+  ],
+  "EVIDENCE_BANDS": {
+   "strong": 75,
+   "moderate": 50
+  },
+  "EVIDENCE_LEVELS": [
+   "strong",
+   "moderate",
+   "limited",
+   "insufficient"
+  ],
+  "EVIDENCE_LEVEL_LABELS": {
+   "strong": "High AI score band",
+   "moderate": "Middle AI score band",
+   "limited": "Low AI score band",
+   "insufficient": "Too little evidence for a band"
+  },
+  "EVIDENCE_STRENGTH_LABELS": {
+   "strong": "Strong evidence",
+   "moderate": "Moderate evidence",
+   "limited": "Limited evidence",
+   "insufficient": "Insufficient evidence"
+  },
+  "EXPECTED_QUESTIONS": 6,
+  "EXTERNAL_PAYMENT_NOTICE": "Agreed work (offers) and trial sprints are paid in Berry through CoFoundry escrow: the founder’s Berry is held before the work starts and released when the work is accepted. 1 Berry = ₹1. Any other payment for this role that you agree directly with the founder is not processed or verified by CoFoundry.",
+  "GATE_CODES": [
+   "opportunity_type",
+   "essential_skill",
+   "minimum_hours",
+   "minimum_commitment"
+  ],
+  "GATE_LABELS": {
+   "opportunity_type": "Not open to contributor roles",
+   "essential_skill": "Below a mandatory skill level",
+   "minimum_hours": "Fewer weekly hours than required",
+   "minimum_commitment": "Shorter commitment than required"
+  },
+  "INDUSTRY_LABELS": {
+   "fintech": "Fintech",
+   "education": "Education",
+   "health": "Health",
+   "commerce": "Commerce",
+   "climate": "Climate",
+   "productivity": "Productivity",
+   "developer-tools": "Developer tools",
+   "other": "Other"
+  },
+  "INDUSTRY_TAGS": [
+   "fintech",
+   "education",
+   "health",
+   "commerce",
+   "climate",
+   "productivity",
+   "developer-tools",
+   "other"
+  ],
+  "INTERVIEW_ACTIONS": [
+   "view_brief",
+   "acknowledge_brief",
+   "accept",
+   "decline",
+   "cancel",
+   "prepare",
+   "start",
+   "resume",
+   "answer",
+   "finish_conversation",
+   "code",
+   "submit_code",
+   "view_report",
+   "retry_evaluation",
+   "withdraw_consent"
+  ],
+  "INTERVIEW_CLIENT_HEADER": "X-Interview-Client",
+  "INTERVIEW_CONSENT_ITEMS": [
+   "assessment",
+   "external_ai_processing",
+   "speech_transcription"
+  ],
+  "INTERVIEW_CONSENT_POLICY_VERSION": "interview-ai-v1",
+  "INTERVIEW_CONTRACT_VERSION": "ai-interview-contract-v2",
+  "INTERVIEW_INTRO_TEXT": "Hello! I'm your AI interviewer. I'll be conducting your initial technical interview based on your resume, projects and technical experience. We'll also complete a short practical coding assessment.",
+  "INTERVIEW_LIMITS": {
+   "invitationTtlMs": 604800000,
+   "invitationsPerFounderPerDay": 20,
+   "conversationSeconds": 1200,
+   "codingSeconds": 1200,
+   "globalSeconds": 2700,
+   "maxQuestions": 10,
+   "minQuestions": 6,
+   "maxFollowUpDepth": 2,
+   "questionMaxChars": 600,
+   "answerMaxChars": 4000,
+   "audioMaxBytes": 4194304,
+   "audioMaxSeconds": 180,
+   "maxRecordingsPerTurn": 3,
+   "reasonMaxChars": 500,
+   "codeMaxChars": 20000,
+   "explanationMaxChars": 2000,
+   "codeRunsPerSession": 30,
+   "codeAutosaveMs": 10000,
+   "manualEvaluationRetries": 2,
+   "heartbeatSeconds": 15
+  },
+  "INTERVIEW_PRIVACY_NOTICE": "Your resume text (with contact details removed), your answers and your code are sent to the configured AI provider to generate questions and evaluate answers. Removal of personal details is best-effort and is not a guarantee of anonymity, so do not include personal information in your answers. Answer audio is transcribed by our own speech service and deleted immediately; it is never stored. If you turn on your camera, the picture is shown only to you on your own screen: it is never recorded, uploaded or analysed. Transcripts, code and the report are kept for 12 months after the brief closes (at most 18 months after the invitation) and are shared only with the founder who invited you.",
+  "INTERVIEW_REPORT_NOTICE": "Experimental AI-assisted assessment. It supports human review and is not a hiring decision. Unaided work and future collaboration success are not verified.",
+  "INTERVIEW_STATUSES": [
+   "invited",
+   "accepted",
+   "in_progress",
+   "coding",
+   "submitted",
+   "declined",
+   "expired",
+   "cancelled"
+  ],
+  "INTERVIEW_TURN_HEADER": "X-Interview-Turn",
+  "IP_POLICY_NOTICE": "You retain ownership of what you create. The founder may evaluate the submission but has no permission from this platform to use it in production. Any transfer, production licence or different arrangement must be agreed separately in writing.",
+  "LEVEL_MAX": 4,
+  "LIMITS": {
+   "jsonBodyBytes": 131072,
+   "urlMaxChars": 2048,
+   "pageDefault": 20,
+   "pageMax": 50
+  },
+  "LIVE_STATUSES": {
+   "$set": [
+    "in_progress",
+    "coding"
+   ]
+  },
+  "MATCH_ACTIONS": [
+   "end",
+   "propose_sprint"
+  ],
+  "MATCH_ALGORITHM_VERSION": "match-v3.0",
+  "MATCH_END_REASONS": [
+   "participant_ended",
+   "sprint_rejected",
+   "sprint_cancelled",
+   "inactivity",
+   "brief_closed",
+   "blocked",
+   "account_suspended",
+   "unavailable"
+  ],
+  "MATCH_END_REASON_LABELS": {
+   "participant_ended": "Ended by a participant",
+   "sprint_rejected": "The trial sprint proposal was rejected",
+   "sprint_cancelled": "The trial sprint was cancelled",
+   "inactivity": "No trial sprint was agreed within 30 days",
+   "brief_closed": "The brief closed while the request was being accepted",
+   "blocked": "This collaboration is no longer available",
+   "account_suspended": "This collaboration is no longer available",
+   "unavailable": "This collaboration is no longer available"
+  },
+  "MATCH_GROUPS": [
+   "recommendations",
+   "provisional",
+   "nearMatches"
+  ],
+  "MATCH_GROUP_LIMIT": 3,
+  "MATCH_LIMITATION_NOTICE": "Scores compare self-reported profile data with your brief. They are not a probability of success, and project tags are not verified.",
+  "MATCH_NOT_EMPLOYMENT_NOTICE": "A match is consent to collaborate on the displayed terms, not agreement to employment or equity.",
+  "MATCH_REQUEST_ACTIONS": [
+   "accept",
+   "decline",
+   "withdraw",
+   "view_match"
+  ],
+  "MATCH_REQUEST_STATUSES": [
+   "pending",
+   "accepted",
+   "declined",
+   "withdrawn",
+   "expired"
+  ],
+  "MATCH_REQUEST_STATUS_LABELS": {
+   "pending": "Waiting for the candidate",
+   "accepted": "Accepted — matched",
+   "declined": "Declined",
+   "withdrawn": "Withdrawn",
+   "expired": "Expired"
+  },
+  "MATCH_SCORE_THRESHOLD": 50,
+  "MATCH_STATUSES": [
+   "active",
+   "completed",
+   "ended"
+  ],
+  "MATCH_STATUS_LABELS": {
+   "active": "Active",
+   "completed": "Completed",
+   "ended": "Ended"
+  },
+  "MATCH_WEIGHTS": {
+   "S": 0.4,
+   "A": 0.25,
+   "I": 0.15,
+   "P": 0.2
+  },
+  "MFA_LIMITS": {
+   "codeLength": 6,
+   "recoveryMin": 8,
+   "recoveryMax": 20
+  },
+  "MINOR_PER_BERRY": 100,
+  "MIN_TECHNICAL_COVERAGE": 0.6,
+  "MISSION_LABELS": {
+   "access": "Access",
+   "affordability": "Affordability",
+   "privacy": "Privacy",
+   "sustainability": "Sustainability",
+   "automation": "Automation",
+   "reliability": "Reliability"
+  },
+  "MISSION_TAGS": [
+   "access",
+   "affordability",
+   "privacy",
+   "sustainability",
+   "automation",
+   "reliability"
+  ],
+  "NO_MONETARY_PAYMENT_NOTICE": "No monetary payment promised",
+  "NO_SKILL_GAP_MESSAGE": "At least one required skill must be above your team’s current level.",
+  "OFFER_CLOSED_REASON_LABELS": {
+   "rejected_by_founder": "Declined by the founder",
+   "rejected_by_contributor": "Declined by the contributor",
+   "withdrawn": "Withdrawn by the founder",
+   "expired": "Nobody responded in time",
+   "cancelled_by_founder": "Cancelled by the founder",
+   "cancelled_by_contributor": "Cancelled by the contributor",
+   "unavailable": "This collaboration is no longer available"
+  },
+  "OFFER_LIMITS": {
+   "titleMin": 3,
+   "titleMax": 120,
+   "descriptionMin": 10,
+   "descriptionMax": 4000,
+   "deliverablesMax": 10,
+   "deliverableMin": 2,
+   "deliverableMax": 200,
+   "messageMax": 500,
+   "noteMax": 2000,
+   "reasonMax": 1000,
+   "amountMin": 1,
+   "amountMax": 10000000
+  },
+  "OFFER_NEGOTIATING": [
+   "awaiting_contributor",
+   "awaiting_founder"
+  ],
+  "OFFER_ROUND_ACTION_LABELS": {
+   "offer": "Offered",
+   "counter": "Countered",
+   "accept": "Accepted",
+   "reject": "Declined",
+   "withdraw": "Withdrew the offer"
+  },
+  "OFFER_STATUSES": [
+   "awaiting_contributor",
+   "awaiting_founder",
+   "rejected",
+   "withdrawn",
+   "expired",
+   "agreed",
+   "funded",
+   "cancellation_pending",
+   "submitted",
+   "completed",
+   "cancelled",
+   "disputed",
+   "resolved"
+  ],
+  "OFFER_STATUS_LABELS": {
+   "awaiting_contributor": "Waiting for the contributor",
+   "awaiting_founder": "Waiting for the founder",
+   "rejected": "Declined",
+   "withdrawn": "Withdrawn",
+   "expired": "Expired",
+   "agreed": "Agreed — waiting for Berry",
+   "funded": "Berry held — work in progress",
+   "cancellation_pending": "Cancelled — waiting for the contributor",
+   "submitted": "Work submitted",
+   "completed": "Paid",
+   "cancelled": "Cancelled",
+   "disputed": "In dispute",
+   "resolved": "Dispute resolved"
+  },
+  "OPPORTUNITY_TYPE": "contributor",
+  "OVERALL_WEIGHTS": {
+   "technical": 0.6,
+   "coding": 0.4
+  },
+  "PASSWORD_LIMITS": {
+   "min": 12,
+   "max": 128
+  },
+  "PAYMENT_ORDER_STATUSES": [
+   "created",
+   "paid",
+   "failed",
+   "expired",
+   "refund_pending",
+   "refunded"
+  ],
+  "PAYMENT_ORDER_STATUS_LABELS": {
+   "created": "Awaiting payment",
+   "paid": "Paid",
+   "failed": "Payment failed",
+   "expired": "Expired",
+   "refund_pending": "Refund in progress",
+   "refunded": "Refunded"
+  },
+  "PAYMENT_PURPOSE_LABELS": {
+   "berry_topup": "Berry top-up",
+   "subscription": "Founder plan"
+  },
+  "PAYOUT_LIMITS": {
+   "holderNameMin": 2,
+   "holderNameMax": 80,
+   "accountNumberMax": 24,
+   "ifscLength": 11,
+   "vpaMax": 100,
+   "refundReasonMax": 200
+  },
+  "PROFILE_DISCLOSURE_NOTICE": "Founders searching in this cohort can see your display name, headline, bio, skills, availability, interests and projects (including links you add). Your email and account details are never shown. You can turn discovery off at any time.",
+  "PROFILE_DISCLOSURE_POLICY_VERSION": "profile-disclosure-v3.0",
+  "PROFILE_LIMITS": {
+   "headlineMax": 160,
+   "bioMax": 1000,
+   "skillsMax": 12,
+   "skillLevelMin": 1,
+   "skillLevelMax": 5,
+   "hoursMin": 1,
+   "hoursMax": 40,
+   "monthsMin": 1,
+   "monthsMax": 12,
+   "interestTagsMax": 5,
+   "projectsMax": 5,
+   "projectTitleMax": 100,
+   "projectDescriptionMin": 50,
+   "projectDescriptionMax": 1500,
+   "projectSkillTagsMin": 1,
+   "projectSkillTagsMax": 8
+  },
+  "PROVIDER_RETENTION_NOTICE": "The AI provider is a separate company with its own terms. Requests already sent to it cannot be recalled, and its own retention and logging rules apply. See the provider documentation listed in the interview readiness screen.",
+  "PROVISIONAL_COVERAGE": 0.8,
+  "PROVISIONAL_WEIGHTS": {
+   "S": 0.5,
+   "A": 0.3125,
+   "I": 0.1875,
+   "P": null
+  },
+  "QUESTION_PREPARATION_STATUSES": [
+   "waiting_for_resume",
+   "not_started",
+   "preparing",
+   "ready",
+   "stale",
+   "failed"
+  ],
+  "QUESTION_TYPES": [
+   "background",
+   "resume_project",
+   "fundamentals",
+   "architecture",
+   "problem_solving",
+   "scenario"
+  ],
+  "QUESTION_TYPE_LABELS": {
+   "background": "Background",
+   "resume_project": "Resume project",
+   "fundamentals": "Fundamentals",
+   "architecture": "Architecture & decisions",
+   "problem_solving": "Problem solving",
+   "scenario": "Scenario"
+  },
+  "RECOMMENDATION_ENTRY_RETENTION_MS": 86400000,
+  "RECOMMENDATION_TTL_MS": 900000,
+  "REPORT_CATEGORIES": [
+   "harassment_or_abuse",
+   "inappropriate_content",
+   "misrepresentation",
+   "spam_or_scam",
+   "privacy_violation",
+   "sprint_dispute",
+   "assessment_error",
+   "other"
+  ],
+  "REPORT_CATEGORY_LABELS": {
+   "harassment_or_abuse": "Harassment or abuse",
+   "inappropriate_content": "Inappropriate content",
+   "misrepresentation": "Misrepresentation",
+   "spam_or_scam": "Spam or scam",
+   "privacy_violation": "Privacy violation",
+   "sprint_dispute": "Trial sprint dispute",
+   "assessment_error": "Incorrect assessment evidence",
+   "other": "Other"
+  },
+  "REPORT_TARGET_TYPES": [
+   "user",
+   "profile",
+   "brief",
+   "report",
+   "sprint"
+  ],
+  "REQUEST_WITHDRAW_REASONS": [
+   "founder_withdrew",
+   "brief_closed",
+   "blocked",
+   "account_suspended",
+   "unavailable"
+  ],
+  "REQUIRED_INTERVIEW_CONSENTS": [
+   "assessment",
+   "external_ai_processing"
+  ],
+  "RESUME_CONSENT_HEADER": "X-Resume-Consent",
+  "RESUME_CONTENT_TYPE": "application/pdf",
+  "RESUME_EXPECTED_VERSION_HEADER": "X-Expected-Version",
+  "RESUME_EXTRACTION_STATUSES": [
+   "succeeded",
+   "no_text"
+  ],
+  "RESUME_FILENAME_HEADER": "X-Filename",
+  "RESUME_LIMITS": {
+   "maxBytes": 5242880,
+   "maxPages": 10,
+   "maxTextChars": 30000,
+   "extractionTimeoutMs": 15000,
+   "filenameMax": 120,
+   "uploadsPerHour": 10
+  },
+  "RESUME_POLICY_VERSION": "resume-processing-v1",
+  "RESUME_PROCESSING_NOTICE": "Your resume is stored privately. Only you can download it — founders never receive the file or its text. CoFoundry extracts the text so a future interview you accept can ask questions about your experience; email addresses, phone numbers and links are removed before that text is used. Delete it at any time: the file and the extracted text are removed.",
+  "REVIEW_DECISIONS": [
+   "advance",
+   "hold",
+   "decline"
+  ],
+  "REVIEW_DECISION_LABELS": {
+   "advance": "Advance",
+   "hold": "Hold",
+   "decline": "Decline"
+  },
+  "REVIEW_LIMITS": {
+   "noteMax": 2000,
+   "overallNoteMax": 4000,
+   "scoreMin": 0,
+   "scoreMax": 100,
+   "areasMax": 40,
+   "flagsMax": 60
+  },
+  "REVIEW_VERDICTS": [
+   "agree",
+   "disagree",
+   "unsure"
+  ],
+  "REVIEW_VERDICT_LABELS": {
+   "agree": "Agree",
+   "disagree": "Disagree",
+   "unsure": "Unsure"
+  },
+  "ROLE_KEY": "backend-node-v1",
+  "RUBRIC_CALIBRATION_FIXTURES": {
+   "answers": [
+    {
+     "name": "all 4",
+     "outcome": {
+      "kind": "evaluated",
+      "levels": {
+       "correctness": 4,
+       "relevance": 4,
+       "reasoning": 4,
+       "practical_understanding": 4,
+       "specificity": 4,
+       "consistency": 4
+      }
+     },
+     "score": 100
+    },
+    {
+     "name": "all 2",
+     "outcome": {
+      "kind": "evaluated",
+      "levels": {
+       "correctness": 2,
+       "relevance": 2,
+       "reasoning": 2,
+       "practical_understanding": 2,
+       "specificity": 2,
+       "consistency": 2
+      }
+     },
+     "score": 50
+    },
+    {
+     "name": "mixed",
+     "outcome": {
+      "kind": "evaluated",
+      "levels": {
+       "correctness": 3,
+       "relevance": 4,
+       "reasoning": 2,
+       "practical_understanding": 3,
+       "specificity": 1,
+       "consistency": 4
+      }
+     },
+     "score": 67.5
+    },
+    {
+     "name": "missing evidence excluded",
+     "outcome": {
+      "kind": "evaluated",
+      "levels": {
+       "correctness": 4,
+       "relevance": null,
+       "reasoning": 4,
+       "practical_understanding": null,
+       "specificity": null,
+       "consistency": null
+      }
+     },
+     "score": 100
+    },
+    {
+     "name": "correctness unassessable",
+     "outcome": {
+      "kind": "evaluated",
+      "levels": {
+       "correctness": null,
+       "relevance": 4,
+       "reasoning": 4,
+       "practical_understanding": 4,
+       "specificity": 4,
+       "consistency": 4
+      }
+     },
+     "score": null
+    },
+    {
+     "name": "skipped",
+     "outcome": {
+      "kind": "skipped"
+     },
+     "score": 0
+    },
+    {
+     "name": "not assessed",
+     "outcome": {
+      "kind": "not_assessed"
+     },
+     "score": null
+    }
+   ],
+   "coding": [
+    {
+     "name": "full",
+     "input": {
+      "functional": {
+       "passed": 8,
+       "total": 10
+      },
+      "efficiency": {
+       "passed": 1,
+       "total": 1
+      },
+      "compileError": false,
+      "review": {
+       "readability": 3,
+       "approach": 3,
+       "edge_case_handling": 3
+      },
+      "noSubmission": false
+     },
+     "score": 81.75
+    },
+    {
+     "name": "execution unavailable: review alone never scores",
+     "input": {
+      "functional": null,
+      "efficiency": null,
+      "compileError": false,
+      "review": {
+       "readability": 4,
+       "approach": 4,
+       "edge_case_handling": 4
+      },
+      "noSubmission": false
+     },
+     "score": null
+    },
+    {
+     "name": "compile error",
+     "input": {
+      "functional": {
+       "passed": 0,
+       "total": 10
+      },
+      "efficiency": {
+       "passed": 0,
+       "total": 1
+      },
+      "compileError": true,
+      "review": {
+       "readability": 2,
+       "approach": 2,
+       "edge_case_handling": 2
+      },
+      "noSubmission": false
+     },
+     "score": 12.5
+    }
+   ],
+   "overall": [
+    {
+     "name": "both parts",
+     "technical": 70,
+     "coverage": 1,
+     "coding": 90,
+     "score": 78,
+     "level": "strong"
+    },
+    {
+     "name": "technical only",
+     "technical": 60,
+     "coverage": 0.8,
+     "coding": null,
+     "score": 60,
+     "level": "moderate"
+    },
+    {
+     "name": "low coverage",
+     "technical": 90,
+     "coverage": 0.5,
+     "coding": 90,
+     "score": 90,
+     "level": "insufficient"
+    }
+   ]
+  },
+  "RUBRIC_VERSION": "rubric-interview-v1",
+  "SAFETY_LIMITS": {
+   "textMin": 10,
+   "textMax": 2000,
+   "casesPerUserPerDay": 10,
+   "resolutionMin": 1,
+   "resolutionMax": 2000,
+   "noteMax": 2000,
+   "correctionMax": 2000,
+   "holdReviewMs": 2592000000
+  },
+  "SELF_SERVICE_ROLES": [
+   "founder",
+   "candidate"
+  ],
+  "SESSION": {
+   "absoluteSeconds": 28800,
+   "idleSeconds": 1800,
+   "csrfBootstrapSeconds": 900
+  },
+  "SKILL_ALIASES": {
+   "node": "nodejs",
+   "node.js": "nodejs",
+   "js": "javascript",
+   "ts": "typescript",
+   "rest": "rest-api",
+   "rest api": "rest-api",
+   "auth": "authentication",
+   "mongo": "mongodb"
+  },
+  "SKILL_ASSESSMENT_STATUS_LABELS": {
+   "assessed": "Assessed",
+   "partially_assessed": "Partially assessed",
+   "not_assessed": "Not assessed"
+  },
+  "SKILL_IDS": [
+   "nodejs",
+   "javascript",
+   "typescript",
+   "rest-api",
+   "authentication",
+   "mongodb",
+   "sql",
+   "testing",
+   "debugging",
+   "docker",
+   "git",
+   "system-design"
+  ],
+  "SKILL_LABELS": {
+   "nodejs": "Node.js",
+   "javascript": "JavaScript",
+   "typescript": "TypeScript",
+   "rest-api": "REST APIs",
+   "authentication": "Authentication",
+   "mongodb": "MongoDB",
+   "sql": "SQL",
+   "testing": "Testing",
+   "debugging": "Debugging",
+   "docker": "Docker",
+   "git": "Git",
+   "system-design": "System design"
+  },
+  "SKILL_LEVEL_LABELS": {
+   "1": "Beginner",
+   "2": "Working",
+   "3": "Solid",
+   "4": "Strong",
+   "5": "Expert"
+  },
+  "SPRINT_ACTIONS": [
+   "edit",
+   "send",
+   "approve",
+   "reject",
+   "cancel",
+   "submit",
+   "review",
+   "acknowledge"
+  ],
+  "SPRINT_HOUR_CAP_NOTICE": "Stop at the agreed hour cap and discuss any unfinished work; do not silently extend the trial.",
+  "SPRINT_LIMITS": {
+   "titleMax": 100,
+   "scopeMin": 50,
+   "scopeMax": 2000,
+   "itemsMin": 1,
+   "itemsMax": 5,
+   "itemMax": 300,
+   "hoursMin": 1,
+   "hoursMax": 10,
+   "deadlineMaxMs": 1209600000,
+   "reviewWindowMs": 604800000,
+   "acknowledgementWindowMs": 604800000,
+   "noteMax": 2000,
+   "reviewReasonMax": 500,
+   "reviewSummaryMax": 2000,
+   "disagreementMax": 500
+  },
+  "SPRINT_PAID_NOTICE": "Trial sprints are always paid. The Berry is held when work starts and released when the sprint completes.",
+  "SPRINT_PAYMENT_STATUS_LABELS": {
+   "not_funded": "Not funded yet",
+   "legacy_unpaid": "Unpaid (older terms)",
+   "legacy_unfunded": "Paid outside CoFoundry",
+   "held": "Berry held in escrow",
+   "released": "Paid to the contributor",
+   "returned": "Returned to the founder",
+   "split": "Split by CoFoundry"
+  },
+  "SPRINT_STATUSES": [
+   "proposed",
+   "awaiting_approval",
+   "active",
+   "submitted",
+   "reviewed",
+   "completed",
+   "rejected",
+   "cancelled"
+  ],
+  "SPRINT_STATUS_LABELS": {
+   "proposed": "Draft proposal",
+   "awaiting_approval": "Waiting for approval",
+   "active": "Active — work in progress",
+   "submitted": "Submitted — waiting for review",
+   "reviewed": "Reviewed — waiting for acknowledgements",
+   "completed": "Completed trial",
+   "rejected": "Proposal rejected",
+   "cancelled": "Cancelled"
+  },
+  "SPRINT_TERMINAL_REASONS": [
+   "rejected",
+   "participant_cancelled",
+   "proposal_expired",
+   "deadline_missed",
+   "review_timeout",
+   "acknowledgement_timeout",
+   "match_ended",
+   "blocked",
+   "account_suspended",
+   "completed",
+   "unavailable"
+  ],
+  "SPRINT_TERMINAL_REASON_LABELS": {
+   "rejected": "The proposal was rejected",
+   "participant_cancelled": "Cancelled by a participant",
+   "proposal_expired": "The deadline passed before both approved",
+   "deadline_missed": "The deadline passed without a submission",
+   "review_timeout": "The founder did not review within 7 days",
+   "acknowledgement_timeout": "The outcome was not acknowledged by both within 7 days",
+   "match_ended": "The match ended",
+   "blocked": "This collaboration is no longer available",
+   "account_suspended": "This collaboration is no longer available",
+   "completed": "Completed",
+   "unavailable": "This collaboration is no longer available"
+  },
+  "SUBMISSION_ATTESTATION": "The founder may view this link, and it contains no third-party secrets.",
+  "TECHNICAL_DIMENSIONS": [
+   "correctness",
+   "relevance",
+   "reasoning",
+   "practical_understanding",
+   "specificity",
+   "consistency"
+  ],
+  "TECHNICAL_RUBRIC": {
+   "correctness": {
+    "label": "Correctness",
+    "weight": 0.3,
+    "levels": [
+     "Central claims are wrong.",
+     "Mostly wrong with some correct fragments.",
+     "Partly correct with notable errors or gaps.",
+     "Correct with minor imprecision.",
+     "Correct and precise."
+    ]
+   },
+   "relevance": {
+    "label": "Relevance",
+    "weight": 0.1,
+    "levels": [
+     "Does not address the question.",
+     "Mostly off-topic.",
+     "Addresses part of the question.",
+     "Addresses the question.",
+     "Addresses the question directly and completely."
+    ]
+   },
+   "reasoning": {
+    "label": "Reasoning quality",
+    "weight": 0.2,
+    "levels": [
+     "No reasoning given.",
+     "Assertions without justification.",
+     "Some justification; trade-offs missing.",
+     "Sound reasoning with trade-offs.",
+     "Rigorous reasoning, alternatives and trade-offs weighed."
+    ]
+   },
+   "practical_understanding": {
+    "label": "Practical understanding",
+    "weight": 0.15,
+    "levels": [
+     "No practical grounding.",
+     "Textbook only.",
+     "Some practical awareness.",
+     "Clear practical experience or application.",
+     "Deep practical insight (failure modes, operations, testing)."
+    ]
+   },
+   "specificity": {
+    "label": "Specificity & depth",
+    "weight": 0.15,
+    "levels": [
+     "Entirely generic.",
+     "Mostly generic.",
+     "Some concrete detail.",
+     "Concrete details and examples.",
+     "Detailed, implementation-level specifics."
+    ]
+   },
+   "consistency": {
+    "label": "Consistency",
+    "weight": 0.1,
+    "levels": [
+     "Contradicts earlier answers or the resume claim.",
+     "Major inconsistencies.",
+     "Minor inconsistencies.",
+     "Consistent.",
+     "Consistent and builds on earlier answers."
+    ]
+   }
+  },
+  "TERMINAL_PRE_SUBMIT_STATUSES": {
+   "$set": [
+    "declined",
+    "expired",
+    "cancelled"
+   ]
+  },
+  "TERMINAL_SPRINT_STATUSES": [
+   "completed",
+   "rejected",
+   "cancelled"
+  ],
+  "TRIAL_CAP_HOURS": 10,
+  "TURN_INTENTS": [
+   "new_topic",
+   "go_deeper",
+   "focused_follow_up",
+   "request_example",
+   "check_understanding",
+   "implementation_detail",
+   "clarify"
+  ],
+  "TURN_INTENT_LABELS": {
+   "new_topic": "New topic",
+   "go_deeper": "Going deeper",
+   "focused_follow_up": "Follow-up",
+   "request_example": "Asking for an example",
+   "check_understanding": "Checking understanding",
+   "implementation_detail": "Implementation detail",
+   "clarify": "Clarifying"
+  },
+  "UNAVAILABLE_NOTICE": "This collaboration is no longer available.",
+  "USER_ROLES": [
+   "founder",
+   "candidate",
+   "moderator",
+   "admin"
+  ],
+  "VERSIONS": {
+   "algorithm": "match-v3.0",
+   "anchors": "backend-anchors-v3.0",
+   "rubric": "rubric-v3.0",
+   "confidentialityNotice": "conf-v3.0",
+   "assessmentPolicy": "assessment-v3.0",
+   "ipPolicy": "creator-owned-v3.0"
+  },
+  "VOICE_TEST_TEXT": "This is a voice check. If you can hear this clearly, your audio output is working.",
+  "WORK_MODE": "remote"
+ }
+}

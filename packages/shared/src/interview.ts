@@ -299,6 +299,12 @@ export interface TurnView {
   answer: AnswerView | null;
   /** Candidate only: the latest unsubmitted transcript. */
   draft: TranscriptDraftView | null;
+  /**
+   * Candidate only (null for the founder and the intro turn): recording attempts used for this
+   * question, refused ones included. Compare with INTERVIEW_LIMITS.maxRecordingsPerTurn; it equals
+   * `draft.recordingsUsed` right after a successful recording.
+   */
+  recordingsUsed: number | null;
 }
 
 export type GenerationStatus = 'idle' | 'running' | 'failed';
@@ -359,6 +365,22 @@ export interface InterviewReadiness {
   interviewer: { available: boolean; message: string | null; providers: string[] };
   codeExecution: { available: boolean; message: string | null };
   approximateMinutes: number;
+}
+
+/**
+ * GET /interviews/availability (founders and candidates): whether interviews can be requested on
+ * this server. When `interviewsAvailable` is false, POST /interviews answers 503
+ * SERVICE_UNAVAILABLE and `message` says why; nothing is charged.
+ */
+export interface InterviewAvailability {
+  interviewsAvailable: boolean;
+  /** Set when interviews are unavailable. */
+  message: string | null;
+  /** Provider labels, e.g. "mock:mock-deterministic-v1". */
+  providers: string[];
+  codeExecution: { available: boolean; message: string | null };
+  /** Invitations that end (declined, expired, cancelled) before the interview starts give the request back. */
+  refundsUnstartedInvitations: boolean;
 }
 
 export function resumeReadinessMessage(
@@ -440,7 +462,12 @@ export interface CodingView {
   task: CodingTaskView;
   startedAt: string;
   deadline: string;
-  draft: { language: CodeLanguage; code: string; explanation?: string; savedAt: string } | null;
+  draft: {
+    language: CodeLanguage;
+    code: string;
+    explanation?: string | null;
+    savedAt: string;
+  } | null;
   runs: CodeRunView[];
   runsRemaining: number;
   execution: { available: boolean; message: string | null };

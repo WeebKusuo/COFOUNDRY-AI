@@ -1,0 +1,55 @@
+[project]
+name = "cofoundry-api"
+version = "0.2.0"
+description = "CoFoundry AI backend (FastAPI). Replaces the Express server in apps/server with the same /api/v1 contract."
+requires-python = ">=3.12"
+dependencies = [
+  "fastapi>=0.115",
+  "uvicorn[standard]>=0.30",
+  "pydantic>=2.9",
+  "pydantic-settings>=2.5",
+  "pymongo>=4.13",
+  "argon2-cffi>=23.1",
+  "pyotp>=2.9",
+  "httpx>=0.27",
+  "pypdf>=5.0",
+  "cryptography>=43",
+  "segno>=1.6",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8", "pytest-asyncio>=0.24", "pip-audit>=2.7", "ruff>=0.17"]
+# Error tracking (SENTRY_DSN); pinned, same as requirements-sentry.txt.
+sentry = ["sentry-sdk==2.77.0"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "session"
+asyncio_default_test_loop_scope = "session"
+filterwarnings = ["error::pytest.PytestUnraisableExceptionWarning"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+extend-exclude = ["var"]
+
+[tool.ruff.lint]
+# `npm run lint:api` (CI and `npm run verify`). A pragmatic gate for defects, not style:
+# pyflakes (undefined names, unused imports/variables, redefinitions), pycodestyle errors that
+# are about statements rather than layout (E4 imports, E7 statements, E9 syntax), bugbear,
+# blocking calls inside async code, naive datetimes, blind `except`, stray `print`.
+select = ["E4", "E7", "E9", "F", "B", "ASYNC", "DTZ", "BLE", "T20"]
+ignore = [
+  "B008", # FastAPI declares dependencies as argument defaults (Depends/Query/Body/Header)
+  "B023", # closures handed to tx.run()/_mutate() run within the same loop iteration
+  "B905", # zip() pairs of different lengths on purpose (e.g. zip(words, words[1:]))
+  "B007", # unused loop variables are style, not defects
+]
+
+[tool.ruff.lint.per-file-ignores]
+"**/__init__.py" = ["F401"]                   # package re-exports
+"cofoundry_api/cli.py" = ["T20"]              # operator commands print their results
+"cofoundry_api/seed.py" = ["T20", "ASYNC250"] # the seed CLI prints and asks for confirmation
+"scripts/**" = ["T20", "E402"]                # standalone scripts: sys.path set-up, output
+"tests/**" = ["ASYNC110"]                     # tests may poll for a background result

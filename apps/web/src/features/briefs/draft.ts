@@ -183,8 +183,9 @@ export function validateForm(f: BriefForm): Record<string, string[]> {
   if (new Set(ids).size !== ids.length) add('requiredSkills', 'Remove duplicate required skills.');
   if (f.compensationType === 'paid') {
     const amount = paiseFromRupees(f.amountRupees);
-    if (amount !== null && (Number.isNaN(amount) || amount < 1)) {
-      add('compensation.amountMinor', 'Enter an amount in rupees, e.g. 2000 or 2000.50.');
+    // Whole Berry (1 Berry = ₹1 = 100 paise), the same rule as trial sprint amounts.
+    if (amount !== null && (Number.isNaN(amount) || amount < 1 || amount % 100 !== 0)) {
+      add('compensation.amountMinor', 'Enter whole Berry, e.g. 2000 (1 Berry = ₹1).');
     }
     range(
       'compensation.paymentDueDays',

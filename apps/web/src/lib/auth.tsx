@@ -5,10 +5,18 @@ import {
   USER_ROLES,
   type LoginData,
   type MeData,
+  type MfaLoginRequest,
   type SessionUser,
   type UserRole,
 } from '@cofoundry/shared';
-import { ApiError, api, onUnauthenticated, resetCsrfToken } from './api/client';
+import {
+  ApiError,
+  BACKGROUND_ACTIVITY_HEADERS,
+  api,
+  onUnauthenticated,
+  resetCsrfToken,
+} from './api/client';
+import { queryRetryDelay, shouldRetryQuery } from './api/query-client';
 
 /**
  * Client-side session state. The server is authoritative: the cookie is HttpOnly, so the client
@@ -20,6 +28,12 @@ export const meQueryKey = ['me'] as const;
 
 export type AuthStatus = 'loading' | 'signed-in' | 'signed-out' | 'error';
 
+/**
+ * Why this tab is signed out on purpose: the user signed out, or the server ended every session
+ * after a security change made here (turning off two-step verification).
+ */
+export type SignOutReason = 'signed-out' | 'mfa-disabled';
+
 interface AuthContextValue {
   status: AuthStatus;
   user: SessionUser | null;
@@ -29,17 +43,36 @@ interface AuthContextValue {
   sessionExpired: boolean;
   /** True right after the user signed out in this tab. */
   signedOut: boolean;
+  /** Set together with signedOut. */
+  signOutReason: SignOutReason | null;
   error: unknown;
   retry: () => void;
-  signIn: (email: string, password: string) => Promise<SessionUser>;
+  /**
+   * Password step. Resolves with `mfaRequired: true` (and no user) when the account uses
+   * two-step verification; then call completeMfa.
+   */
+  signIn: (email: string, password: string) => Promise<LoginData>;
+  /** Second step: authenticator code or a recovery code. */
+  completeMfa: (body: MfaLoginRequest) => Promise<SessionUser>;
+  /** The server rotated this session (e.g. password change) and answered the fresh user. */
+  acceptRotatedSession: (user: SessionUser) => void;
+  /** The server already ended this session; clear local state without calling the API. */
+  endLocalSession: (reason: SignOutReason) => void;
   signOut: () => Promise<void>;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
-async function fetchMe(signal: AbortSignal): Promise<MeData | null> {
+/**
+ * `background`: a periodic or refocus re-check, which must not count as user activity — otherwise
+ * a visible but unattended tab would keep the session alive past its idle timeout.
+ */
+async function fetchMe(signal: AbortSignal, background: boolean): Promise<MeData | null> {
   try {
-    return await api.get<MeData>('/me', { signal });
+    return await api.get<MeData>('/me', {
+      signal,
+      ...(background ? { headers: { ...BACKGROUND_ACTIVITY_HEADERS } } : {}),
+    });
   } catch (err) {
     if (err instanceof ApiError && err.code === 'UNAUTHENTICATED') return null;
     throw err;
@@ -49,16 +82,21 @@ async function fetchMe(signal: AbortSignal): Promise<MeData | null> {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const queryClient = useQueryClient();
   const [sessionExpired, setSessionExpired] = useState(false);
-  const [signedOut, setSignedOut] = useState(false);
+  const [signOutReason, setSignOutReason] = useState<SignOutReason | null>(null);
+  const signedOut = signOutReason !== null;
 
   const me = useQuery({
     queryKey: meQueryKey,
-    queryFn: ({ signal }) => fetchMe(signal),
+    // Only the first load of the app is activity; every later /me (interval, refocus, the
+    // re-read after sign-in) is a background check.
+    queryFn: ({ signal, client }) => fetchMe(signal, client.getQueryData(meQueryKey) !== undefined),
     staleTime: 60_000,
     // Re-check periodically and on focus so an expired session is noticed promptly.
     refetchInterval: 60_000,
     refetchOnWindowFocus: true,
-    retry: (count, err) => count < 2 && (!(err instanceof ApiError) || err.isRetryable),
+    // Same policy as every query: a background re-check answered 429 waits out Retry-After.
+    retry: shouldRetryQuery,
+    retryDelay: queryRetryDelay,
   });
 
   // Any 401 from the API after sign-in — including a background /me check — means the session
@@ -71,9 +109,22 @@ export function AuthProvider({ children }: { children: ReactNode }) {
         resetCsrfToken();
         queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== meQueryKey[0] });
         queryClient.setQueryData(meQueryKey, null);
-        setSignedOut(false);
+        setSignOutReason(null);
         setSessionExpired(true);
       }),
+    [queryClient],
+  );
+
+  const startSession = useCallback(
+    (user: SessionUser) => {
+      // The server rotated the session and its CSRF token; fetch a new one on the next mutation.
+      resetCsrfToken();
+      queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== meQueryKey[0] });
+      queryClient.setQueryData<MeData>(meQueryKey, { user, profileSummaries: [] });
+      setSessionExpired(false);
+      setSignOutReason(null);
+      void queryClient.invalidateQueries({ queryKey: meQueryKey });
+    },
     [queryClient],
   );
 
@@ -82,14 +133,45 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       const data = (await api.send<LoginData>('POST', '/auth/login', { email, password })) as
         LoginData | undefined;
       if (!data) throw new Error('Empty sign-in response');
-      // The server rotated the session and its CSRF token; fetch a new one on the next mutation.
+      // Either way the session rotated: the second step needs a fresh CSRF token too.
       resetCsrfToken();
-      queryClient.removeQueries({ predicate: (q) => q.queryKey[0] !== meQueryKey[0] });
-      queryClient.setQueryData<MeData>(meQueryKey, { user: data.user, profileSummaries: [] });
-      setSessionExpired(false);
-      setSignedOut(false);
-      void queryClient.invalidateQueries({ queryKey: meQueryKey });
+      if (data.mfaRequired || !data.user) return { user: null, mfaRequired: true };
+      startSession(data.user);
+      return data;
+    },
+    [startSession],
+  );
+
+  const completeMfa = useCallback(
+    async (body: MfaLoginRequest) => {
+      resetCsrfToken();
+      const data = (await api.send<LoginData>('POST', '/auth/login/mfa', body)) as
+        LoginData | undefined;
+      if (!data?.user) throw new Error('Empty sign-in response');
+      startSession(data.user);
       return data.user;
+    },
+    [startSession],
+  );
+
+  const acceptRotatedSession = useCallback(
+    (user: SessionUser) => {
+      resetCsrfToken();
+      queryClient.setQueryData<MeData>(meQueryKey, (old) => ({
+        user,
+        profileSummaries: old?.profileSummaries ?? [],
+      }));
+    },
+    [queryClient],
+  );
+
+  const endLocalSession = useCallback(
+    (reason: SignOutReason) => {
+      resetCsrfToken();
+      queryClient.clear();
+      queryClient.setQueryData(meQueryKey, null);
+      setSessionExpired(false);
+      setSignOutReason(reason);
     },
     [queryClient],
   );
@@ -106,7 +188,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     queryClient.clear();
     queryClient.setQueryData(meQueryKey, null);
     setSessionExpired(false);
-    setSignedOut(true);
+    setSignOutReason('signed-out');
   }, [queryClient]);
 
   const value = useMemo<AuthContextValue>(() => {
@@ -121,12 +203,26 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       profileSummaries: me.data?.profileSummaries ?? [],
       sessionExpired,
       signedOut,
+      signOutReason,
       error: me.error,
       retry: () => void me.refetch(),
       signIn,
+      completeMfa,
+      acceptRotatedSession,
+      endLocalSession,
       signOut,
     };
-  }, [me, sessionExpired, signedOut, signIn, signOut]);
+  }, [
+    me,
+    sessionExpired,
+    signedOut,
+    signOutReason,
+    signIn,
+    completeMfa,
+    acceptRotatedSession,
+    endLocalSession,
+    signOut,
+  ]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
@@ -141,9 +237,13 @@ const ROLE_HOME: Record<UserRole, string> = {
   founder: '/founder',
   candidate: '/candidate',
   moderator: '/moderator',
+  admin: '/admin',
 };
 
-/** The workspace a user lands on: the first of their roles in founder, candidate, moderator order. */
+/**
+ * The workspace a user lands on: the first of their roles in founder, candidate, moderator, admin
+ * order.
+ */
 export function homePathFor(user: SessionUser): string {
   const role = USER_ROLES.find((r) => user.roles.includes(r));
   return role ? ROLE_HOME[role] : '/';

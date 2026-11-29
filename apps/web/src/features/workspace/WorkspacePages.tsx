@@ -4,7 +4,9 @@ import type { UserRole } from '@cofoundry/shared';
 import { Badge, ButtonLink, Card, EmptyState } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { WORKSPACES, workspaceHref, type NavItem } from './nav';
+import { NavItemBadge } from './NavBadge';
 import { useMyBriefs } from '../briefs/api';
+import { useOffersSummary } from '../offers/api';
 
 function PageHeader({ title, description }: { title: string; description: string }) {
   return (
@@ -22,8 +24,9 @@ export function WorkspaceHome({ role }: { role: UserRole }) {
   return (
     <>
       <PageHeader title={def.title} description={def.summary} />
-      {role !== 'moderator' ? <ProfileStatus role={role} /> : null}
+      {role === 'founder' || role === 'candidate' ? <ProfileStatus role={role} /> : null}
       {role === 'founder' ? <BriefStatus /> : null}
+      {role === 'founder' || role === 'candidate' ? <OffersStatus role={role} /> : null}
       <h2 className="label-mono mb-4 border-b border-line pb-2 text-ink">
         Areas in this workspace
       </h2>
@@ -33,13 +36,14 @@ export function WorkspaceHome({ role }: { role: UserRole }) {
           return (
             <Card as="li" key={item.path} className="relative flex flex-col gap-2 shadow-none">
               <Icon className="size-4 text-ink-muted" aria-hidden="true" />
-              <h3 className="font-semibold text-ink">
+              <h3 className="flex items-center gap-2 font-semibold text-ink">
                 <Link
                   to={workspaceHref(def, item)}
                   className="rounded after:absolute after:inset-0 hover:underline"
                 >
                   {item.label}
                 </Link>
+                <NavItemBadge item={item} />
               </h3>
               <p className="text-sm text-ink-muted">{item.purpose}</p>
             </Card>
@@ -104,6 +108,75 @@ function BriefStatus() {
       </div>
       <ButtonLink to="/founder/briefs" variant="secondary" size="sm">
         {all.length === 0 ? 'Create a brief' : 'Manage briefs'}
+      </ButtonLink>
+    </Card>
+  );
+}
+
+/**
+ * What waits for the viewer across their paid-work offers (GET /offers/summary, polled in the
+ * background like the navigation badge).
+ */
+function OffersStatus({ role }: { role: 'founder' | 'candidate' }) {
+  const summary = useOffersSummary();
+  const s = summary.data;
+  const founder = role === 'founder';
+  const rows: Array<[string, number]> = s
+    ? founder
+      ? [
+          ['Your turn to respond', s.yourTurn],
+          ['Agreed, waiting for your Berry', s.awaitingFunding],
+          ['Work to review', s.awaitingReview],
+        ]
+      : [
+          ['Your turn to respond', s.yourTurn],
+          ['Cancelled by the founder: your decision', s.cancellationPending],
+          ['Work in progress', s.inProgress],
+        ]
+    : [];
+  return (
+    <Card
+      as="section"
+      aria-labelledby="offers-status-heading"
+      className="mb-8 flex flex-wrap items-start justify-between gap-4 shadow-none"
+    >
+      <div className="min-w-0">
+        <div className="flex flex-wrap items-center gap-2">
+          <h2 id="offers-status-heading" className="font-semibold text-ink">
+            Offers
+          </h2>
+          {s && s.actionRequired > 0 ? (
+            <Badge tone="caution">
+              {`${s.actionRequired} ${s.actionRequired === 1 ? 'needs' : 'need'} you`}
+            </Badge>
+          ) : null}
+        </div>
+        {summary.isPending ? (
+          <p className="mt-1 text-sm text-ink-muted">Loading…</p>
+        ) : !s ? (
+          <p className="mt-1 text-sm text-ink-muted">Could not load your offers.</p>
+        ) : (
+          <>
+            <dl className="mt-2 grid gap-x-6 gap-y-1 text-sm sm:grid-cols-3">
+              {rows.map(([label, n]) => (
+                <div key={label} className="flex items-baseline gap-2">
+                  <dt className="text-ink-muted">{label}</dt>
+                  <dd className="tabular font-semibold text-ink">{n}</dd>
+                </div>
+              ))}
+            </dl>
+            {s.expiringSoon > 0 ? (
+              <p className="mt-2 text-sm text-caution">
+                {s.expiringSoon === 1
+                  ? '1 offer expires within 24 hours.'
+                  : `${s.expiringSoon} offers expire within 24 hours.`}
+              </p>
+            ) : null}
+          </>
+        )}
+      </div>
+      <ButtonLink to={`${WORKSPACES[role].basePath}/offers`} variant="secondary" size="sm">
+        Open offers
       </ButtonLink>
     </Card>
   );

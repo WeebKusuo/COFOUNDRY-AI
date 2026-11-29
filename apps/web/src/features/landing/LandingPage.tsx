@@ -1,6 +1,6 @@
 import { Check, X } from 'lucide-react';
 import { buttonClasses } from '../../components/ui';
-import { SessionCta } from '../../components/layout/SessionCta';
+import { SessionCta, SignUpCta } from '../../components/layout/SessionCta';
 import { FitLedger } from './FitLedger';
 
 const JOURNEY = [
@@ -59,6 +59,7 @@ export function LandingPage() {
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <SessionCta size="lg" />
+            <SignUpCta size="lg" />
             <a href="#journey" className={buttonClasses('secondary', 'lg')}>
               See how it works
             </a>

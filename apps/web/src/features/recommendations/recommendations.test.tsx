@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type {
   BriefOwnerSummary,
+  PlanView,
   RecommendationEntryView,
   RecommendationSearchResponse,
 } from '@cofoundry/shared';
@@ -164,6 +165,7 @@ function backend(options: {
   search?: () => { status: number; body: unknown };
   interviews?: unknown[];
   invite?: () => { status: number; body: unknown };
+  plan?: () => PlanView;
 }) {
   const calls: Array<{ method: string; path: string; headers: Record<string, string> }> = [];
   const routes = (
@@ -185,6 +187,7 @@ function backend(options: {
         body: { data: options.interviews ?? [], nextCursor: null, requestId: 'r' },
       };
     }
+    if (path === '/billing/plan' && options.plan) return ok(options.plan());
     if (path === '/interviews' && method === 'POST') {
       return (options.invite ?? (() => ok({ id: 'f'.repeat(24), status: 'invited' }, 201)))();
     }
@@ -203,6 +206,30 @@ function backend(options: {
 }
 
 const founder = demoUser(['founder']);
+
+function plan(freeRemaining: number, overrides: Partial<PlanView> = {}): PlanView {
+  return {
+    plan: 'free',
+    freeQuota: 3,
+    freeUsed: 3 - freeRemaining,
+    freeRemaining,
+    subscription: {
+      status: 'none',
+      currentPeriodStart: null,
+      currentPeriodEnd: null,
+      renewsManually: true,
+      daysLeft: 0,
+    },
+    periodQuota: null,
+    periodUsed: 0,
+    remainingRequests: freeRemaining,
+    canRequestInterview: freeRemaining > 0,
+    priceInr: 499,
+    periodDays: 30,
+    benefits: [],
+    ...overrides,
+  };
+}
 
 describe('founder recommendations dashboard', () => {
   it('explains that an open brief is needed', async () => {
@@ -265,6 +292,21 @@ describe('founder recommendations dashboard', () => {
       within(card).getByRole('button', { name: /Self-reported link: github.com/ }),
     ).toBeInTheDocument();
     expect(card).not.toHaveTextContent('@');
+  });
+
+  it('links each card to a pre-filled offer for that contributor and brief', async () => {
+    installFakeApi({ user: founder, routes: backend({ latest: () => ok(batch()) }).routes });
+    renderRoute('/founder/candidates');
+    const card = (await screen.findByRole('article', { name: /Dev, score/ })) as HTMLElement;
+    expect(within(card).getByRole('link', { name: 'Make an offer to Dev' })).toHaveAttribute(
+      'href',
+      `/founder/offers/new?contributor=${'c'.repeat(24)}&brief=${BRIEF_ID}`,
+    );
+    const isha = (await screen.findByRole('article', { name: /Isha/ })) as HTMLElement;
+    expect(within(isha).getByRole('link', { name: 'Make an offer to Isha' })).toHaveAttribute(
+      'href',
+      `/founder/offers/new?contributor=${'d'.repeat(24)}&brief=${BRIEF_ID}`,
+    );
   });
 
   it('invites a candidate after confirmation, sending the batch and an Idempotency-Key', async () => {
@@ -351,6 +393,79 @@ describe('founder recommendations dashboard', () => {
     expect(
       await screen.findByText('Too many searches. Wait a minute and try again.'),
     ).toBeInTheDocument();
+  });
+
+  it('re-reads the allowance after an invitation, so the badge counts down', async () => {
+    let remaining = 2;
+    const api = backend({
+      latest: () => ok(batch()),
+      plan: () => plan(remaining),
+      invite: () => {
+        remaining -= 1;
+        return ok({ id: 'f'.repeat(24), status: 'invited' }, 201);
+      },
+    });
+    installFakeApi({ user: founder, routes: api.routes });
+    renderRoute('/founder/candidates');
+    expect(await screen.findByText('2 of 3 free interview requests left')).toBeInTheDocument();
+    const card = (await screen.findByRole('article', { name: /Dev, score/ })) as HTMLElement;
+    await userEvent.click(within(card).getByRole('button', { name: 'Invite to interview' }));
+    await userEvent.click(within(card).getByRole('button', { name: 'Send invitation' }));
+    expect(await within(card).findByText('Invitation sent to Dev.')).toBeInTheDocument();
+    expect(await screen.findByText('1 of 3 free interview requests left')).toBeInTheDocument();
+    expect(screen.queryByText('2 of 3 free interview requests left')).not.toBeInTheDocument();
+  });
+
+  it('after a 402 the badge flips to "No interview requests left" next to the subscribe alert', async () => {
+    let remaining = 1;
+    const api = backend({
+      latest: () => ok(batch()),
+      plan: () => plan(remaining),
+      invite: () => {
+        // Another tab used the last request: the cached allowance is stale.
+        remaining = 0;
+        return fail(402, 'SUBSCRIPTION_REQUIRED', 'Subscribe to request more interviews.');
+      },
+    });
+    installFakeApi({ user: founder, routes: api.routes });
+    renderRoute('/founder/candidates');
+    expect(await screen.findByText('1 of 3 free interview requests left')).toBeInTheDocument();
+    const card = (await screen.findByRole('article', { name: /Dev, score/ })) as HTMLElement;
+    await userEvent.click(within(card).getByRole('button', { name: 'Invite to interview' }));
+    await userEvent.click(within(card).getByRole('button', { name: 'Send invitation' }));
+    expect(
+      await within(card).findByText('Subscribe to request more interviews'),
+    ).toBeInTheDocument();
+    await waitFor(() =>
+      expect(screen.queryByText('1 of 3 free interview requests left')).not.toBeInTheDocument(),
+    );
+    expect(screen.getAllByText('No interview requests left').length).toBeGreaterThan(0);
+    expect(screen.getAllByRole('link', { name: 'Subscribe for ₹499' })[0]).toHaveAttribute(
+      'href',
+      '/founder/plan',
+    );
+    // The server stays the authority: exactly one POST was sent.
+    expect(api.calls.filter((c) => c.method === 'POST' && c.path === '/interviews')).toHaveLength(
+      1,
+    );
+  });
+
+  it('stops the invitation up front when the plan has no requests left', async () => {
+    const api = backend({ latest: () => ok(batch()), plan: () => plan(0) });
+    installFakeApi({ user: founder, routes: api.routes });
+    renderRoute('/founder/candidates');
+    const card = (await screen.findByRole('article', { name: /Dev, score/ })) as HTMLElement;
+    expect(await screen.findByText('No interview requests left')).toBeInTheDocument();
+    await userEvent.click(within(card).getByRole('button', { name: 'Invite to interview' }));
+    const send = within(card).getByRole('button', { name: 'Send invitation' });
+    expect(send).toBeDisabled();
+    expect(send).toHaveAccessibleDescription(/no interview requests left on your plan/);
+    expect(within(card).getByRole('link', { name: 'Subscribe for ₹499' })).toHaveAttribute(
+      'href',
+      '/founder/plan',
+    );
+    await userEvent.click(send);
+    expect(api.calls.some((c) => c.method === 'POST' && c.path === '/interviews')).toBe(false);
   });
 
   it('shows an error state with retry when loading fails', async () => {

@@ -1,20 +1,25 @@
-import { useState } from 'react';
-import { CheckCircle2, Send } from 'lucide-react';
+import { useEffect, useId, useState } from 'react';
+import { Link } from 'react-router';
+import { CheckCircle2, Send, Wallet } from 'lucide-react';
 import {
   ACKNOWLEDGEMENT_NOTICE,
   CRITERION_OUTCOMES,
   CRITERION_OUTCOME_LABELS,
   IP_POLICY_NOTICE,
-  NO_MONETARY_PAYMENT_NOTICE,
   SPRINT_HOUR_CAP_NOTICE,
   SPRINT_LIMITS as L,
+  SPRINT_PAID_NOTICE,
+  SAFETY_LIMITS,
+  SPRINT_PAYMENT_STATUS_LABELS,
   SPRINT_TERMINAL_REASON_LABELS,
   SUBMISSION_ATTESTATION,
   checkSubmissionUrl,
-  compensationSummary,
+  formatBerry,
   isNonMonetary,
   type CriterionOutcome,
   type SprintAction,
+  type SprintPaymentStatus,
+  type SprintPaymentView,
   type SprintTerms,
   type SprintView,
 } from '@cofoundry/shared';
@@ -30,13 +35,18 @@ import {
   SelectField,
   TextAreaField,
   TextField,
+  type BadgeTone,
 } from '../../components/ui';
+import { ApiError } from '../../lib/api/client';
+import { useFocusOnChange } from '../../lib/focus';
 import { formatDate } from '../briefs/status';
 import { ReportControl } from '../safety/SafetyActions';
-import { useSprint, useSprintActions } from './api';
+import { timeLeft } from '../offers/time';
+import { useClaimSprintPayment, useSprint, useSprintActions } from './api';
 import {
   CompensationText,
   MutationError,
+  compensationText,
   Row,
   SprintStatusBadge,
   Timeline,
@@ -55,7 +65,7 @@ export function VersionDiff({ from, to }: { from: SprintTerms; to: SprintTerms }
     ['Acceptance criteria', (t) => t.criteria.map((c) => c.text).join('\n')],
     ['Expected hours', (t) => `${t.expectedHours} hours`],
     ['Deadline', (t) => formatDate(t.deadline)],
-    ['Compensation', (t) => compensationSummary(t.compensation)],
+    ['Compensation', (t) => compensationText(t.compensation)],
   ];
   const changed = fields.filter(([, get]) => get(from) !== get(to));
   if (changed.length === 0) return <p className="text-sm text-ink-muted">No term changes.</p>;
@@ -128,8 +138,9 @@ function TermsView({ s }: { s: SprintView }) {
       </dl>
       <p className="text-sm text-ink-muted">{SPRINT_HOUR_CAP_NOTICE}</p>
       {isNonMonetary(t.compensation) ? (
-        <Alert tone="caution" title={NO_MONETARY_PAYMENT_NOTICE}>
-          These terms promise no payment. Approving requires acknowledging that explicitly.
+        <Alert tone="caution" title="These terms need an amount in Berry">
+          {SPRINT_PAID_NOTICE} These older terms promise no payment, so they can’t be sent or
+          approved until someone edits them to offer Berry.
         </Alert>
       ) : null}
     </div>
@@ -201,54 +212,269 @@ function ReasonAction({
   );
 }
 
+const ADD_BERRY_LINK = (
+  <Link
+    to="/founder/wallet"
+    className="inline-flex items-center gap-1 font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink"
+  >
+    <Wallet className="size-4" aria-hidden="true" /> Add Berry
+  </Link>
+);
+
+/** 409 INSUFFICIENT_BALANCE on send/approve, worded for whoever approved. */
+function FundingError({ error, viewer }: { error: unknown; viewer: SprintView['viewerRole'] }) {
+  if (!(error instanceof ApiError) || error.code !== 'INSUFFICIENT_BALANCE') {
+    return <MutationError error={error} />;
+  }
+  return viewer === 'founder' ? (
+    <Alert tone="caution" title="Add Berry to approve" live action={ADD_BERRY_LINK}>
+      {error.message}
+    </Alert>
+  ) : (
+    <Alert tone="caution" title="The sprint can’t start yet" live>
+      The founder needs to add Berry before the sprint can start — your approval was not recorded,
+      try again later.
+    </Alert>
+  );
+}
+
 function ApprovalControls({ s, can }: { s: SprintView; can: (a: SprintAction) => boolean }) {
   const actions = useSprintActions(s.id);
   const [agree, setAgree] = useState(false);
-  const [ackUnpaid, setAckUnpaid] = useState(false);
-  const unpaid = isNonMonetary(s.terms.compensation);
+  const legacyUnpaid = isNonMonetary(s.terms.compensation);
   const sending = can('send');
   const mutation = sending ? actions.send : actions.approve;
+  const founderShort = s.viewerRole === 'founder' && s.payment?.fundsAvailable === false;
   return (
     <div className="flex flex-col gap-3">
+      {founderShort ? (
+        <Alert tone="caution" title="Add Berry before approving" action={ADD_BERRY_LINK}>
+          The sprint holds {formatBerry(s.payment?.amountBerry ?? 0)} from your wallet when it
+          starts, and your wallet doesn’t cover that yet.
+        </Alert>
+      ) : null}
       <CheckboxField
         label={`I approve version ${s.version} of these terms exactly as shown (${short(s.termsHash)})`}
         hint={
           sending
             ? 'Sending records your approval; the other participant then approves the same version.'
-            : 'The sprint starts only when both of you approved this same version.'
+            : 'The sprint starts only when both of you approved this same version. Then the Berry is held.'
         }
         checked={agree}
         onChange={(e) => setAgree(e.target.checked)}
       />
-      {unpaid ? (
-        <CheckboxField
-          label={`I understand: ${NO_MONETARY_PAYMENT_NOTICE}`}
-          checked={ackUnpaid}
-          onChange={(e) => setAckUnpaid(e.target.checked)}
-        />
-      ) : null}
       <Button
         className="self-start"
         icon={<Send className="size-4" aria-hidden="true" />}
-        disabled={!agree || (unpaid && !ackUnpaid)}
+        disabled={!agree || legacyUnpaid}
         loading={mutation.isPending}
         onClick={() =>
           sending
-            ? actions.send.mutate({
-                expectedVersion: s.version,
-                ...(unpaid ? { acknowledgeUnpaid: true } : {}),
-              })
-            : actions.approve.mutate({
-                expectedVersion: s.version,
-                termsHash: s.termsHash,
-                ...(unpaid ? { acknowledgeUnpaid: true } : {}),
-              })
+            ? actions.send.mutate({ expectedVersion: s.version })
+            : actions.approve.mutate({ expectedVersion: s.version, termsHash: s.termsHash })
         }
       >
         {sending ? 'Send for approval' : 'Approve and start the sprint'}
       </Button>
-      <MutationError error={mutation.error} />
+      <FundingError error={mutation.error} viewer={s.viewerRole} />
     </div>
+  );
+}
+
+const PAYMENT_TONE: Record<SprintPaymentStatus, BadgeTone> = {
+  not_funded: 'neutral',
+  legacy_unpaid: 'caution',
+  legacy_unfunded: 'caution',
+  held: 'info',
+  released: 'brand',
+  returned: 'neutral',
+  split: 'caution',
+};
+
+/** Where the sprint's Berry is: not funded, held in escrow, released, returned or split. */
+function PaymentCard({
+  p,
+  viewer,
+  ended,
+  submitted,
+}: {
+  p: SprintPaymentView;
+  viewer: SprintView['viewerRole'];
+  ended: boolean;
+  submitted: boolean;
+}) {
+  return (
+    <Card as="section" aria-labelledby="sprint-payment-heading" className="flex flex-col gap-3">
+      <CardHeader
+        title={<span id="sprint-payment-heading">Payment</span>}
+        description={SPRINT_PAID_NOTICE}
+        action={
+          <Badge tone={PAYMENT_TONE[p.status]}>{SPRINT_PAYMENT_STATUS_LABELS[p.status]}</Badge>
+        }
+      />
+      <dl className="grid gap-3 text-sm sm:grid-cols-3">
+        <Row label="Amount">{formatBerry(p.amountBerry)}</Row>
+        {p.heldAt ? <Row label="Held since">{formatDate(p.heldAt)}</Row> : null}
+        {p.settledAt ? <Row label="Settled">{formatDate(p.settledAt)}</Row> : null}
+        {p.status === 'released' || p.status === 'split' ? (
+          <Row label="Paid to the contributor">{formatBerry(p.releasedBerry)}</Row>
+        ) : null}
+        {p.status === 'returned' || p.status === 'split' ? (
+          <Row label="Returned to the founder">{formatBerry(p.returnedBerry)}</Row>
+        ) : null}
+      </dl>
+      {p.status === 'not_funded' ? (
+        <p className="text-sm text-ink-muted">
+          {viewer === 'founder'
+            ? p.fundsAvailable === false
+              ? 'Your wallet doesn’t cover this amount yet. Add Berry before the final approval.'
+              : 'The Berry is held from your wallet when both of you have approved.'
+            : 'Don’t start yet: the founder’s Berry is held when both of you have approved, and only then does the sprint start.'}
+        </p>
+      ) : null}
+      {p.status === 'legacy_unpaid' || p.status === 'legacy_unfunded' ? (
+        <Alert tone="caution" title="No Berry is held for this sprint">
+          {p.notice}
+        </Alert>
+      ) : null}
+      {p.claimState ? (
+        <ClaimWindow p={p} viewer={viewer} />
+      ) : p.status === 'held' && ended ? (
+        <Alert tone="caution" title="Held while CoFoundry reviews this sprint">
+          {/* Held after the end without a claim window: submitted work, or a report that was open
+              when the sprint ended before submission (the server keeps the Berry for both). */}
+          {submitted
+            ? 'The sprint ended after work was submitted, so an administrator decides how the held Berry is split.'
+            : 'The sprint ended while a report about it was open, so an administrator decides how the held Berry is split.'}{' '}
+          Both of you will see the resolution here.
+        </Alert>
+      ) : p.status === 'held' ? (
+        <p className="text-sm text-ink">
+          {viewer === 'founder'
+            ? 'The Berry is held for this sprint and is released to the contributor when it completes.'
+            : 'The Berry is held for you; it is released to your earnings when the sprint completes.'}
+        </p>
+      ) : null}
+      {p.resolution ? (
+        <Alert tone="info" title="Resolved by CoFoundry">
+          {p.resolution}
+        </Alert>
+      ) : null}
+      {p.status === 'legacy_unpaid' || p.status === 'legacy_unfunded' ? null : (
+        <p className="text-xs text-ink-muted">{p.notice}</p>
+      )}
+    </Card>
+  );
+}
+
+/** The claim window of a sprint the founder ended before submission (payment.claimState). */
+function ClaimWindow({ p, viewer }: { p: SprintPaymentView; viewer: SprintView['viewerRole'] }) {
+  const founder = viewer === 'founder';
+  const left = timeLeft(p.claimDeadline);
+  const until = p.claimDeadline
+    ? `${formatDate(p.claimDeadline)}${left ? ` (${left})` : ''}`
+    : 'the deadline';
+  switch (p.claimState) {
+    case 'open':
+      return (
+        <Alert tone="caution" title="Claim window open">
+          {founder
+            ? `The sprint ended before the work was submitted, so the ${formatBerry(p.amountBerry)} stays held until ${until}: the contributor can claim payment for work already done, which a CoFoundry administrator reviews. Without a claim it comes back to you then.`
+            : `The sprint ended before you submitted the work, so the ${formatBerry(p.amountBerry)} stays held until ${until}. If you already did some of the work, claim payment for it below; a CoFoundry administrator reviews both sides and decides how the Berry is split. Without a claim it goes back to the founder then.`}
+        </Alert>
+      );
+    case 'claimed':
+      return (
+        <Alert tone="caution" title="Payment claimed">
+          {founder
+            ? 'The contributor claimed payment for work already done. The Berry stays held while a CoFoundry administrator reviews the claim and decides how it is split. Both of you will see the resolution here.'
+            : 'Your claim was received. The Berry stays held while a CoFoundry administrator reviews it and decides how it is split. Both of you will see the resolution here.'}
+        </Alert>
+      );
+    case 'admin_review':
+      return (
+        <Alert tone="caution" title="Held while CoFoundry reviews this sprint">
+          The claim window closed while a report about this sprint was open, so an administrator
+          decides how the held Berry is split. Both of you will see the resolution here.
+        </Alert>
+      );
+    case 'returned':
+      return (
+        <p className="text-sm text-ink">
+          No payment was claimed before the deadline, so the held Berry went back to the founder.
+        </p>
+      );
+    default:
+      return null;
+  }
+}
+
+/**
+ * The contributor's claim for work done while the claim window is open: a sprint report
+ * (POST /reports, category sprint_dispute) that keeps the Berry held for an administrator.
+ */
+function ClaimPaymentForm({ s }: { s: SprintView }) {
+  const [open, setOpen] = useState(false);
+  const [text, setText] = useState('');
+  const claim = useClaimSprintPayment(s.id);
+  // Opening replaces the button just pressed: move focus into the form's field, and back to the
+  // opener after Back.
+  const fieldId = useId();
+  const openerRef = useFocusOnChange<HTMLButtonElement>(open);
+  useEffect(() => {
+    if (open) document.getElementById(fieldId)?.focus();
+  }, [open, fieldId]);
+  if (claim.isSuccess) {
+    return (
+      <Alert tone="success" title="Claim sent" live>
+        The Berry stays held while a CoFoundry administrator reviews your claim and the founder’s
+        side. Track it in Safety &amp; account.
+      </Alert>
+    );
+  }
+  if (!open) {
+    return (
+      <div>
+        <Button ref={openerRef} variant="secondary" onClick={() => setOpen(true)}>
+          Claim payment for work done
+        </Button>
+      </div>
+    );
+  }
+  return (
+    <form
+      noValidate
+      className="flex max-w-xl flex-col gap-3"
+      onSubmit={(e) => {
+        e.preventDefault();
+        claim.mutate(text.trim());
+      }}
+    >
+      <TextAreaField
+        id={fieldId}
+        label="The work you did"
+        required
+        hint="Describe what you did against the agreed deliverables and criteria. Only you and the assigned moderator can read this."
+        value={text}
+        maxLength={SAFETY_LIMITS.textMax}
+        counter={`${text.length}/${SAFETY_LIMITS.textMax}`}
+        error={fieldError(claim.error, 'text')}
+        onChange={(e) => setText(e.target.value)}
+      />
+      <div className="flex flex-wrap gap-3">
+        <Button
+          type="submit"
+          loading={claim.isPending}
+          disabled={text.trim().length < SAFETY_LIMITS.textMin}
+        >
+          Send claim
+        </Button>
+        <Button variant="ghost" onClick={() => setOpen(false)}>
+          Back
+        </Button>
+      </div>
+      <MutationError error={claim.error} title="Could not send the claim" />
+    </form>
   );
 }
 
@@ -454,11 +680,21 @@ function Body({ s }: { s: SprintView }) {
         </dl>
       </Card>
 
+      {s.payment ? (
+        <PaymentCard
+          p={s.payment}
+          viewer={s.viewerRole}
+          ended={terminal}
+          submitted={Boolean(s.submittedAt)}
+        />
+      ) : null}
+
       {s.status === 'completed' ? (
         <Alert tone="success" title="Completed trial">
           Outcome: {s.review ? CRITERION_OUTCOME_LABELS[s.review.overallOutcome] : '—'} · completed{' '}
           {formatDate(s.completedAt)}. Both of you acknowledged the review. This counts as a
-          completed trial, not a hiring decision; any further work is arranged outside CoFoundry.
+          completed trial, not a hiring decision. Further agreed work can be paid in Berry through a
+          CoFoundry offer.
         </Alert>
       ) : null}
 
@@ -620,11 +856,31 @@ function Body({ s }: { s: SprintView }) {
         </Card>
       ) : null}
 
+      {can('claim_payment') ? (
+        <Card as="section" aria-labelledby="claim-heading" className="flex flex-col gap-3">
+          <CardHeader
+            title={<span id="claim-heading">Claim payment for work done</span>}
+            description={`The founder ended the sprint before you submitted. If you already did some of the work, claim payment for it before ${s.payment?.claimDeadline ? formatDate(s.payment.claimDeadline) : 'the claim window closes'}; the Berry stays held until a CoFoundry administrator decides.`}
+          />
+          <ClaimPaymentForm s={s} />
+        </Card>
+      ) : null}
+
       {can('cancel') ? (
         <Card as="section" aria-labelledby="cancel-heading" className="flex flex-col gap-3">
           <CardHeader
             title={<span id="cancel-heading">Cancel the sprint</span>}
-            description="Either of you can cancel until it is completed, including for a scope dispute. Cancelling ends the match; the record is kept."
+            description={`Either of you can cancel until it is completed, including for a scope dispute. Cancelling ends the match; the record is kept. ${
+              s.payment && s.payment.status !== 'held'
+                ? 'No Berry is held for this sprint.'
+                : !s.submittedAt
+                  ? s.viewerRole === 'founder'
+                    ? 'The work has started but isn’t submitted, so the held Berry stays held for a few days after you cancel (or end the match): the contributor can claim payment for work already done, and without a claim it comes back to you.'
+                    : 'If you cancel before submitting, the held Berry goes back to the founder unless a report about this sprint is open.'
+                  : s.viewerRole === 'founder'
+                    ? 'The work was delivered, so the held Berry is paid to the contributor unless a dispute is open.'
+                    : 'The work was delivered: if you cancel now, the held Berry stays held until a CoFoundry administrator reviews the sprint.'
+            }`}
           />
           <ReasonAction
             label="Reason for cancelling"

@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import {
   ERROR_CODES,
+  EVIDENCE_LEVELS,
+  EVIDENCE_LEVEL_LABELS,
   INDUSTRY_LABELS,
   INDUSTRY_TAGS,
   MISSION_LABELS,
@@ -8,6 +10,12 @@ import {
   SKILL_LABELS,
   discoveryGaps,
   ERROR_STATUS,
+  formatBerry,
+  formatRupees,
+  interviewAllowanceText,
+  isValidAccountNumber,
+  isValidIfsc,
+  isValidVpa,
   SKILL_IDS,
   checkHttpsUrl,
   isApiErrorBody,
@@ -29,6 +37,81 @@ describe('constants', () => {
     expect(ERROR_STATUS.VALIDATION_FAILED).toBe(422);
     expect(ERROR_STATUS.CSRF_INVALID).toBe(403);
     expect(ERROR_STATUS.BODY_TOO_LARGE).toBe(413);
+  });
+
+  it('knows the codes added with the FastAPI backend', () => {
+    expect(ERROR_STATUS.MFA_REQUIRED).toBe(403);
+    expect(ERROR_STATUS.EMAIL_NOT_VERIFIED).toBe(403);
+    expect(ERROR_STATUS.INSUFFICIENT_BALANCE).toBe(409);
+    expect(ERROR_STATUS.SUBSCRIPTION_REQUIRED).toBe(402);
+    expect(
+      isApiErrorBody({ error: { code: 'SUBSCRIPTION_REQUIRED', message: 'x' }, requestId: 'r' }),
+    ).toBe(true);
+  });
+});
+
+describe('overall score bands', () => {
+  it('labels the evidenceLevel keys as AI score bands, never as evidence strength', () => {
+    expect(Object.keys(EVIDENCE_LEVEL_LABELS)).toEqual([...EVIDENCE_LEVELS]);
+    expect(EVIDENCE_LEVEL_LABELS).toEqual({
+      strong: 'High AI score band',
+      moderate: 'Middle AI score band',
+      limited: 'Low AI score band',
+      insufficient: 'Too little evidence for a band',
+    });
+  });
+});
+
+describe('money and plan helpers', () => {
+  it('formats Berry and rupees with Indian grouping', () => {
+    expect(formatBerry(125000)).toBe('🍓 1,25,000 Berry');
+    expect(formatRupees(499)).toBe('₹499');
+  });
+
+  it('validates IFSC, account numbers and UPI ids exactly like the server', () => {
+    expect(isValidIfsc('hdfc0001234')).toBe(true);
+    expect(isValidIfsc('HDFC1001234')).toBe(false);
+    // payouts.py ACCOUNT_RE: 9 to 18 digits.
+    expect(isValidAccountNumber('12345678')).toBe(false);
+    expect(isValidAccountNumber('123456789')).toBe(true);
+    expect(isValidAccountNumber('1234 5678 9012')).toBe(true);
+    expect(isValidAccountNumber('1'.repeat(18))).toBe(true);
+    expect(isValidAccountNumber('1'.repeat(19))).toBe(false);
+    expect(isValidAccountNumber('12345678a')).toBe(false);
+    // payouts.py VPA_RE: the handle starts with a letter and has at least 3 characters.
+    expect(isValidVpa('asha@okaxis')).toBe(true);
+    expect(isValidVpa('asha@ybl')).toBe(true);
+    expect(isValidVpa('asha@ok1')).toBe(true);
+    expect(isValidVpa('asha@ok')).toBe(false);
+    expect(isValidVpa('asha@1bank')).toBe(false);
+    expect(isValidVpa('asha')).toBe(false);
+  });
+
+  it('summarises the interview allowance', () => {
+    const base = {
+      plan: 'free' as const,
+      freeQuota: 3,
+      freeUsed: 1,
+      freeRemaining: 2,
+      subscription: {
+        status: 'none' as const,
+        currentPeriodStart: null,
+        currentPeriodEnd: null,
+        renewsManually: true,
+        daysLeft: 0,
+      },
+      periodQuota: null,
+      periodUsed: 0,
+      remainingRequests: 2,
+      canRequestInterview: true,
+      priceInr: 499,
+      periodDays: 30,
+      benefits: [],
+    };
+    expect(interviewAllowanceText(base)).toBe('2 of 3 free interview requests left');
+    expect(interviewAllowanceText({ ...base, plan: 'subscribed', remainingRequests: null })).toBe(
+      'Unlimited interview requests',
+    );
   });
 });
 

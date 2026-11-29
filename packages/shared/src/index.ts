@@ -13,3 +13,7 @@ export * from './report.js';
 export * from './redaction.js';
 export * from './collaboration.js';
 export * from './safety.js';
+export * from './wallet.js';
+export * from './billing.js';
+export * from './offers.js';
+export * from './admin.js';

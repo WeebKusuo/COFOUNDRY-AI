@@ -7,11 +7,17 @@ import { Badge, Button } from '../ui';
 import { Logo } from '../brand/Logo';
 import { cn } from '../../lib/cn';
 import { WORKSPACES, workspaceHref, type WorkspaceDefinition } from '../../features/workspace/nav';
+import { NavItemBadge } from '../../features/workspace/NavBadge';
 import { ApiStatus } from './ApiStatus';
 import { SkipLink } from './SkipLink';
 import { ThemeToggle } from './ThemeToggle';
 
-const ROLE_LABEL = { founder: 'Founder', candidate: 'Candidate', moderator: 'Moderator' } as const;
+const ROLE_LABEL = {
+  founder: 'Founder',
+  candidate: 'Candidate',
+  moderator: 'Moderator',
+  admin: 'Admin',
+} as const;
 
 function SideNav({
   def,
@@ -50,6 +56,7 @@ function SideNav({
                       aria-hidden="true"
                     />
                     {item.label}
+                    <NavItemBadge item={item} />
                   </>
                 )}
               </NavLink>
@@ -115,7 +122,7 @@ function SignOutButton({ compact = false }: { compact?: boolean }) {
 }
 
 /**
- * Signed-in application frame shared by founder, candidate and moderator workspaces. Rendered
+ * Signed-in application frame shared by the founder, candidate, moderator and admin workspaces. Rendered
  * only inside <RequireRole>, so a user is always present.
  */
 export function AppShell({ role }: { role: keyof typeof WORKSPACES }) {
@@ -139,7 +146,7 @@ export function AppShell({ role }: { role: keyof typeof WORKSPACES }) {
   return (
     <div className="min-h-dvh bg-canvas">
       <SkipLink />
-      <header className="sticky top-0 z-30 border-b border-line bg-canvas/95 backdrop-blur">
+      <header className="sticky top-0 z-30 border-b border-line bg-canvas/95 backdrop-blur print:hidden">
         <div className="flex h-14 items-center gap-3 px-4 sm:px-6">
           <button
             type="button"
@@ -198,7 +205,7 @@ export function AppShell({ role }: { role: keyof typeof WORKSPACES }) {
       </header>
 
       <div className="mx-auto flex max-w-[1400px]">
-        <aside className="sticky top-24 hidden h-[calc(100dvh-6rem)] w-60 shrink-0 overflow-y-auto border-r border-line px-3 py-6 lg:block">
+        <aside className="sticky top-24 hidden h-[calc(100dvh-6rem)] w-60 shrink-0 overflow-y-auto border-r border-line px-3 py-6 lg:block print:hidden">
           <SideNav def={def} user={user} />
         </aside>
 

@@ -5,26 +5,32 @@ Both are free and open source:
   * Piper (piper-tts, GPL-3.0) is invoked as a SEPARATE PROCESS (``python -m piper``) and never
     imported, so this service only exchanges text and WAV bytes with it.
 
-Audio is processed in memory only; nothing is written to disk.
+Audio is processed in memory only; nothing is written to disk. Decoding is bounded (see
+``audio.py``): the declared container is enforced and decoding stops at ``max_seconds``.
 """
 
 from __future__ import annotations
 
-import io
 import os
 import subprocess
 import sys
 import threading
 from dataclasses import dataclass
-from typing import Any, Dict, List, Optional, Protocol
+from typing import Any, Callable, Dict, List, Optional, Protocol
 
+from .audio import SAMPLE_RATE, decode_audio_capped
+from .errors import AudioRejected, EngineUnavailable
 
-class EngineUnavailable(Exception):
-    """The model is not loaded or cannot run (reported as HTTP 503)."""
-
-
-class AudioRejected(Exception):
-    """The audio cannot be decoded or is too long (reported as HTTP 422)."""
+__all__ = [
+    "AudioRejected",
+    "EngineUnavailable",
+    "PiperEngine",
+    "Segment",
+    "SpeechToText",
+    "TextToSpeech",
+    "Transcript",
+    "WhisperEngine",
+]
 
 
 @dataclass
@@ -72,7 +78,7 @@ class SpeechToText(Protocol):
 
     def ready(self) -> bool: ...
 
-    def transcribe(self, audio: bytes, language: str) -> Transcript: ...
+    def transcribe(self, audio: bytes, language: str, content_type: str) -> Transcript: ...
 
 
 class TextToSpeech(Protocol):
@@ -90,36 +96,42 @@ class WhisperEngine:
     * condition_on_previous_text=False: avoids the repetition loops Whisper is known for.
     * Segments keep avg_logprob / no_speech_prob / compression_ratio so the backend can mark
       unclear or uncertain stretches instead of trusting them.
+    * Audio is decoded with ``decode_audio_capped`` (never faster-whisper's ``decode_audio``,
+      which buffers the whole recording before its length is known) and the model receives the
+      bounded float32 samples.
     """
 
-    def __init__(self, model: str, device: str, compute_type: str, download_root: Optional[str], max_seconds: float):
+    def __init__(
+        self,
+        model: str,
+        device: str,
+        compute_type: str,
+        download_root: Optional[str],
+        max_seconds: float,
+        *,
+        decode_budget_seconds: float = 30.0,
+        loader: Optional[Callable[..., Any]] = None,
+    ):
         self.model_name: Optional[str] = model
-        self._max_seconds = max_seconds
+        self.max_seconds = max_seconds
+        self._decode_budget = decode_budget_seconds
         self._lock = threading.Lock()
         self._model = None
-        self._error: Optional[str] = None
+        self.error: Optional[str] = None
         try:
-            from faster_whisper import WhisperModel  # type: ignore
-
-            self._model = WhisperModel(model, device=device, compute_type=compute_type, download_root=download_root)
+            load = loader or _load_faster_whisper
+            self._model = load(model, device=device, compute_type=compute_type, download_root=download_root)
         except Exception as exc:  # noqa: BLE001 - reported through /healthz
-            self._error = type(exc).__name__
+            self.error = type(exc).__name__
 
     def ready(self) -> bool:
         return self._model is not None
 
-    def transcribe(self, audio: bytes, language: str) -> Transcript:
+    def transcribe(self, audio: bytes, language: str, content_type: str) -> Transcript:
         if self._model is None:
-            raise EngineUnavailable(self._error or "model not loaded")
-        from faster_whisper.audio import decode_audio  # type: ignore
-
-        try:
-            samples = decode_audio(io.BytesIO(audio))
-        except Exception as exc:  # noqa: BLE001
-            raise AudioRejected("audio could not be decoded") from exc
-        duration = len(samples) / 16000.0
-        if duration > self._max_seconds:
-            raise AudioRejected("audio too long")
+            raise EngineUnavailable(self.error or "model not loaded")
+        samples = decode_audio_capped(audio, content_type, self.max_seconds, time_budget=self._decode_budget)
+        duration = len(samples) / float(SAMPLE_RATE)
         with self._lock:  # one decode at a time per process (CPU bound)
             segments, info = self._model.transcribe(
                 samples,
@@ -142,6 +154,12 @@ class WhisperEngine:
             segments=out,
             model=self.model_name or "unknown",
         )
+
+
+def _load_faster_whisper(model: str, **options: Any) -> Any:
+    from faster_whisper import WhisperModel  # type: ignore
+
+    return WhisperModel(model, **options)
 
 
 class PiperEngine:

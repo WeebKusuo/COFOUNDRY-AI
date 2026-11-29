@@ -64,10 +64,16 @@ export const IP_POLICY_NOTICE =
 /** Section 13: shown for credit/reference and unpaid terms. */
 export const NO_MONETARY_PAYMENT_NOTICE = 'No monetary payment promised';
 
-/** Section 01: payments are off-platform; terms are recorded, never processed or verified. */
+/**
+ * How work agreed on CoFoundry is paid: offers and trial sprints through Berry escrow. Only other
+ * payments for the role that the founder arranges directly (e.g. the long-term role terms of a
+ * brief) are recorded without being processed or verified. The name is kept for compatibility.
+ */
 export const EXTERNAL_PAYMENT_NOTICE =
-  'Payments happen outside CoFoundry. The platform records the promised terms only; it does not ' +
-  'process or verify payments.';
+  'Agreed work (offers) and trial sprints are paid in Berry through CoFoundry escrow: the ' +
+  'founder’s Berry is held before the work starts and released when the work is accepted. ' +
+  '1 Berry = ₹1. Any other payment for this role that you agree directly with the founder is ' +
+  'not processed or verified by CoFoundry.';
 
 /** Section 06: the full-brief acknowledgement (conf-v3.0). Used when access grants arrive. */
 export const CONFIDENTIALITY_NOTICE =
@@ -397,7 +403,11 @@ export function formatInr(amountMinor: number): string {
   })}`;
 }
 
-/** Human-readable one-line summary of terms, e.g. for previews and cards. */
+/**
+ * Human-readable one-line summary of terms, e.g. for previews and cards. It describes the terms
+ * as stated and never says where a payment happens: trial sprints and offers are paid through
+ * Berry escrow (EXTERNAL_PAYMENT_NOTICE), with paymentDueDays informational.
+ */
 export function compensationSummary(terms: CompensationTerms): string {
   switch (terms.type) {
     case 'paid':

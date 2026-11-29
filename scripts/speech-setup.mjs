@@ -13,6 +13,7 @@ import {
   DEFAULT_VOICE,
   DEFAULT_WHISPER_MODEL,
   envFile,
+  findPython,
   getEnvValue,
   modelsDir,
   root,
@@ -42,32 +43,6 @@ function run(cmd, args, opts = {}) {
   }
 }
 
-/** First Python >= 3.9 on PATH (python3, python, or the Windows "py -3" launcher). */
-function findPython() {
-  const candidates =
-    process.platform === 'win32'
-      ? [
-          ['py', ['-3']],
-          ['python', []],
-          ['python3', []],
-        ]
-      : [
-          ['python3', []],
-          ['python', []],
-        ];
-  for (const [cmd, pre] of candidates) {
-    const res = spawnSync(
-      cmd,
-      [...pre, '-c', 'import sys; print(sys.version_info[:2] >= (3, 9))'],
-      {
-        encoding: 'utf8',
-      },
-    );
-    if (res.status === 0 && res.stdout.trim() === 'True') return [cmd, pre];
-  }
-  return null;
-}
-
 if (!fs.existsSync(venvPython())) {
   const py = findPython();
   if (!py) {
@@ -80,6 +55,9 @@ if (!fs.existsSync(venvPython())) {
 } else {
   console.log(`Using the existing virtualenv at ${path.relative(root, venvDir)}`);
 }
+// The pip bundled with a fresh venv can carry known advisories (npm run audit:speech audits the
+// installed venv too), so upgrade it first, as `npm run api:setup` does for the API venv.
+run(venvPython(), ['-m', 'pip', 'install', '--disable-pip-version-check', '--upgrade', 'pip']);
 run(venvPython(), [
   '-m',
   'pip',

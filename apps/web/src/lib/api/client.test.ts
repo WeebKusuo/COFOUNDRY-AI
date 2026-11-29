@@ -1,10 +1,14 @@
 import { describe, expect, it, vi } from 'vitest';
 import {
   ApiError,
+  BACKGROUND_ACTIVITY_HEADERS,
   api,
+  backgroundPauseRemainingSeconds,
   buildUrl,
   currentCsrfToken,
+  lastRequestId,
   onUnauthenticated,
+  resetClientState,
   resetCsrfToken,
 } from './client';
 import { mockFetch } from '../../test/render';
@@ -211,5 +215,79 @@ describe('unauthenticated notifications', () => {
     await api.send('POST', '/auth/login', { email: 'a', password: 'b' }).catch(() => undefined);
     off();
     expect(seen).toEqual(['/me']);
+  });
+});
+
+describe('last requestId', () => {
+  it('remembers the X-Request-Id header or the envelope requestId of the last response', async () => {
+    resetClientState();
+    expect(lastRequestId()).toBeUndefined();
+    vi.stubGlobal(
+      'fetch',
+      mockFetch((url) =>
+        url === '/api/v1/a'
+          ? {
+              status: 200,
+              headers: { 'X-Request-Id': 'hdr-1' },
+              body: { data: 1, requestId: 'hdr-1' },
+            }
+          : {
+              status: 404,
+              body: { error: { code: 'NOT_FOUND', message: 'x' }, requestId: 'env-2' },
+            },
+      ),
+    );
+    await api.get('/a');
+    expect(lastRequestId()).toBe('hdr-1');
+    await api.get('/b').catch(() => undefined);
+    expect(lastRequestId()).toBe('env-2');
+  });
+});
+
+describe('background back-off on 429', () => {
+  const limited = {
+    status: 429,
+    headers: { 'Retry-After': '20' },
+    body: { error: { code: 'RATE_LIMITED', message: 'Too many requests.' }, requestId: 'r' },
+  };
+  const ok = { status: 200, body: { data: { ok: true }, requestId: 'r' } };
+
+  it('holds background requests (not user requests or /health) until Retry-After passes', async () => {
+    resetClientState();
+    let now = 1_000_000;
+    vi.spyOn(Date, 'now').mockImplementation(() => now);
+    let answer: typeof limited | typeof ok = limited;
+    const fetchSpy = vi.fn(mockFetch(() => answer));
+    vi.stubGlobal('fetch', fetchSpy);
+    const bg = { headers: { ...BACKGROUND_ACTIVITY_HEADERS } };
+
+    const first = (await api.get('/offers/summary', bg).catch((e: unknown) => e)) as ApiError;
+    expect(first).toMatchObject({ status: 429, background: true, retryAfterSeconds: 20 });
+    expect(backgroundPauseRemainingSeconds()).toBe(20);
+
+    answer = ok;
+    const held = (await api.get('/offers/summary', bg).catch((e: unknown) => e)) as ApiError;
+    expect(held).toMatchObject({ status: 429, code: 'RATE_LIMITED', background: true });
+    expect(fetchSpy).toHaveBeenCalledTimes(1);
+
+    // The user's own requests and the unthrottled health check still go out.
+    await expect(api.get('/offers/summary')).resolves.toEqual({ ok: true });
+    await expect(api.get('/health', bg)).resolves.toEqual({ ok: true });
+    expect(fetchSpy).toHaveBeenCalledTimes(3);
+
+    now += 20_000;
+    await expect(api.get('/offers/summary', bg)).resolves.toEqual({ ok: true });
+    expect(fetchSpy).toHaveBeenCalledTimes(4);
+  });
+
+  it('does not pause background polls for a 429 answered to a user request', async () => {
+    resetClientState();
+    vi.stubGlobal(
+      'fetch',
+      mockFetch(() => limited),
+    );
+    const err = (await api.get('/x').catch((e: unknown) => e)) as ApiError;
+    expect(err.background).toBe(false);
+    expect(backgroundPauseRemainingSeconds()).toBe(0);
   });
 });

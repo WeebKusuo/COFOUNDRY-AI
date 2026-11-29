@@ -1,8 +1,19 @@
+# SUPERSEDED — historical document of the retired Express server (apps/server), kept for
+# reference only. It is NOT maintained and no longer matches the API: for example sign-up,
+# password reset, email verification, POST /client-errors and the Razorpay webhook are public
+# now, and the Berry, payments, offers, plan and admin routes are missing.
+#
+# The current contract is docs/api/openapi.fastapi.json, generated from the FastAPI backend
+# (`cd apps/api && .venv/Scripts/python scripts/export_openapi.py`; apps/api/tests/test_openapi.py
+# fails when it drifts from the code). The live document is served at /api/openapi.json and
+# Swagger UI at /api/docs when API_DOCS is on.
 openapi: 3.1.0
 info:
-  title: CoFoundry AI API
+  title: CoFoundry AI API (superseded Express-era contract)
   version: 0.14.1
   description: |
+    SUPERSEDED by docs/api/openapi.fastapi.json — see the comment at the top of this file.
+
     Derived from Implementation Contract v3.0, Sections 17-21. This file grows phase by phase:
     only routes that are implemented and tested are listed (Phase 14 plus the interview-preparation amendment: health, identity, profiles, startup briefs, candidate resume, recommendations, AI interviews and reports, collaboration requests and matches, trial sprints, blocks, reports, corrections and moderation).
 

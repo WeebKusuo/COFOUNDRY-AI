@@ -1,0 +1,235 @@
+{
+ "empty": {
+  "newTopicType": "background",
+  "mustChangeTopic": true,
+  "followUpDepth": 0,
+  "maxFollowUpDepth": 2,
+  "coveredTopics": [],
+  "difficultyMin": 1,
+  "difficultyMax": 3,
+  "remainingQuestions": 10,
+  "remainingMinutes": 20,
+  "mayEnd": false,
+  "intentForSignal": {
+   "strong": "go_deeper",
+   "partial": "focused_follow_up",
+   "vague": "request_example",
+   "incorrect": "check_understanding",
+   "unclear_audio": "clarify",
+   "no_answer": "new_topic",
+   "not_applicable": "new_topic"
+  }
+ },
+ "background1": {
+  "newTopicType": "resume_project",
+  "mustChangeTopic": false,
+  "followUpDepth": 0,
+  "maxFollowUpDepth": 2,
+  "coveredTopics": [
+   "topic 1"
+  ],
+  "difficultyMin": 1,
+  "difficultyMax": 3,
+  "remainingQuestions": 9,
+  "remainingMinutes": 20,
+  "mayEnd": false,
+  "intentForSignal": {
+   "strong": "go_deeper",
+   "partial": "focused_follow_up",
+   "vague": "request_example",
+   "incorrect": "check_understanding",
+   "unclear_audio": "clarify",
+   "no_answer": "new_topic",
+   "not_applicable": "new_topic"
+  }
+ },
+ "fundamentals1": {
+  "newTopicType": "resume_project",
+  "mustChangeTopic": false,
+  "followUpDepth": 0,
+  "maxFollowUpDepth": 2,
+  "coveredTopics": [
+   "topic 1"
+  ],
+  "difficultyMin": 1,
+  "difficultyMax": 3,
+  "remainingQuestions": 9,
+  "remainingMinutes": 20,
+  "mayEnd": false,
+  "intentForSignal": {
+   "strong": "go_deeper",
+   "partial": "focused_follow_up",
+   "vague": "request_example",
+   "incorrect": "check_understanding",
+   "unclear_audio": "clarify",
+   "no_answer": "new_topic",
+   "not_applicable": "new_topic"
+  }
+ },
+ "deep": {
+  "newTopicType": "resume_project",
+  "mustChangeTopic": true,
+  "followUpDepth": 2,
+  "maxFollowUpDepth": 2,
+  "coveredTopics": [
+   "topic 1",
+   "topic 2",
+   "topic 3"
+  ],
+  "difficultyMin": 1,
+  "difficultyMax": 3,
+  "remainingQuestions": 7,
+  "remainingMinutes": 20,
+  "mayEnd": false,
+  "intentForSignal": {
+   "strong": "go_deeper",
+   "partial": "focused_follow_up",
+   "vague": "request_example",
+   "incorrect": "check_understanding",
+   "unclear_audio": "clarify",
+   "no_answer": "new_topic",
+   "not_applicable": "new_topic"
+  }
+ },
+ "checked": {
+  "newTopicType": "resume_project",
+  "mustChangeTopic": true,
+  "followUpDepth": 1,
+  "maxFollowUpDepth": 2,
+  "coveredTopics": [
+   "topic 1",
+   "topic 2"
+  ],
+  "difficultyMin": 1,
+  "difficultyMax": 3,
+  "remainingQuestions": 8,
+  "remainingMinutes": 20,
+  "mayEnd": false,
+  "intentForSignal": {
+   "strong": "go_deeper",
+   "partial": "focused_follow_up",
+   "vague": "request_example",
+   "incorrect": "check_understanding",
+   "unclear_audio": "clarify",
+   "no_answer": "new_topic",
+   "not_applicable": "new_topic"
+  }
+ },
+ "skipped": {
+  "newTopicType": "resume_project",
+  "mustChangeTopic": true,
+  "followUpDepth": 0,
+  "maxFollowUpDepth": 2,
+  "coveredTopics": [
+   "topic 1"
+  ],
+  "difficultyMin": 1,
+  "difficultyMax": 3,
+  "remainingQuestions": 9,
+  "remainingMinutes": 20,
+  "mayEnd": false,
+  "intentForSignal": {
+   "strong": "go_deeper",
+   "partial": "focused_follow_up",
+   "vague": "request_example",
+   "incorrect": "check_understanding",
+   "unclear_audio": "clarify",
+   "no_answer": "new_topic",
+   "not_applicable": "new_topic"
+  }
+ },
+ "repeated": {
+  "newTopicType": "resume_project",
+  "mustChangeTopic": false,
+  "followUpDepth": 0,
+  "maxFollowUpDepth": 2,
+  "coveredTopics": [
+   "background"
+  ],
+  "difficultyMin": 1,
+  "difficultyMax": 3,
+  "remainingQuestions": 9,
+  "remainingMinutes": 20,
+  "mayEnd": false,
+  "intentForSignal": {
+   "strong": "go_deeper",
+   "partial": "focused_follow_up",
+   "vague": "request_example",
+   "incorrect": "check_understanding",
+   "unclear_audio": "clarify",
+   "no_answer": "new_topic",
+   "not_applicable": "new_topic"
+  }
+ },
+ "many": {
+  "newTopicType": "scenario",
+  "mustChangeTopic": false,
+  "followUpDepth": 0,
+  "maxFollowUpDepth": 2,
+  "coveredTopics": [
+   "topic 1",
+   "topic 2",
+   "topic 3",
+   "topic 4",
+   "topic 5",
+   "topic 6"
+  ],
+  "difficultyMin": 1,
+  "difficultyMax": 3,
+  "remainingQuestions": 4,
+  "remainingMinutes": 20,
+  "mayEnd": true,
+  "intentForSignal": {
+   "strong": "go_deeper",
+   "partial": "focused_follow_up",
+   "vague": "request_example",
+   "incorrect": "check_understanding",
+   "unclear_audio": "clarify",
+   "no_answer": "new_topic",
+   "not_applicable": "new_topic"
+  }
+ },
+ "difficulty3": {
+  "newTopicType": "resume_project",
+  "mustChangeTopic": false,
+  "followUpDepth": 0,
+  "maxFollowUpDepth": 2,
+  "coveredTopics": [
+   "topic 1"
+  ],
+  "difficultyMin": 2,
+  "difficultyMax": 4,
+  "remainingQuestions": 9,
+  "remainingMinutes": 20,
+  "mayEnd": false,
+  "intentForSignal": {
+   "strong": "go_deeper",
+   "partial": "focused_follow_up",
+   "vague": "request_example",
+   "incorrect": "check_understanding",
+   "unclear_audio": "clarify",
+   "no_answer": "new_topic",
+   "not_applicable": "new_topic"
+  }
+ },
+ "slots3": [
+  {
+   "slot": 0,
+   "type": "background",
+   "difficultyMin": 1,
+   "difficultyMax": 2
+  },
+  {
+   "slot": 1,
+   "type": "resume_project",
+   "difficultyMin": 2,
+   "difficultyMax": 3
+  },
+  {
+   "slot": 2,
+   "type": "fundamentals",
+   "difficultyMin": 2,
+   "difficultyMax": 3
+  }
+ ]
+}

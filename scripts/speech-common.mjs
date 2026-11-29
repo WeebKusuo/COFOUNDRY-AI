@@ -1,5 +1,6 @@
-// Shared helpers for the local speech-service scripts (speech-setup.mjs, speech-dev.mjs).
-// Pure Node, so they work the same on Windows, macOS and Linux.
+// Shared helpers for the local speech-service scripts (speech-setup.mjs, speech-dev.mjs,
+// speech-test.mjs). Pure Node, so they work the same on Windows, macOS and Linux.
+import { spawnSync } from 'node:child_process';
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -63,6 +64,33 @@ export function setEnvValue(text, key, value) {
   const line = `${key}=${value}`;
   if (re.test(text)) return text.replace(re, line);
   return `${text.replace(/\s*$/, '')}\n${line}\n`;
+}
+
+/** First Python >= 3.9 on PATH (python3, python, or the Windows "py -3" launcher), as
+ * [command, leading args], or null. */
+export function findPython() {
+  const candidates =
+    process.platform === 'win32'
+      ? [
+          ['py', ['-3']],
+          ['python', []],
+          ['python3', []],
+        ]
+      : [
+          ['python3', []],
+          ['python', []],
+        ];
+  for (const [cmd, pre] of candidates) {
+    const res = spawnSync(
+      cmd,
+      [...pre, '-c', 'import sys; print(sys.version_info[:2] >= (3, 9))'],
+      {
+        encoding: 'utf8',
+      },
+    );
+    if (res.status === 0 && res.stdout.trim() === 'True') return [cmd, pre];
+  }
+  return null;
 }
 
 /** Absolute path for a path written relative to the repository root. */

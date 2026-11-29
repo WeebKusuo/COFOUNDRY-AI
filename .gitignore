@@ -20,3 +20,11 @@ __pycache__/
 *.pyc
 services/speech/.venv/
 services/speech/models/
+# FastAPI backend (apps/api)
+apps/api/.venv/
+apps/api/var/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+# Local MongoDB data (README: mongod --dbpath ./data): users, password hashes, sessions, payments
+/data/

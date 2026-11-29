@@ -19,14 +19,22 @@ import {
   CardHeader,
   CheckboxField,
   EmptyState,
-  QueryState,
   SelectField,
   TextAreaField,
 } from '../../components/ui';
 import { ApiError } from '../../lib/api/client';
 import { formatDate } from '../briefs/status';
 import { MutationError, Row, fieldError } from '../collaboration/parts';
+import { MfaRequiredNotice, PrivilegedQueryState, isMfaRequired } from '../account/SecurityPage';
 import { useAdminCases, useCaseContext, useCaseSummary, useModeration } from './api';
+
+const MOD_ACCOUNT = '/moderator/account';
+
+/** Moderator actions need a two-step-verified session; explain MFA_REQUIRED instead of a bare 403. */
+function ModError({ error, title }: { error: unknown; title?: string }) {
+  if (isMfaRequired(error)) return <MfaRequiredNotice accountPath={MOD_ACCOUNT} />;
+  return <MutationError error={error} {...(title ? { title } : {})} />;
+}
 
 function caseTitle(c: CaseSummaryView) {
   return `${c.kind === 'correction' ? 'Correction' : 'Report'} · ${CASE_TARGET_TYPE_LABELS[c.targetType]}${
@@ -59,7 +67,8 @@ export function CaseQueuePage() {
           </option>
         ))}
       </SelectField>
-      <QueryState
+      <PrivilegedQueryState
+        accountPath={MOD_ACCOUNT}
         query={query}
         isEmpty={(d) => d.length === 0}
         empty={
@@ -96,7 +105,7 @@ export function CaseQueuePage() {
             ))}
           </ul>
         )}
-      </QueryState>
+      </PrivilegedQueryState>
     </div>
   );
 }
@@ -174,7 +183,7 @@ function ResolveForm({ ctx }: { ctx: CaseContextView }) {
       >
         Record decision
       </Button>
-      <MutationError error={mod.resolve.error} title="Decision not recorded" />
+      <ModError error={mod.resolve.error} title="Decision not recorded" />
     </form>
   );
 }
@@ -262,7 +271,7 @@ function Context({ ctx }: { ctx: CaseContextView }) {
             >
               Save note
             </Button>
-            <MutationError error={mod.note.error} />
+            <ModError error={mod.note.error} />
           </div>
         ) : null}
       </Card>
@@ -297,7 +306,8 @@ export function CaseDetailPage() {
       >
         <ArrowLeft className="size-4" aria-hidden="true" /> Case queue
       </Link>
-      <QueryState
+      <PrivilegedQueryState
+        accountPath={MOD_ACCOUNT}
         query={list}
         isEmpty={() => !summary}
         empty={<EmptyState title="Case not found" />}
@@ -323,11 +333,13 @@ export function CaseDetailPage() {
                     >
                       Claim case
                     </Button>
-                    <MutationError error={mod.claim.error} />
+                    <ModError error={mod.claim.error} />
                   </Card>
                 )
               ) : ctx.isPending ? (
                 <p className="text-ink-muted">Loading evidence…</p>
+              ) : isMfaRequired(ctx.error) ? (
+                <MfaRequiredNotice accountPath={MOD_ACCOUNT} />
               ) : ctx.error instanceof ApiError ? (
                 <Alert tone="danger" title="Evidence unavailable">
                   {ctx.error.message}
@@ -338,7 +350,7 @@ export function CaseDetailPage() {
             </>
           ) : null
         }
-      </QueryState>
+      </PrivilegedQueryState>
     </div>
   );
 }

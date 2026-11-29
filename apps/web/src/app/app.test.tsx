@@ -58,7 +58,7 @@ describe('landing page', () => {
 });
 
 describe('workspace layouts (signed in)', () => {
-  it.each(['founder', 'candidate', 'moderator'] as const)(
+  it.each(['founder', 'candidate', 'moderator', 'admin'] as const)(
     'renders the %s shell with every nav item, the user and a demo-account banner',
     async (role) => {
       installFakeApi({ user: demoUser([role], { displayName: `Demo ${role}` }) });

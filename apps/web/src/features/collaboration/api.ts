@@ -1,6 +1,8 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type {
+  CaseReporterView,
   CreateMatchRequestBody,
+  CreateReportBody,
   MatchRequestStatus,
   MatchRequestView,
   MatchView,
@@ -15,6 +17,7 @@ import type {
   SprintView,
 } from '@cofoundry/shared';
 import { api, newIdempotencyKey } from '../../lib/api/client';
+import { walletKeys } from '../wallet/api';
 
 /** Collaboration API hooks (Phases 11-13). The server is authoritative for every rule. */
 
@@ -65,6 +68,21 @@ export function useRequest(id: string) {
 function useInvalidate() {
   const qc = useQueryClient();
   return () => qc.invalidateQueries({ queryKey: collabKeys.all });
+}
+
+/**
+ * After anything that can hold, release or return Berry (sprint approval, completion, cancel,
+ * ending a match): the collaboration screens and the wallet (balances and history), plus offers
+ * shown on the match.
+ */
+function useInvalidateWithMoney() {
+  const qc = useQueryClient();
+  return () =>
+    Promise.all([
+      qc.invalidateQueries({ queryKey: collabKeys.all }),
+      qc.invalidateQueries({ queryKey: walletKeys.all }),
+      qc.invalidateQueries({ queryKey: ['offers'] }),
+    ]);
 }
 
 export function useSendRequest() {
@@ -133,7 +151,7 @@ export function useMatch(id: string) {
 }
 
 export function useEndMatch(id: string) {
-  const invalidate = useInvalidate();
+  const invalidate = useInvalidateWithMoney();
   return useMutation({
     mutationFn: (reason: string) =>
       api.send<MatchView>('POST', `/matches/${enc(id)}/end`, { reason }, idem()),
@@ -150,7 +168,7 @@ export function useSprint(id: string | null) {
 }
 
 export function useProposeSprint(matchId: string) {
-  const invalidate = useInvalidate();
+  const invalidate = useInvalidateWithMoney();
   return useMutation({
     mutationFn: (input: SprintProposalInput) =>
       api.send<SprintView>('POST', `/matches/${enc(matchId)}/sprints`, input, idem()),
@@ -160,22 +178,27 @@ export function useProposeSprint(matchId: string) {
 
 export function useSprintActions(id: string) {
   const qc = useQueryClient();
-  const invalidate = useInvalidate();
+  const invalidate = useInvalidateWithMoney();
   const done = (v: SprintView | undefined) => {
     if (v) qc.setQueryData(collabKeys.sprint(id), v);
     void invalidate();
   };
+  // A refusal (e.g. INSUFFICIENT_BALANCE, or a sprint another person just changed) means the
+  // cached sprint or balance may be stale: show the server's current state next.
+  const failed = () => void invalidate();
   const useAction = <B>(path: string) =>
     useMutation({
       mutationFn: (body: B) =>
         api.send<SprintView>('POST', `/sprints/${enc(id)}/${path}`, body, idem()),
       onSuccess: done,
+      onError: failed,
     });
   return {
     patch: useMutation({
       mutationFn: (body: SprintPatchBody) =>
         api.send<SprintView>('PATCH', `/sprints/${enc(id)}`, body),
       onSuccess: done,
+      onError: failed,
     }),
     send: useAction<SprintSendBody>('send'),
     approve: useAction<SprintApproveBody>('approve'),
@@ -185,4 +208,28 @@ export function useSprintActions(id: string) {
     review: useAction<SprintReviewBody>('review'),
     acknowledge: useAction<SprintAcknowledgeBody>('acknowledge'),
   };
+}
+
+/**
+ * The contributor's claim for work done while a sprint's claim window is open (`claim_payment`):
+ * a sprint report, which the server records as the claim (payment.claimState becomes `claimed`).
+ */
+export function useClaimSprintPayment(sprintId: string) {
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (text: string) => {
+      const body: CreateReportBody = {
+        targetType: 'sprint',
+        targetId: sprintId,
+        category: 'sprint_dispute',
+        text,
+      };
+      return api.send<CaseReporterView>('POST', '/reports', body, idem());
+    },
+    onSuccess: () => {
+      void qc.invalidateQueries({ queryKey: collabKeys.sprint(sprintId) });
+      // The claim is a report: it appears with the viewer's cases in Safety & account.
+      void qc.invalidateQueries({ queryKey: ['safety', 'cases'] });
+    },
+  });
 }

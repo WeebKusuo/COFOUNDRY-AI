@@ -10,7 +10,13 @@ import {
 } from '@cofoundry/shared';
 import { renderRoute } from '../../test/render';
 import { demoUser, installFakeApi } from '../../test/fake-api';
-import { changedFields, fieldsFromForm, formFromBrief, paiseFromRupees } from './draft';
+import {
+  changedFields,
+  fieldsFromForm,
+  formFromBrief,
+  paiseFromRupees,
+  validateForm,
+} from './draft';
 
 const LONG = 'A sentence that is clearly longer than fifty characters for publishing.';
 const ID = 'b'.repeat(24);
@@ -276,7 +282,7 @@ describe('draft editor', () => {
     renderRoute(`/founder/briefs/${ID}`);
     await userEvent.click(await screen.findByRole('radio', { name: 'Unpaid' }));
     expect(screen.getByText('No monetary payment promised')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Amount (₹, INR)')).not.toBeInTheDocument();
+    expect(screen.queryByLabelText(/^Amount \(Berry\)/)).not.toBeInTheDocument();
   });
 });
 
@@ -313,7 +319,10 @@ describe('published brief', () => {
     installFakeApi({ user: founder, routes: backend([open()]).routes });
     renderRoute(`/founder/briefs/${ID}`);
     const preview = await screen.findByRole('article', { name: /Brief preview/ });
-    expect(preview).toHaveTextContent('₹2,000');
+    // Paid terms read in Berry with the rupee equivalent, and payments go through escrow.
+    expect(preview).toHaveTextContent('🍓 2,000 Berry (₹2,000)');
+    expect(preview).toHaveTextContent(/paid in Berry through CoFoundry escrow/);
+    expect(preview).not.toHaveTextContent(/Payments happen outside CoFoundry/);
     expect(preview).not.toHaveTextContent('Problem.');
     expect(preview).not.toHaveTextContent('Solution.');
     expect(screen.getByRole('region', { name: 'Brief details' })).toHaveTextContent('Problem.');
@@ -333,6 +342,16 @@ describe('brief form model', () => {
     expect(paiseFromRupees('')).toBeNull();
     expect(paiseFromRupees('2.555')).toBeNaN();
     expect(paiseFromRupees('-5')).toBeNaN();
+  });
+
+  it('takes the paid amount in whole Berry (1 Berry = ₹1), like trial sprints', () => {
+    const form = formFromBrief(brief({ ...completeFields }));
+    expect(
+      validateForm({ ...form, amountRupees: '2000' })['body.changes.compensation.amountMinor'],
+    ).toBe(undefined);
+    expect(
+      validateForm({ ...form, amountRupees: '2000.50' })['body.changes.compensation.amountMinor'],
+    ).toEqual(['Enter whole Berry, e.g. 2000 (1 Berry = ₹1).']);
   });
 
   it('round-trips a brief and reports only changed fields', () => {

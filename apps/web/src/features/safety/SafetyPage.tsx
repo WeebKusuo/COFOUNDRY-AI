@@ -17,6 +17,7 @@ import {
 import { formatDate } from '../briefs/status';
 import { MutationError } from '../collaboration/parts';
 import { useBlocks, useMyCases, useUnblock } from './api';
+import { AccountSecurity } from '../account/SecuritySections';
 
 function Blocks() {
   const query = useBlocks();
@@ -140,14 +141,22 @@ function Cases() {
   );
 }
 
-/** Section 02 Safety/account screen: block list and unblock, reports and correction history. */
+/**
+ * Section 02 Safety/account screen: sign-in security (password, two-step verification,
+ * sessions), then the block list, reports and correction history.
+ */
 export function SafetyPage() {
   return (
     <div className="flex flex-col gap-6">
       <div>
         <h1 className="text-2xl font-bold text-ink sm:text-3xl">Safety &amp; account</h1>
-        <p className="mt-1 text-ink-muted">Blocks, reports and correction requests.</p>
+        <p className="mt-1 text-ink-muted">
+          Sign-in security, blocks, reports and correction requests.
+        </p>
       </div>
+      <h2 className="label-mono border-b border-line pb-2 text-ink">Sign-in &amp; security</h2>
+      <AccountSecurity />
+      <h2 className="label-mono border-b border-line pb-2 text-ink">Safety</h2>
       <Alert tone="info" title="Data export and account deletion">
         Self-service export and deletion are not available in this version yet.
       </Alert>

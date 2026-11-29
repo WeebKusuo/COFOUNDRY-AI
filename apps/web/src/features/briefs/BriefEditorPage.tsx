@@ -6,7 +6,7 @@ import {
   BRIEF_LIMITS as L,
   COMPENSATION_TYPES,
   COMPENSATION_TYPE_LABELS,
-  EXTERNAL_PAYMENT_NOTICE,
+  MINOR_PER_BERRY,
   INDUSTRY_LABELS,
   INDUSTRY_TAGS,
   IP_POLICY_NOTICE,
@@ -17,7 +17,6 @@ import {
   SKILL_IDS,
   SKILL_LABELS,
   SKILL_LEVEL_LABELS,
-  formatInr,
   teamLevelFor,
   type BriefView,
   type CompensationType,
@@ -25,6 +24,7 @@ import {
   type StartupBriefData,
 } from '@cofoundry/shared';
 import { ApiError } from '../../lib/api/client';
+import { ROLE_PAYMENT_NOTICE, formatTermsAmount } from '../collaboration/parts';
 import {
   Alert,
   Badge,
@@ -583,7 +583,7 @@ function DraftEditor({
 
       <Section
         title="Compensation"
-        description="The minimum you promise for the trial sprint. A sprint can keep or improve these terms, never lower them."
+        description="What the role offers. Trial sprints are always paid in Berry, whatever you choose here; for a paid role this amount is also the least a trial sprint can offer."
       >
         <fieldset>
           <legend className="mb-2 text-sm font-semibold text-ink">Type</legend>
@@ -609,10 +609,14 @@ function DraftEditor({
         {comp === 'paid' ? (
           <div className="grid gap-5 sm:grid-cols-2">
             <TextField
-              label="Amount (₹, INR)"
-              inputMode="decimal"
+              label="Amount (Berry)"
+              inputMode="numeric"
               value={form.amountRupees}
-              hint="Whole rupees or rupees and paise, e.g. 2000 or 2000.50."
+              hint={`Whole Berry, e.g. 2000. 1 Berry = ₹1${
+                /^\d+$/.test(form.amountRupees.trim()) && Number(form.amountRupees) > 0
+                  ? ` · ${formatTermsAmount(Number(form.amountRupees) * MINOR_PER_BERRY)}`
+                  : ''
+              }.`}
               error={errorFor(errors, 'compensation.amountMinor')}
               onChange={(e) => update({ amountRupees: e.target.value })}
             />
@@ -632,7 +636,7 @@ function DraftEditor({
                 label="How you will pay"
                 value={form.methodNote}
                 counter={`${chars(form.methodNote)}/${L.methodNoteMax}`}
-                placeholder="e.g. External bank/UPI transfer agreed directly."
+                placeholder="e.g. A Berry offer for each agreed milestone."
                 error={errorFor(errors, 'compensation.methodNote')}
                 onChange={(e) => update({ methodNote: e.target.value })}
               />
@@ -655,7 +659,7 @@ function DraftEditor({
             Candidates see this before they accept an interview.
           </Alert>
         )}
-        <p className="text-sm text-ink-muted">{EXTERNAL_PAYMENT_NOTICE}</p>
+        <p className="text-sm text-ink-muted">{ROLE_PAYMENT_NOTICE}</p>
       </Section>
 
       <Section
@@ -936,7 +940,7 @@ function PublishedBrief({
             </ReadOnly>
             <ReadOnly label="Compensation">
               {c.type === 'paid'
-                ? `Paid ${formatInr(c.amountMinor ?? 0)} within ${c.paymentDueDays} days of submission. ${c.methodNote}`
+                ? `Paid ${formatTermsAmount(c.amountMinor ?? 0)} within ${c.paymentDueDays} days of submission. ${c.methodNote}`
                 : c.type === 'credit_reference'
                   ? `${NO_MONETARY_PAYMENT_NOTICE}. Credit or reference: ${c.benefitDescription}`
                   : `Unpaid. ${NO_MONETARY_PAYMENT_NOTICE}.`}
