@@ -326,17 +326,20 @@ npm run api:setup
 - Work on your own branch, open a pull request, and run `npm run verify` before pushing. Never
   commit `.env`, API keys or `data/`.
 
-## Team and Git rules
+## Contributing
 
-Each developer works on a feature branch and opens a pull request into `main`. History is never
-rewritten (no force-push).
-Each phase report lists who commits which files, in which order, with suggested messages.
+Work on a feature branch (`git checkout -b feat/<topic>`), run `npm run verify` before pushing, and
+open a pull request into `main`. History is never rewritten (no force-push); the code from before
+the FastAPI migration stays available at the tag `old-version-before-fastapi`. Never commit `.env`,
+API keys or `data/`.
 
-| Developer       | Responsibility                                           | Main areas                                                                                   |
-| --------------- | -------------------------------------------------------- | -------------------------------------------------------------------------------------------- |
-| Dev 1 — AI      | AI architecture, model integration, evaluation           | `apps/api/cofoundry_api/{ai,interviews,coding}`, `services/speech`, `docs/architecture`      |
-| Dev 2 — AI      | Question generation, follow-ups, AI testing, calibration | `apps/api/cofoundry_api/{ai,interviews}` prompts and evaluation, `apps/api/tests/interviews` |
-| Dev 3 — Backend | APIs, database, auth, security, business logic           | `apps/api`, `packages/shared`, `e2e`, CI and tooling (`.github`, `scripts`)                  |
-| Dev 4 — UI/UX   | Frontend, design system, UX                              | `apps/web`                                                                                   |
+| Area                    | Where                                                                       |
+| ----------------------- | --------------------------------------------------------------------------- |
+| API, auth, payments     | `apps/api/cofoundry_api` (FastAPI), tests in `apps/api/tests`               |
+| AI interviews & scoring | `apps/api/cofoundry_api/{ai,interviews,coding}`, `services/speech`          |
+| Web app                 | `apps/web` (React), design references in `design/screenshots`               |
+| Shared API contract     | `packages/shared` (TypeScript), mirrored in `apps/api/cofoundry_api/shared` |
+| E2E, CI, tooling        | `e2e`, `.github`, `scripts`                                                 |
+| Docs                    | `docs/` (`docs/phases/` are historical phase reports)                       |
 
 `apps/server` (the retired Express backend) is frozen: no new work goes there.
