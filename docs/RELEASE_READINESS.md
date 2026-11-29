@@ -1,8 +1,9 @@
 # CoFoundry AI — release-readiness report
 
 Date: 2026-11-29. Scope: the FastAPI backend migration (`apps/api`), the new product features, the
-frontend integration (`apps/web`, `packages/shared`), and the security work. **Nothing has been
-committed**; every change is in the working tree for review.
+frontend integration (`apps/web`, `packages/shared`), and the security work. The work is committed on the
+branch `feat/fastapi-migration` (draft pull request #1); `main` still holds the old code, which is
+also tagged `old-version-before-fastapi`.
 
 ## Verdict
 
@@ -77,24 +78,28 @@ Details, controls and accepted limitations: `docs/architecture/SECURITY.md`.
    webhooks, refunds, disputes, reconciliation, RazorpayX payouts and validation) has run only
    against the in-repo mock gateway and Razorpay's documented API shapes. Run the RUNBOOK §7
    go-live checklist with test keys in real browsers before taking money.
-2. **Withdrawals are disabled** (`BERRY_WITHDRAWALS_ENABLED=false`). Paying contributors out of
+2. **The real AI services are not verified end to end.** Tests and E2E use the `mock` LLM, speech
+   and code-execution providers. A real Groq (or other OpenAI-compatible) model, the local speech
+   models and a Judge0 server must each be configured and tried once before a live demo; the mock
+   interviewer repeats a question after two answers and the mock code runner returns no result.
+3. **Withdrawals are disabled** (`BERRY_WITHDRAWALS_ENABLED=false`). Paying contributors out of
    pooled founder money may fall under RBI payment-aggregator rules. Confirm the settlement model
    with Razorpay and legal counsel first.
-3. **Interview recordings are not stored** (privacy by design). Founders review transcripts,
+4. **Interview recordings are not stored** (privacy by design). Founders review transcripts,
    answers, code and evidence. Recording with consent would be new work.
-4. **No maker-checker for admin Berry adjustments.** They are capped per adjustment and per day,
+5. **No maker-checker for admin Berry adjustments.** They are capped per adjustment and per day,
    audited and emailed, but one administrator can still act alone.
-5. **Rate limits are in process memory**: one API instance only, or move them to Redis.
-6. **Monaco 0.56 vendors DOMPurify 3.4.8** (3 low advisories). Upgrade to Monaco ≥ 0.58 and
+6. **Rate limits are in process memory**: one API instance only, or move them to Redis.
+7. **Monaco 0.56 vendors DOMPurify 3.4.8** (3 low advisories). Upgrade to Monaco ≥ 0.58 and
    re-test the coding round.
-7. **The legacy Express backend (`apps/server`)** is kept untouched as requested. It still
+8. **The legacy Express backend (`apps/server`)** is kept untouched as requested. It still
    carries npm advisories (body-parser, mongoose) and typecheck errors against the updated shared
    contract. It is excluded from the gates and never shipped.
-8. Not implemented (pre-existing roadmap): data export (`GET /me/export`), account deletion
+9. Not implemented (pre-existing roadmap): data export (`GET /me/export`), account deletion
    (`DELETE /me`), and the Phase 15+ retention jobs.
-9. **Operational:** `NODE_ENV` defaults to `development`. Production deployments must set it, and
-   startup refuses unsafe public shapes otherwise. Run behind a TLS proxy with `TRUSTED_PROXY_CIDRS`.
-   Configure SMTP with SPF/DKIM. Keep `DATA_ENCRYPTION_KEY` in a secret manager.
+10. **Operational:** `NODE_ENV` defaults to `development`. Production deployments must set it, and
+    startup refuses unsafe public shapes otherwise. Run behind a TLS proxy with `TRUSTED_PROXY_CIDRS`.
+    Configure SMTP with SPF/DKIM. Keep `DATA_ENCRYPTION_KEY` in a secret manager.
 
 ## Before going live (checklist)
 

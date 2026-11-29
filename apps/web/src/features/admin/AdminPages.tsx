@@ -406,9 +406,12 @@ export function AuditLogPage() {
                     <td className="px-3 py-2 font-mono text-xs text-ink-muted">
                       {e.targetType}:{e.targetId}
                     </td>
-                    <td className="px-3 py-2 font-mono text-xs text-ink-muted">
+                    <td className="max-w-md px-3 py-2 font-mono text-xs wrap-anywhere text-ink-muted">
                       {Object.entries(e.metadata)
-                        .map(([k, v]) => `${k}=${String(v)}`)
+                        .map(
+                          ([k, v]) =>
+                            `${k}=${typeof v === 'object' && v !== null ? JSON.stringify(v) : String(v)}`,
+                        )
                         .join(' ') || '—'}
                     </td>
                   </tr>

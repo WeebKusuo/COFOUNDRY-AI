@@ -420,7 +420,7 @@ function TotpSetup({ onEnabled }: { onEnabled: (codes: string[]) => void }) {
           <span className="flex flex-wrap items-center gap-2">
             <code
               aria-label="Setup key"
-              className="rounded-sm bg-surface-sunk px-2 py-1 font-mono text-sm tracking-wider break-all text-ink"
+              className="rounded-sm bg-surface-sunk px-2 py-1 font-mono text-sm tracking-wider wrap-break-word text-ink"
             >
               {groupSecret(data.secret)}
             </code>

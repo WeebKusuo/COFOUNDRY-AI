@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import type { CodeLanguage } from '@cofoundry/shared';
 import { TextAreaField } from '../../components/ui';
+import { useTheme } from '../../lib/theme';
 
 import type * as MonacoApi from 'monaco-editor/editor/editor.api';
 
@@ -28,6 +29,11 @@ export function CodeEditor({
   const editor = useRef<ReturnType<Monaco['editor']['create']> | null>(null);
   const changeRef = useRef(onChange);
   const [mode, setMode] = useState<'loading' | 'monaco' | 'plain'>('loading');
+  // The app marks the theme with data-theme (lib/theme), not a `dark` class.
+  const { resolved: theme } = useTheme();
+  const monacoTheme = theme === 'dark' ? 'vs-dark' : 'vs';
+  const themeRef = useRef(monacoTheme);
+  themeRef.current = monacoTheme;
 
   useEffect(() => {
     changeRef.current = onChange;
@@ -38,11 +44,10 @@ export function CodeEditor({
     import('./monaco-setup')
       .then(({ monaco }) => {
         if (disposed || !host.current) return;
-        const dark = document.documentElement.classList.contains('dark');
         editor.current = monaco.editor.create(host.current, {
           value,
           language,
-          theme: dark ? 'vs-dark' : 'vs',
+          theme: themeRef.current,
           automaticLayout: true,
           minimap: { enabled: false },
           fontSize: 14,
@@ -65,6 +70,12 @@ export function CodeEditor({
     // The editor is created once; value/language changes are pushed below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Follow the light/dark toggle while the editor is open (Monaco's theme is global).
+  useEffect(() => {
+    if (mode !== 'monaco') return;
+    void import('./monaco-setup').then(({ monaco }) => monaco.editor.setTheme(monacoTheme));
+  }, [mode, monacoTheme]);
 
   useEffect(() => {
     const ed = editor.current;

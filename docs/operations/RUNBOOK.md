@@ -176,7 +176,7 @@ database and `ALLOW_DEMO_MODE_IN_PRODUCTION=true`.
   cd /srv/cofoundry/app/apps/api
   .venv/bin/python -m cofoundry_api.cli create-admin ops@example.com "Ops Admin"
   ```
-- Sign in, turn on two-step verification (Account > Security) and store the recovery codes
+- Sign in, turn on two-step verification (the _Account security_ page) and store the recovery codes
   offline. Admin and moderator routes refuse sessions without a verified second factor.
 - Keep at least two administrators, so one can reset the other (§13).
 
@@ -187,11 +187,13 @@ database and `ALLOW_DEMO_MODE_IN_PRODUCTION=true`.
 2. **Webhook.** Dashboard > Account & Settings > Webhooks > Add: URL
    `https://<your host>/api/webhooks/razorpay`, a random secret of 32+ characters (the same
    value as `RAZORPAY_WEBHOOK_SECRET`), events `payment.captured`, `payment.failed`,
-   `payment.authorized`, `order.paid`, `refund.processed`, `refund.failed`. Unsigned or
+   `payment.authorized`, `order.paid`, `refund.processed`, `refund.failed`,
+   `payment.dispute.created`, `payment.dispute.won`, `payment.dispute.lost`,
+   `payment.dispute.closed` (chargebacks hold the wallet and take the Berry back). Unsigned or
    mis-signed calls get 400 and change nothing (`cofoundry_events_total{event="security.webhook_signature_invalid"}`).
 3. **RazorpayX payouts** (only when withdrawals are approved): a RazorpayX current account,
    `RAZORPAYX_ACCOUNT_NUMBER`, and a RazorpayX webhook to the same URL with the same secret for
-   `payout.processed`, `payout.reversed`, `payout.failed`, `payout.rejected`,
+   `payout.processed`, `payout.reversed`, `payout.failed`, `payout.rejected`, `payout.cancelled`,
    `fund_account.validation.completed`, `fund_account.validation.failed`. Then
    `BERRY_WITHDRAWALS_ENABLED=true` — after the settlement model has been confirmed with
    Razorpay and legal counsel (BERRY_AND_PAYMENTS.md).
@@ -318,7 +320,8 @@ every quarter.
 
 ## 13. Incidents
 
-**Lost authenticator.** The person signs in with a recovery code (Account > Security, then
+**Lost authenticator.** The person signs in with a recovery code (_Account security_ for staff, _Safety & account_ for founders and
+candidates, then
 regenerates codes). If they have none: verify their identity out of band, then an
 administrator uses the admin console's _Reset two-step verification_
 (`POST /api/v1/admin/users/{id}/mfa/reset`: turns TOTP off, ends every session, emails a

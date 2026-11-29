@@ -17,7 +17,7 @@ const JOURNEY = [
   {
     title: 'Interview',
     who: 'Candidate',
-    body: 'Four fixed backend questions, fifteen minutes at most. You see the time limits and the terms before you agree to start.',
+    body: 'An AI interviewer asks 6 to 10 questions about your resume and projects (20 minutes), then a short coding task (20 minutes). You see the time limits and the terms before you agree to start.',
   },
   {
     title: 'Request to collaborate',
@@ -27,7 +27,7 @@ const JOURNEY = [
   {
     title: 'Run a trial sprint',
     who: 'Both',
-    body: 'Up to 10 hours of agreed scope, a deadline within 14 days, and both approve the same version of the terms.',
+    body: 'Up to 10 hours of agreed scope and a deadline within 14 days. The trial is always paid: the founder’s Berry is held in escrow before work starts and released when the work is accepted.',
   },
 ];
 
@@ -54,8 +54,8 @@ export function LandingPage() {
           <p className="mt-5 text-xl font-medium text-ink">Test the fit. Build together.</p>
           <p className="mt-4 max-w-[52ch] text-ink-muted">
             CoFoundry AI connects founders with backend contributors. You see how every match score
-            is built, read the same interview report the candidate sees, and agree a capped trial
-            sprint before anyone commits further.
+            is built, read the same interview report the candidate sees, and agree a capped, paid
+            trial sprint before anyone commits further.
           </p>
           <div className="mt-8 flex flex-wrap gap-3">
             <SessionCta size="lg" />

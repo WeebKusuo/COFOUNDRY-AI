@@ -577,6 +577,11 @@ def load_settings(source: dict[str, str] | None = None, *,
             "behind a TLS reverse proxy, and with 0 every client shares the proxy's IP for rate "
             "limits (set ALLOW_UNPROXIED_PRODUCTION=true only if clients connect directly)"
         )
+    if prod and raw.MFA_REQUIRED_FOR_PRIVILEGED is False:
+        problems.append(
+            "MFA_REQUIRED_FOR_PRIVILEGED=false is refused in production: administrators and "
+            "moderators must sign in with two-step verification (remove the setting)"
+        )
     if prod and raw.DEMO_MODE and not raw.ALLOW_DEMO_MODE_IN_PRODUCTION:
         problems.append(
             "DEMO_MODE=true is refused in production (shared demo identities); set DEMO_MODE=false "

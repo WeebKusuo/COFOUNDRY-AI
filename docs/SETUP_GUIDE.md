@@ -24,7 +24,7 @@ set mode mein) aur ek `.env` file chahiye. AI interview ke liye ek free Groq key
 PowerShell kholo aur project folder mein jao:
 
 ```powershell
-cd D:\hackathon\HACKSHIFT_COFOUNDRY-AI3.0
+cd <repo folder>   # jahan project clone kiya, jaise D:\projects\COFOUNDRY-AI
 node -v        # v22.13 ya upar chahiye (is machine pe v24)
 python --version   # 3.12 ya upar (is machine pe 3.14)
 mongosh --version
@@ -138,11 +138,11 @@ npm run db:seed
 
 **Demo logins** (password: `cofoundry-demo-2026`, jo `.env` ke `SEED_DEMO_PASSWORD` mein hai):
 
-| Role       | Email                                                                                |
-| ---------- | ------------------------------------------------------------------------------------ |
-| Founder    | `founder@demo.cofoundry.test`                                                        |
-| Candidates | `asha@`, `dev@`, `isha@`, `kabir@`, `mira@`, `nila@` (sab `...@demo.cofoundry.test`) |
-| Moderator  | `moderator@demo.cofoundry.test`                                                      |
+| Role       | Email                                                                                           |
+| ---------- | ----------------------------------------------------------------------------------------------- |
+| Founder    | `founder@demo.cofoundry.test`                                                                   |
+| Candidates | `asha@`, `dev@`, `isha@`, `kabir@`, `mira@`, `nila@`, `hidden@` (sab `...@demo.cofoundry.test`) |
+| Moderator  | `moderator@demo.cofoundry.test`                                                                 |
 
 Ye shared demo accounts hain. Inhe kisi real insaan ke liye use mat karna.
 
@@ -166,7 +166,7 @@ checkout, asli paisa nahi), plan, admin aur moderation. **AI interview abhi star
 uske liye Step 6 karo.
 
 **Nayi sign-up ka email kahan milega?** Local mein email bheja nahi jaata, file ban jaati hai:
-`apps/api/var/outbox\*.eml`. Usse double-click karke kholo aur verification link pe click karo.
+`apps\api\var\outbox\*.eml`. Usse double-click karke kholo aur verification link pe click karo.
 
 **Admin account banao** (admin console ke liye):
 
@@ -174,7 +174,7 @@ uske liye Step 6 karo.
 node scripts/api.mjs create-admin admin@example.com "Admin Name"
 ```
 
-Ye password poochega. Baad mein app ki Account settings mein jaake two-step verification
+Ye password poochega. Baad mein app ke "Account security" page pe jaake two-step verification
 (Google Authenticator) on kar sakte ho.
 
 ## Step 6 — AI interview ke liye Groq key (free)
@@ -210,12 +210,12 @@ karega.
 Ise skip kiya to answers type karke diye jaayenge, aur sawaal browser ki apni awaaz mein padhe
 jaayenge.
 
-Mic aur camera sirf `http://localhost:5173` pe chalenge. `http://192.168...:5173` jaise LAN
+Mic aur camera sirf `http://localhost:5173` (ya kisi https address) pe chalenge. `http://192.168...:5173` jaise LAN
 address pe browser mic block kar deta hai.
 
 ## Step 8 — Razorpay (optional — abhi mock hi kaafi hai)
 
-Default `RAZORPAY_MODE=mock` hai: checkout ek "test" screen dikhata hai, asli paisa nahi jaata, aur
+`.env.example` mein `RAZORPAY_MODE=mock` hai (code ka apna default `disabled` hai, isliye `.env` zaroori hai): checkout ek "test" screen dikhata hai, asli paisa nahi jaata, aur
 poora Berry flow chalta hai. **Local development ke liye yahi rakho.**
 
 Asli Razorpay **test mode** try karna ho:
@@ -270,7 +270,7 @@ Tests apna khud ka temporary MongoDB chalate hain, tumhara data nahi chhoote.
 ## Roz ka kaam (Steps 0–4 ek hi baar)
 
 ```powershell
-cd D:\hackathon\HACKSHIFT_COFOUNDRY-AI3.0
+cd <repo folder>   # jahan project clone kiya, jaise D:\projects\COFOUNDRY-AI
 # Option B wale: docker start cofoundry-mongo
 npm run dev
 # browser: http://localhost:5173
@@ -280,19 +280,19 @@ npm run dev
 
 ## Problem aaye to
 
-| Problem                                                               | Kya karo                                                                                                           |
-| --------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------ |
-| Error mein "replica set", "transaction" ya "server selection timeout" | Step 3 dobara check karo: `mongosh --quiet --eval "rs.status().ok"` ko `1` dena chahiye                            |
-| `rs.initiate` bole "already initialized"                              | Theek hai, replica set pehle se bana hua hai                                                                       |
-| Port 5000 / 5173 / 27017 already in use                               | Purana `npm run dev` band karo. Kaun baitha hai dekhne ke liye: `netstat -ano \| findstr :5000`                    |
-| `apps/api/.venv is missing`                                           | `npm run api:setup`                                                                                                |
-| "pending migrations"                                                  | `npm run db:migrate`                                                                                               |
-| Interview start nahi hota                                             | Step 6: `LLM_PROVIDER=groq`, key aur dono model names bharo, phir restart                                          |
-| Speech "Not started"                                                  | Step 7 (`npm run speech:setup`). Ya ignore karo, typed answers chalenge                                            |
-| Sign-up ke baad verification email nahi aaya                          | `apps/api/var/outbox` folder ki `.eml` file kholo                                                                  |
-| Login baar baar galat hone pe ruk gaya                                | Rate limit hai. Ek minute ruk ke try karo, ya server restart karo (limits memory mein hain)                        |
-| Startup pe settings ki list ke saath refuse                           | Message mein har problem likhi hoti hai. Mostly public URL, live keys ya galat value. `.env` theek karo            |
-| Docker: "failed to connect to the docker API"                         | Docker Desktop kholo aur "Engine running" ka wait karo. Option A use kar rahe ho to Docker ki zaroorat hi nahi hai |
+| Problem                                                               | Kya karo                                                                                                              |
+| --------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Error mein "replica set", "transaction" ya "server selection timeout" | Step 3 dobara check karo: `mongosh --quiet --eval "rs.status().ok"` ko `1` dena chahiye                               |
+| `rs.initiate` bole "already initialized"                              | Theek hai, replica set pehle se bana hua hai                                                                          |
+| Port 5000 / 5173 / 27017 already in use                               | Purana `npm run dev` band karo. Kaun baitha hai dekhne ke liye: `netstat -ano \| findstr :5000`                       |
+| `apps/api/.venv is missing`                                           | `npm run api:setup`                                                                                                   |
+| "pending migrations"                                                  | `npm run db:migrate`                                                                                                  |
+| Interview start nahi hota                                             | Step 6: `LLM_PROVIDER=groq`, key aur dono model names bharo, phir restart                                             |
+| Speech "Not started"                                                  | Step 7 (`npm run speech:setup`). Ya ignore karo, typed answers chalenge                                               |
+| Sign-up ke baad verification email nahi aaya                          | `apps/api/var/outbox` folder ki `.eml` file kholo                                                                     |
+| Login baar baar galat hone pe ruk gaya                                | Rate limit hai (5 galat try = 15 minute). 15 minute ruk ke try karo, ya server restart karo (limits memory mein hain) |
+| Startup pe settings ki list ke saath refuse                           | Message mein har problem likhi hoti hai. Mostly public URL, live keys ya galat value. `.env` theek karo               |
+| Docker: "failed to connect to the docker API"                         | Docker Desktop kholo aur "Engine running" ka wait karo. Option A use kar rahe ho to Docker ki zaroorat hi nahi hai    |
 
 ## Kya NAHI karna (summary)
 

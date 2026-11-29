@@ -11,6 +11,7 @@ V8's implementation-specific legacy parser accepts, and Object.prototype keys pa
 from __future__ import annotations
 
 import json
+import re
 import math
 from collections.abc import Callable, Mapping
 from datetime import UTC, datetime
@@ -29,9 +30,22 @@ def _at(ms: int) -> datetime:
     return datetime.fromtimestamp(ms / 1000, tz=UTC)
 
 
+# js_parity_cases.json was generated on a machine in Asia/Kolkata (UTC+05:30, no DST). JS reads a
+# date-time without an offset as LOCAL time, so those expectations hold only in that zone. Rebase
+# such inputs onto the fixture's zone so the test gives the same answer on any machine (CI is UTC).
+_FIXTURE_UTC_OFFSET_MS = (5 * 60 + 30) * 60_000
+_HAS_OFFSET = re.compile(r"(?:[Zz]|[+-]\d\d:?\d\d)$")
+
+
 def _date_parse(value: str) -> int | None:
     t = js.js_date_parse(value)
-    return None if math.isnan(t) else int(t)
+    if math.isnan(t):
+        return None
+    if "T" in value and not _HAS_OFFSET.search(value):
+        as_utc = js.js_date_parse(value + "Z")
+        if not math.isnan(as_utc):
+            return int(as_utc) - _FIXTURE_UTC_OFFSET_MS
+    return int(t)
 
 
 PORTS: dict[str, Callable[..., Any]] = {

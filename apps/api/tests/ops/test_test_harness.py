@@ -143,7 +143,8 @@ def test_a_test_uri_naming_a_real_database_leaves_it_intact(mongo_uri):
         client[victim].payment_orders.insert_one({"_id": "real-order", "amount": 500})
         env = {**os.environ, "MONGODB_TEST_URI": victim_uri}
         run = subprocess.run(
-            [sys.executable, "-m", "pytest", *NESTED_TARGETS, "-q", "-p", "no:cacheprovider"],
+            [sys.executable, "-m", "pytest", *NESTED_TARGETS, "-q", "-p", "no:cacheprovider",
+             "--color=no"],
             cwd=API_ROOT, env=env, capture_output=True, text=True, timeout=600,
         )
         assert run.returncode == 0, run.stdout[-2000:] + run.stderr[-2000:]

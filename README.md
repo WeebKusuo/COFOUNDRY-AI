@@ -50,7 +50,7 @@ What exists today versus what is deferred:
   Argon2id passwords; HttpOnly session cookies (8 h absolute, 30 min idle); CSRF tokens; exact
   Origin checks; login and general rate limits; deny-by-default route protection and server-side
   role checks; users/sessions collections with migrations; idempotent demo seeding; sign-in page;
-  protected founder / candidate / moderator workspaces; AI-provider registry (all `disabled`).
+  protected founder / candidate / moderator workspaces; AI-provider registry (`disabled` by default; `groq`, `openai-compatible`, `mock`).
   Profiles: `GET/PUT /candidate/profile`, `GET/PUT /founder/profile`, `GET /profiles/:userId`
   (public projection); skills with levels, up to 5 projects with skill tags and optional HTTPS
   link, interests, availability, contributor preference; versioned discovery consent; profile
@@ -61,8 +61,7 @@ What exists today versus what is deferred:
   editor; seeded PayPilot brief.
   Resume (Phase 4 amendment): `GET/PUT/DELETE /candidate/resume`, `GET /candidate/resume/file`,
   `GET /candidate/resume/text`; private PDF storage, bounded text extraction, consent, redaction;
-  resume section on the candidate profile. AI interview data contracts and integration points
-  (no model calls).
+  resume section on the candidate profile. AI interview data contracts and integration points.
   Matching (match-v3.0, deterministic, no AI) and recommendations:
   `POST/GET /startups/:id/recommendations` with stored 15-minute batches, privacy re-checks on
   every read and the founder Candidates dashboard with explained scores
@@ -73,7 +72,8 @@ What exists today versus what is deferred:
   answers, adaptive resume-based questioning, a coding round in the Monaco editor with sandboxed
   test runs (Judge0), durable evaluation jobs and an evidence-based report for both participants
   ([docs/architecture/INTERVIEWS.md](docs/architecture/INTERVIEWS.md)). **No video analysis**:
-  the camera is never used.
+  an optional camera self-view is shown only to the candidate and is never recorded, uploaded or
+  analysed.
   Collaboration and safety (Phases 11–14): collaboration requests from an evaluated report (one
   per brief/candidate pair, 7-day expiry), transactional match creation, matches, one versioned
   trial sprint per match approved by both participants on the same version and terms hash,
@@ -99,7 +99,7 @@ cryptography; pytest against a real MongoDB replica set, ruff. Frontend: TypeScr
 React 19, Vite 8, Tailwind CSS 4, React Router 7, TanStack Query 5, Monaco Editor 0.56 (MIT,
 bundled locally, lazy-loaded); Vitest, Testing Library, Playwright. Payments: Razorpay Standard
 Checkout, Orders, Refunds, Webhooks; RazorpayX payouts. Interviews use a configurable OpenAI-compatible LLM provider
-(Groq by default), and an optional Python speech service (`services/speech`: faster-whisper MIT,
+(`LLM_PROVIDER` defaults to `disabled`; Groq's free tier is the suggested option), and an optional Python speech service (`services/speech`: faster-whisper MIT,
 Piper GPL-3.0 run as a separate process) and a self-hosted Judge0 CE sandbox (GPL-3.0, separate
 service).
 
@@ -144,7 +144,7 @@ payments):
 ```bash
 mkdir data                           # first time only
 mongod --replSet rs0 --dbpath ./data --port 27017
-mongosh --eval "rs.initiate()"       # first time only
+mongosh --eval "rs.initiate({_id:'rs0',members:[{_id:0,host:'127.0.0.1:27017'}]})"   # first time only
 npm run db:migrate
 npm run db:seed                      # demo accounts, profiles and the PayPilot brief (idempotent)
 ```
@@ -225,8 +225,7 @@ readiness `curl http://127.0.0.1:5001/ready`, Prometheus-style metrics
 `curl http://127.0.0.1:5001/metrics`; public liveness `GET /api/v1/health`. Logs are JSON lines on
 stdout (set `LOG_FILE` to also write a file) with `requestId`/`userId` on every line — ship them
 to your log platform. Provision an administrator with
-`apps/api/.venv/Scripts/python -m cofoundry_api.cli create-admin EMAIL NAME` (`.venv/bin/python`
-on Linux; then turn on two-step verification, which admin routes require in production).
+`node scripts/api.mjs create-admin EMAIL NAME` (it prompts for the password; then turn on two-step verification, which admin routes require in production).
 With `EMAIL_PROVIDER=console` (development), verification and reset emails are written to
 `apps/api/var/outbox/*.eml`.
 
@@ -305,9 +304,32 @@ private runtime data (`var/`, e.g. uploaded resumes), the local MongoDB `data/` 
 other directory holding MongoDB data files, Python virtualenvs, caches and downloaded speech
 models.
 
+## Team quick start (after cloning)
+
+Old code before the FastAPI migration is kept at the git tag `old-version-before-fastapi`; the
+migration lives on the branch `feat/fastapi-migration` until it is merged.
+
+```bash
+git clone https://github.com/WeebKusuo/COFOUNDRY-AI.git
+cd COFOUNDRY-AI
+git checkout feat/fastapi-migration
+npm install
+npm run api:setup
+```
+
+- **Quick look, no MongoDB setup:** `npm run build` then `npx tsx e2e/start-server.ts` and open
+  <http://localhost:5180>. It starts a throwaway in-memory database with mock AI and payments; demo
+  password `e2e-demo-password-2026` (`founder@demo.cofoundry.test`, `asha@demo.cofoundry.test`,
+  `moderator@demo.cofoundry.test`, admin `admin@e2e.cofoundry.test`). Data is gone when it stops.
+- **Full development setup:** follow [docs/SETUP_GUIDE.md](docs/SETUP_GUIDE.md) (`.env`, MongoDB
+  replica set, migrate, seed, `npm run dev` on <http://localhost:5173>).
+- Work on your own branch, open a pull request, and run `npm run verify` before pushing. Never
+  commit `.env`, API keys or `data/`.
+
 ## Team and Git rules
 
-Four developers share **one feature branch**. Claude never commits, pushes or rewrites history.
+Each developer works on a feature branch and opens a pull request into `main`. History is never
+rewritten (no force-push).
 Each phase report lists who commits which files, in which order, with suggested messages.
 
 | Developer       | Responsibility                                           | Main areas                                                                                   |

@@ -221,6 +221,14 @@ def test_production_refuses_demo_mode_unless_explicitly_allowed():
     assert load_settings(production(DEMO_MODE="true", ALLOW_DEMO_MODE_IN_PRODUCTION="true")).demo_mode
 
 
+def test_production_refuses_turning_off_privileged_mfa():
+    assert any(p.startswith("MFA_REQUIRED_FOR_PRIVILEGED=false is refused in production")
+               for p in problems_of(production(MFA_REQUIRED_FOR_PRIVILEGED="false")))
+    assert not problems_of(production(MFA_REQUIRED_FOR_PRIVILEGED="true"))
+    assert not problems_of(production())  # unset means required in production
+    assert not problems_of({**BASE, "MFA_REQUIRED_FOR_PRIVILEGED": "false"})  # development may
+
+
 def test_production_email_must_be_smtp_even_with_sign_up_closed():
     """L68: an invite-only deployment still sends password resets and security notices."""
     for signup in ("true", "false"):

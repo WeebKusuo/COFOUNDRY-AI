@@ -28,3 +28,6 @@ apps/api/var/
 .mypy_cache/
 # Local MongoDB data (README: mongod --dbpath ./data): users, password hashes, sessions, payments
 /data/
+
+# Local Claude Code settings (per developer)
+.claude/settings.local.json
