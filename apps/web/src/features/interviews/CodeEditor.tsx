@@ -31,7 +31,8 @@ export function CodeEditor({
   const [mode, setMode] = useState<'loading' | 'monaco' | 'plain'>('loading');
   // The app marks the theme with data-theme (lib/theme), not a `dark` class.
   const { resolved: theme } = useTheme();
-  const monacoTheme = theme === 'dark' ? 'vs-dark' : 'vs';
+  // 'cofoundry-dark' is defined in monaco-setup (app tokens); the app itself is dark-only.
+  const monacoTheme = theme === 'dark' ? 'cofoundry-dark' : 'vs';
   const themeRef = useRef(monacoTheme);
   themeRef.current = monacoTheme;
 
@@ -51,6 +52,8 @@ export function CodeEditor({
           automaticLayout: true,
           minimap: { enabled: false },
           fontSize: 14,
+          fontFamily: "'IBM Plex Mono', ui-monospace, monospace",
+          padding: { top: 12, bottom: 12 },
           tabSize: language === 'python' ? 4 : 2,
           scrollBeyondLastLine: false,
           ariaLabel: label,

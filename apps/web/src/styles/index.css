@@ -373,6 +373,32 @@
   }
 }
 
+/* Page entrance: the page header and the content under it fade up once when a page opens. */
+@keyframes page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes page-fade {
+  from {
+    opacity: 0;
+  }
+}
+
+.page-enter {
+  animation: page-enter 220ms cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+/* Content below fades only (no transform, so fixed bars such as the editor save bar stay put). */
+.page-enter ~ * {
+  animation: page-fade 260ms ease-out both;
+}
+
 @keyframes ledger-grow {
   from {
     transform: scaleX(0);

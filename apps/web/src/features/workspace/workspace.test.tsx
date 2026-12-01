@@ -117,6 +117,29 @@ describe('offers on the workspace overview', () => {
     },
   );
 
+  it('a founder who is not set up yet sees the get-started checklist with the next step', async () => {
+    const api = backend(summary());
+    installFakeApi({
+      user: demoUser(['founder']),
+      routes: (m, p, b, h) =>
+        m === 'GET' && p === '/startups'
+          ? { status: 200, body: { data: [], nextCursor: null, requestId: 'r' } }
+          : api.routes(m, p, b, h),
+    });
+    renderRoute('/founder');
+    const checklist = await screen.findByRole('region', { name: 'Get started' });
+    expect(within(checklist).getByText('0')).toBeInTheDocument();
+    const steps = within(checklist).getAllByRole('listitem');
+    expect(steps).toHaveLength(3);
+    // No profile yet: the first step is next and is the only one with a link.
+    expect(within(steps[0]!).getByRole('link', { name: 'Create profile' })).toHaveAttribute(
+      'href',
+      '/founder/profile',
+    );
+    expect(within(steps[1]!).queryByRole('link')).not.toBeInTheDocument();
+    expect(within(steps[2]!).queryByRole('link')).not.toBeInTheDocument();
+  });
+
   it('marks the founder and contributor Offers navigation items for the badge', () => {
     for (const role of ['founder', 'candidate'] as const) {
       expect(WORKSPACES[role].nav.find((n) => n.path === 'offers')?.badge).toBe('offers');

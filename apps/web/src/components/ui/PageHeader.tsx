@@ -28,7 +28,7 @@ export function PageHeader({
   return (
     <header
       className={cn(
-        'mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b border-line pb-6',
+        'page-enter mb-8 flex flex-wrap items-end justify-between gap-x-8 gap-y-4 border-b border-line pb-6',
         className,
       )}
     >

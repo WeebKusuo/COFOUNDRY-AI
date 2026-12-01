@@ -39,13 +39,32 @@ function StateFrame({
   );
 }
 
+/**
+ * Loading: the status line (announced to screen readers) above a few skeleton rows in the shape
+ * of a list, so the page keeps its layout while data arrives. The pulse stops under
+ * prefers-reduced-motion (global rule in styles/index.css).
+ */
 export function LoadingState({ label = 'Loading' }: { label?: string }) {
   return (
-    <div className="flex items-center gap-3 py-8 text-ink-muted">
-      <Spinner label={null} size="sm" />
-      <span role="status" className="text-sm">
-        {label}…
-      </span>
+    <div className="flex flex-col gap-4 py-6">
+      <div className="flex items-center gap-3 text-ink-muted">
+        <Spinner label={null} size="sm" />
+        <span role="status" className="text-sm">
+          {label}…
+        </span>
+      </div>
+      <div aria-hidden="true" className="flex flex-col divide-y divide-line border-y border-line">
+        {[
+          ['w-[72%]', 'w-1/2'],
+          ['w-[55%]', 'w-[38%]'],
+          ['w-[64%]', 'w-[45%]'],
+        ].map(([title, line], i) => (
+          <div key={i} className="flex flex-col gap-2 py-4">
+            <span className={`h-3.5 animate-pulse rounded-sm bg-surface-raised ${title}`} />
+            <span className={`h-3 animate-pulse rounded-sm bg-surface ${line}`} />
+          </div>
+        ))}
+      </div>
     </div>
   );
 }
