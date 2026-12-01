@@ -117,6 +117,89 @@
   --radius-3xl: 4px;
 }
 
+/*
+ * Landing page (dark editorial template). Fixed dark-only values under an `lp-` namespace, so the
+ * landing never follows the app theme and the app tokens above stay untouched.
+ */
+@theme {
+  --color-lp-canvas: #121211;
+  --color-lp-surface: #1e1e1b;
+  --color-lp-surface-sunk: #181816;
+  --color-lp-line: #3b3b36;
+  --color-lp-line-strong: #52524c;
+  --color-lp-ink: #f3f0e9;
+  --color-lp-ink-muted: #aaa79f;
+  --color-lp-ink-faint: #6e6c65;
+  --color-lp-brand: #f2834c;
+  --color-lp-brand-strong: #ff9b66;
+  --color-lp-brand-soft: #2e1f18;
+  --color-lp-violet: #7c5cff;
+  --color-lp-violet-soft: #211b33;
+  --color-lp-cream: #f3f1ec;
+  --color-lp-cream-dark: #121211;
+
+  --font-lp-serif: 'Instrument Serif', Georgia, serif;
+  --font-lp-mono: 'IBM Plex Mono', ui-monospace, monospace;
+
+  --tracking-lp-tag: 0.08em;
+
+  /* The template's corner radii (the app's own radii are near-square). */
+  --radius-lp: 0.25rem;
+  --radius-lp-lg: 0.5rem;
+  --radius-lp-2xl: 1rem;
+
+  /* The template's type steps where the app scale differs. */
+  --text-lp-xl: 1.25rem;
+  --text-lp-xl--line-height: 1.75rem;
+  --text-lp-2xl: 1.5rem;
+  --text-lp-2xl--line-height: 2rem;
+  --text-lp-3xl: 1.875rem;
+  --text-lp-3xl--line-height: 2.25rem;
+  --text-lp-4xl: 2.25rem;
+  --text-lp-4xl--line-height: 2.5rem;
+
+  --shadow-lp-glow-coral: 0 0 35px -5px rgba(242, 131, 76, 0.25);
+  --shadow-lp-glow-violet: 0 0 35px -5px rgba(124, 92, 255, 0.2);
+
+  --animate-lp-marquee-left: lp-marquee-left 30s linear infinite;
+  --animate-lp-marquee-right: lp-marquee-right 30s linear infinite;
+
+  @keyframes lp-marquee-left {
+    from {
+      transform: translateX(0);
+    }
+    to {
+      transform: translateX(-50%);
+    }
+  }
+  @keyframes lp-marquee-right {
+    from {
+      transform: translateX(-50%);
+    }
+    to {
+      transform: translateX(0);
+    }
+  }
+}
+
+@layer base {
+  /* Landing scope: undo the app's heading/paragraph defaults the template does not use. */
+  .lp-root :where(h1, h2, h3, h4) {
+    letter-spacing: normal;
+    text-wrap: wrap;
+  }
+  .lp-root :where(p) {
+    text-wrap: wrap;
+  }
+  .lp-root ::selection {
+    background-color: #f2834c;
+    color: #121211;
+  }
+  .lp-root summary::-webkit-details-marker {
+    display: none;
+  }
+}
+
 @layer base {
   html {
     background: var(--c-canvas);

@@ -3,3 +3,4 @@
 *.png binary
 *.woff2 binary
 design/screenshots/**/*.png filter=lfs diff=lfs merge=lfs -text
+design/redesign/**/*.png filter=lfs diff=lfs merge=lfs -text

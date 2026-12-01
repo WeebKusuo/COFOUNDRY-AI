@@ -21,3 +21,5 @@ services/speech/models/
 /data/
 # Retired Express backend: frozen reference code, not maintained or deployed
 apps/server/
+# Design references exported from Google Stitch: kept byte-for-byte as delivered
+design/redesign/**/*.html

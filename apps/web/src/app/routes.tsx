@@ -107,12 +107,11 @@ const DETAIL_ROUTES: Partial<Record<UserRole, RouteObject[]>> = {
  * enforces the same rules on every API route.
  */
 const pageRoutes: RouteObject[] = [
+  // The landing page brings its own header and footer (dark editorial template).
+  { path: '/', element: <LandingPage /> },
   {
     element: <PublicLayout />,
-    children: [
-      { index: true, element: <LandingPage /> },
-      { path: 'design-system', element: <DesignSystemPage /> },
-    ],
+    children: [{ path: 'design-system', element: <DesignSystemPage /> }],
   },
   { path: '/sign-in', element: <SignInPage /> },
   { path: '/sign-up', element: <SignUpPage /> },

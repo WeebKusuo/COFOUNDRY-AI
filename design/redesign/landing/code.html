@@ -1,0 +1,1056 @@
+<!DOCTYPE html>
+
+<html class="scroll-smooth" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>CoFoundry AI — Technical &amp; Co-Founder Matching on Auditable Evidence</title>
+<!-- Google Fonts: Instrument Serif, Schibsted Grotesk, IBM Plex Mono -->
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&amp;family=Instrument+Serif:ital@0;1&amp;family=Schibsted+Grotesk:ital,wght@0,400;0,500;0,600;0,700;1,400&amp;display=swap" rel="stylesheet"/>
+<!-- Tailwind CSS v3 with Plugins -->
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<!-- Tailwind Configuration matching CoFoundry AI Tokens -->
+<script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            canvas: '#121211',
+            surface: '#1E1E1B',
+            'surface-sunk': '#181816',
+            line: '#3B3B36',
+            'line-strong': '#52524C',
+            ink: '#F3F0E9',
+            'ink-muted': '#AAA79F',
+            'ink-faint': '#6E6C65',
+            brand: '#F2834C',
+            'brand-strong': '#FF9B66',
+            'brand-soft': '#2E1F18',
+            violet: '#7C5CFF',
+            'violet-soft': '#211B33',
+            cream: '#F3F1EC',
+            'cream-dark': '#121211'
+          },
+          fontFamily: {
+            serif: ['"Instrument Serif"', 'Georgia', 'serif'],
+            sans: ['"Schibsted Grotesk"', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', 'ui-monospace', 'monospace']
+          },
+          letterSpacing: {
+            widestTag: '0.08em',
+            monoCode: '0.05em'
+          },
+          boxShadow: {
+            'glow-coral': '0 0 35px -5px rgba(242, 131, 76, 0.25)',
+            'glow-violet': '0 0 35px -5px rgba(124, 92, 255, 0.2)',
+            'halo-cta': '0 0 120px 40px rgba(242, 131, 76, 0.12), 0 0 160px 80px rgba(124, 92, 255, 0.08)'
+          }
+        }
+      }
+    }
+  </script>
+<!-- Global Base Typography & Editorial Accent Styles -->
+<style data-purpose="custom-typography">
+    body {
+      background-color: #121211;
+      color: #F3F0E9;
+      font-family: 'Schibsted Grotesk', system-ui, sans-serif;
+      overflow-x: hidden;
+      -webkit-font-smoothing: antialiased;
+    }
+    .font-serif {
+      font-family: 'Instrument Serif', Georgia, serif;
+      font-weight: 400;
+    }
+    .font-mono {
+      font-family: 'IBM Plex Mono', monospace;
+    }
+    ::selection {
+      background-color: #F2834C;
+      color: #121211;
+    }
+
+    @keyframes marquee-left {
+      from { transform: translateX(0); }
+      to { transform: translateX(-50%); }
+    }
+
+    @keyframes marquee-right {
+      from { transform: translateX(-50%); }
+      to { transform: translateX(0); }
+    }
+
+    .animate-marquee-left {
+      display: flex;
+      width: max-content;
+      flex-shrink: 0;
+      animation: marquee-left 30s linear infinite;
+    }
+
+    .animate-marquee-right {
+      display: flex;
+      width: max-content;
+      flex-shrink: 0;
+      animation: marquee-right 30s linear infinite;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .animate-marquee-left,
+      .animate-marquee-right {
+        animation: none;
+      }
+    }
+  </style>
+<!-- Component Layout & Node Divider Accents -->
+<style data-purpose="node-dividers">
+    .hairline-node-divider {
+      position: relative;
+      width: 100%;
+      height: 1px;
+      background-color: #3B3B36;
+      margin: 4.5rem 0;
+    }
+    .hairline-node-divider::after {
+      content: '';
+      position: absolute;
+      left: 50%;
+      top: 50%;
+      transform: translate(-50%, -50%);
+      width: 6px;
+      height: 6px;
+      border-radius: 9999px;
+      background-color: #F2834C;
+      box-shadow: 0 0 8px #F2834C;
+    }
+    .perspective-ribbon-wrapper {
+      position: relative;
+      overflow: hidden;
+      padding: 2.75rem 0;
+    }
+  </style>
+</head>
+<body class="bg-canvas text-ink antialiased">
+<!-- BEGIN: MainHeader -->
+<header class="sticky top-0 z-50 bg-canvas/90 backdrop-blur-md border-b border-line">
+<div class="max-w-[1280px] mx-auto px-6 h-16 flex items-center justify-between">
+<!-- Brand Logo -->
+<a class="flex items-center gap-2.5 group" data-purpose="brand-logo" href="#">
+<div class="w-7 h-7 bg-brand rounded flex items-center justify-center text-canvas font-mono font-bold text-xs tracking-tighter shadow-sm group-hover:bg-brand-strong transition-colors">
+          CF
+        </div>
+<span class="font-sans font-semibold tracking-tight text-ink text-base">CoFoundry<span class="text-ink-muted">.AI</span></span>
+</a>
+<!-- Desktop Nav Items -->
+<nav class="hidden md:flex items-center gap-8 text-sm font-medium text-ink-muted">
+<a class="hover:text-ink transition-colors" href="#how-it-works">How it works</a>
+<a class="hover:text-ink transition-colors" href="#evidence">Evidence</a>
+<a class="hover:text-ink transition-colors" href="#workspace">Workspace</a>
+<a class="hover:text-ink transition-colors" href="#definition">Match Audit</a>
+<a class="hover:text-ink transition-colors" href="#faq">FAQ</a>
+</nav>
+<!-- Auth & Primary CTA -->
+<div class="flex items-center gap-4">
+<a class="text-xs font-mono text-ink-muted hover:text-ink hidden sm:block tracking-wider uppercase" href="#workspace">Sign In</a>
+<a class="inline-flex items-center justify-center px-4 py-2 text-xs font-medium tracking-wide bg-brand text-canvas rounded hover:bg-brand-strong transition-all font-sans font-semibold shadow-glow-coral" href="#hero-cta">
+          Create a brief ↗
+        </a>
+</div>
+</div>
+</header>
+<!-- END: MainHeader -->
+<main>
+<!-- BEGIN: HeroSection -->
+<section class="relative pt-16 md:pt-24 pb-12 overflow-hidden" data-purpose="hero-section">
+<!-- Ambient Glow Behind Hero -->
+<div class="absolute top-1/4 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[350px] bg-brand/5 blur-[140px] pointer-events-none rounded-full"></div>
+<div class="max-w-[1280px] mx-auto px-6 grid grid-cols-1 lg:grid-cols-12 gap-12 items-center">
+<!-- Left Editorial Copy (7 Columns) -->
+<div class="lg:col-span-7 flex flex-col items-start">
+<!-- Category Micro Badge -->
+<div class="inline-flex items-center gap-2 px-3 py-1 rounded bg-surface border border-line text-[11px] font-mono tracking-widestTag text-ink-muted uppercase mb-8">
+<span class="w-1.5 h-1.5 rounded-full bg-brand"></span>
+            FOUNDER &amp; TECHNICAL CO-FOUNDER MATCHING
+          </div>
+<!-- Master Headline -->
+<h1 class="font-serif text-5xl sm:text-6xl md:text-7xl lg:text-[76px] leading-[1.03] tracking-normal text-ink mb-6">
+            Find the people your startup is <span class="italic text-brand font-serif">missing.</span>
+</h1>
+<p class="text-base sm:text-lg text-ink-muted max-w-xl font-normal leading-relaxed mb-8">
+            Intake brief — not pitch decks. Objective factor breakdown and shared interview transcripts before formal commitment.
+          </p>
+<!-- Dual CTA Buttons -->
+<div class="flex flex-wrap items-center gap-4 w-full sm:w-auto" id="hero-cta">
+<a class="w-full sm:w-auto px-6 py-3.5 bg-brand text-canvas font-medium text-sm rounded hover:bg-brand-strong transition-colors flex items-center justify-center gap-2 shadow-glow-coral" href="#workspace">
+<span>Create an intake brief</span>
+<span class="font-mono text-xs">↗</span>
+</a>
+<a class="w-full sm:w-auto px-6 py-3.5 bg-surface text-ink border border-line hover:border-line-strong font-medium text-sm rounded transition-colors flex items-center justify-center gap-2" href="#how-it-works">
+<span>See how it works</span>
+</a>
+</div>
+<!-- Verification Micro-claim -->
+<div class="mt-8 flex items-center gap-3 text-xs font-mono text-ink-faint"><span class="text-brand">●</span> Transparent ranking aid &amp; mutually agreed trial terms</div>
+</div>
+<!-- Right Column: Candidate Telemetry Card Preview (5 Columns) -->
+<div class="lg:col-span-5 relative" data-purpose="candidate-dossier-preview">
+<!-- Outer Surface Card -->
+<div class="w-full bg-surface border border-line rounded-lg p-5 sm:p-6 shadow-2xl relative">
+<!-- Window Bar / Header -->
+<div class="flex items-center justify-between border-b border-line pb-4 mb-5">
+<div class="flex flex-col">
+<span class="text-[10px] font-mono tracking-widest uppercase text-ink-faint">[ ILLUSTRATIVE DEMO DATA ]</span>
+<span class="font-sans font-semibold text-ink text-sm">candidate profile example</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="text-[10px] font-mono bg-brand-soft text-brand border border-brand/30 px-2 py-0.5 rounded uppercase">Ranking Aid</span>
+<span class="text-[10px] font-mono text-ink-faint">Formula Demo</span>
+</div>
+</div>
+<!-- Score Block -->
+<div class="bg-surface-sunk border border-line rounded p-4 mb-5 flex items-center justify-between">
+<div>
+<div class="text-[10px] font-mono uppercase tracking-widest text-ink-muted">Match Score</div>
+<div class="text-3xl font-mono font-medium text-ink mt-0.5">73.39<span class="text-xs text-ink-faint ml-1 font-sans">/ 100</span></div>
+</div>
+<div class="text-right">
+<div class="text-[10px] font-mono text-violet bg-violet-soft border border-violet/30 px-2 py-1 rounded inline-block font-medium">
+                  Transparent Ranking Aid
+                </div>
+<div class="text-[10px] font-mono text-ink-faint mt-1">4 of 4 factors calculated</div>
+</div>
+</div>
+<!-- Factor Mathematical Breakdown Table -->
+<div class="space-y-3 font-mono text-xs">
+<div class="flex justify-between items-center text-[10px] text-ink-faint tracking-wider uppercase border-b border-line/60 pb-1">
+<span>Factor</span>
+<span>Value × Weight</span>
+<span>Score</span>
+</div>
+<!-- Factor 1 -->
+<div class="flex justify-between items-center py-1">
+<div>
+<div class="text-ink font-sans text-xs font-medium">Skill Gap Fit</div>
+<div class="text-[10px] text-ink-faint">Intake brief requirement alignment</div>
+</div>
+<div class="text-ink-muted text-[11px]">71.43 × 0.40</div>
+<div class="text-brand font-medium">28.57</div>
+</div>
+<!-- Factor 2 -->
+<div class="flex justify-between items-center py-1 border-t border-line/40">
+<div>
+<div class="text-ink font-sans text-xs font-medium">Availability</div>
+<div class="text-[10px] text-ink-faint">Weekly commitment &amp; sprint readiness</div>
+</div>
+<div class="text-ink-muted text-[11px]">100.00 × 0.25</div>
+<div class="text-violet font-medium">25.00</div>
+</div>
+<!-- Factor 3 -->
+<div class="flex justify-between items-center py-1 border-t border-line/40">
+<div>
+<div class="text-ink font-sans text-xs font-medium">Shared Interests</div>
+<div class="text-[10px] text-ink-faint">Domain focus &amp; technical alignment</div>
+</div>
+<div class="text-ink-muted text-[11px]">75.00 × 0.15</div>
+<div class="text-ink font-medium">11.25</div>
+</div>
+<!-- Factor 4 -->
+<div class="flex justify-between items-center py-1 border-t border-line/40">
+<div>
+<div class="text-ink font-sans text-xs font-medium">Project Relevance</div>
+<div class="text-[10px] text-ink-faint">Relevant architecture &amp; codebase experience</div>
+</div>
+<div class="text-ink-muted text-[11px]">42.86 × 0.20</div>
+<div class="text-ink font-medium">8.57</div>
+</div>
+</div>
+<!-- Mathematical Verification Note -->
+<div class="mt-5 pt-3 border-t border-line text-[10px] font-mono text-ink-faint flex items-center justify-between">
+<span>Formula: ∑(factor × weight) = 73.39</span>
+<span class="text-brand">Ranking Aid Only</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- END: HeroSection -->
+<!-- Section Dividing Hairline Node -->
+<div class="hairline-node-divider max-w-[1280px] mx-auto"></div>
+<!-- BEGIN: MetricCadenceBar -->
+<section class="max-w-[1280px] mx-auto px-6 py-6" data-purpose="metric-cadence-bar">
+<div class="grid grid-cols-1 md:grid-cols-3 gap-8 md:gap-12">
+<!-- Metric 1 -->
+<div class="flex flex-col border-l-2 border-brand pl-6">
+<div class="flex items-baseline gap-2">
+<span class="text-4xl sm:text-5xl font-mono font-medium text-ink">15</span>
+<span class="text-xs font-mono tracking-widest text-brand uppercase">min</span>
+</div>
+<span class="text-sm font-sans font-medium text-ink mt-2">Intake brief — 4 structured questions</span>
+<p class="text-xs text-ink-muted mt-1 leading-relaxed">Defined technical trade-offs, scope, and availability.</p>
+</div>
+<!-- Metric 2 -->
+<div class="flex flex-col border-l-2 border-violet pl-6">
+<div class="flex items-baseline gap-2">
+<span class="text-4xl sm:text-5xl font-mono font-medium text-ink">4</span>
+<span class="text-xs font-mono tracking-widest text-violet uppercase">factors</span>
+</div>
+<span class="text-sm font-sans font-medium text-ink mt-2">Transparent weights summing to 1.00</span>
+<p class="text-xs text-ink-muted mt-1 leading-relaxed">Skill gap fit, availability, shared interests, project relevance.</p>
+</div>
+<!-- Metric 3 -->
+<div class="flex flex-col border-l-2 border-line-strong pl-6">
+<div class="flex items-baseline gap-2">
+<span class="text-4xl sm:text-5xl font-mono font-medium text-ink">10</span>
+<span class="text-xs font-mono tracking-widest text-ink-muted uppercase">hours</span>
+</div>
+<span class="text-sm font-sans font-medium text-ink mt-2">Maximum trial sprint within 14 calendar days</span>
+<p class="text-xs text-ink-muted mt-1 leading-relaxed">Both parties approve scope and paid terms before starting.</p>
+</div>
+</div>
+</section>
+<!-- END: MetricCadenceBar -->
+<!-- Section Dividing Hairline Node -->
+<div class="hairline-node-divider max-w-[1280px] mx-auto"></div>
+<!-- BEGIN: ClarityBeforeYouCommit -->
+<section class="max-w-[1280px] mx-auto px-6 py-12" data-purpose="clarity-workspace-preview" id="workspace">
+<!-- Section Editorial Title -->
+<div class="max-w-2xl mb-12">
+<h2 class="text-3xl sm:text-4xl lg:text-5xl font-serif text-ink tracking-tight mb-3">
+          Clarity, before you commit.
+        </h2>
+<p class="text-sm sm:text-base text-ink-muted font-normal">
+          A founder workspace built around the brief, the evidence, and the next conversation.
+        </p>
+</div>
+<!-- Realistic Workspace Mockup Interface -->
+<div class="bg-surface border border-line rounded-lg overflow-hidden shadow-2xl">
+<!-- App Titlebar Chrome -->
+<div class="bg-surface-sunk px-4 py-3 border-b border-line flex items-center justify-between">
+<div class="flex items-center gap-3">
+<span class="font-mono text-xs text-ink-muted">CoFoundry.AI</span>
+<span class="text-line-strong font-mono">/</span>
+<span class="font-mono text-xs text-ink">Founder Workspace [ ILLUSTRATIVE DEMO DATA ]</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-2.5 h-2.5 rounded-full bg-emerald-500/80"></span>
+<span class="text-[11px] font-mono text-ink-faint">Demo Workspace</span>
+</div>
+</div>
+<div class="grid grid-cols-1 md:grid-cols-12 min-h-[460px]">
+<!-- Workspace Sidebar (3 cols) -->
+<div class="md:col-span-3 border-r border-line p-4 bg-surface/50 text-xs font-sans">
+<div class="text-[10px] font-mono text-ink-faint tracking-widest uppercase mb-3">Workspace Nav</div>
+<ul class="space-y-1">
+<li>
+<a class="block px-3 py-2 rounded text-ink-muted hover:bg-surface-sunk hover:text-ink transition-colors" href="#workspace">1. Project Brief</a>
+</li>
+<li>
+<a class="flex items-center justify-between px-3 py-2 rounded bg-surface-sunk text-brand font-medium border border-line" href="#workspace">
+<span>2. Candidates</span>
+<span class="font-mono text-[10px] px-1.5 py-0.2 bg-brand/10 text-brand rounded">4 active</span>
+</a>
+</li>
+<li>
+<a class="block px-3 py-2 rounded text-ink-muted hover:bg-surface-sunk hover:text-ink transition-colors" href="#workspace">3. Shared Interviews</a>
+</li>
+<li>
+<a class="block px-3 py-2 rounded text-ink-muted hover:bg-surface-sunk hover:text-ink transition-colors" href="#workspace">4. Trial Sprint Milestones</a>
+</li>
+</ul>
+<div class="mt-12 pt-4 border-t border-line"><div class="text-[10px] font-mono text-ink-faint uppercase mb-1">Contract Status</div>
+<div class="text-xs text-ink">Paid trial work required</div>
+<div class="text-[11px] text-ink-muted mt-1">Scope &amp; compensation agreed in writing</div></div>
+</div>
+<!-- Workspace Main Panel (9 cols) -->
+<div class="md:col-span-9 p-6 bg-surface-sunk">
+<div class="flex flex-wrap items-center justify-between gap-4 border-b border-line pb-4 mb-6">
+<div>
+<span class="text-xs font-mono text-brand">Candidate Dossier [ ILLUSTRATIVE DEMO DATA ]</span>
+<h3 class="text-lg font-semibold text-ink mt-0.5">Backend Contributor Alignment</h3>
+<p class="text-xs text-ink-muted">Candidate profile example — matches brief technical criteria</p>
+</div>
+<!-- Top metric cluster -->
+<div class="flex items-center gap-3">
+<div class="bg-surface border border-line px-3 py-2 rounded text-right">
+<span class="text-[10px] font-mono text-ink-faint block uppercase">Match Score</span>
+<span class="text-lg font-mono font-medium text-brand">73.39</span>
+</div>
+<div class="bg-surface border border-line px-3 py-2 rounded text-right">
+<span class="text-[10px] font-mono text-ink-faint block uppercase">Availability</span>
+<span class="text-lg font-mono font-medium text-ink">100.00</span>
+</div>
+<div class="bg-surface border border-line px-3 py-2 rounded text-right">
+<span class="text-[10px] font-mono text-ink-faint block uppercase">Trial Window</span>
+<span class="text-lg font-mono font-medium text-ink">14 Days</span>
+</div>
+</div>
+</div>
+<!-- Detailed Factors Matrix inside Workspace -->
+<div class="bg-surface border border-line rounded-lg p-4 font-mono text-xs">
+<div class="text-xs font-sans font-medium text-ink mb-3 flex items-center justify-between">
+<span>Transparent Factor Deconstruction</span>
+<span class="text-[11px] font-mono text-ink-muted">Weight sum = 1.00</span>
+</div>
+<div class="space-y-2.5">
+<div class="grid grid-cols-12 gap-2 items-center bg-surface-sunk/60 p-2.5 rounded border border-line/50">
+<div class="col-span-5 font-sans">
+<span class="text-ink font-medium">Skill Gap Fit</span>
+<span class="block text-[10px] text-ink-faint font-mono">Factor 1 of 4: Weight 40%</span>
+</div>
+<div class="col-span-4 text-ink-muted text-[11px]">71.43 × 0.40</div>
+<div class="col-span-3 text-right text-brand font-medium">+28.57 PTS</div>
+</div>
+<div class="grid grid-cols-12 gap-2 items-center bg-surface-sunk/60 p-2.5 rounded border border-line/50">
+<div class="col-span-5 font-sans">
+<span class="text-ink font-medium">Availability</span>
+<span class="block text-[10px] text-ink-faint font-mono">Factor 2 of 4: Weight 25%</span>
+</div>
+<div class="col-span-4 text-ink-muted text-[11px]">100.00 × 0.25</div>
+<div class="col-span-3 text-right text-violet font-medium">+25.00 PTS</div>
+</div>
+<div class="grid grid-cols-12 gap-2 items-center bg-surface-sunk/60 p-2.5 rounded border border-line/50">
+<div class="col-span-5 font-sans">
+<span class="text-ink font-medium">Shared Interests</span>
+<span class="block text-[10px] text-ink-faint font-mono">Factor 3 of 4: Weight 15%</span>
+</div>
+<div class="col-span-4 text-ink-muted text-[11px]">75.00 × 0.15</div>
+<div class="col-span-3 text-right text-ink font-medium">+11.25 PTS</div>
+</div>
+<div class="grid grid-cols-12 gap-2 items-center bg-surface-sunk/60 p-2.5 rounded border border-line/50">
+<div class="col-span-5 font-sans">
+<span class="text-ink font-medium">Project Relevance</span>
+<span class="block text-[10px] text-ink-faint font-mono">Factor 4 of 4: Weight 20%</span>
+</div>
+<div class="col-span-4 text-ink-muted text-[11px]">42.86 × 0.20</div>
+<div class="col-span-3 text-right text-ink font-medium">+8.57 PTS</div>
+</div>
+</div>
+<!-- Action Bar inside Workspace -->
+<div class="mt-4 pt-3 border-t border-line flex items-center justify-between">
+<span class="text-[11px] text-ink-faint font-sans">Unedited interview transcript &amp; coding exercise review available to candidate &amp; founder simultaneously.</span>
+<button class="px-3 py-1.5 bg-surface text-ink border border-line-strong hover:border-brand rounded text-xs font-sans transition-colors" type="button">
+                  Review joint transcript ↗
+                </button>
+</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- END: ClarityBeforeYouCommit -->
+<!-- Section Dividing Hairline Node -->
+<div class="hairline-node-divider max-w-[1280px] mx-auto"></div>
+<!-- BEGIN: TwoProfilesOneClearScore -->
+<section class="max-w-[1280px] mx-auto px-6 py-12" data-purpose="two-profiles-section">
+<!-- Headline & Subtitle -->
+<div class="text-center max-w-2xl mx-auto mb-16">
+<h2 class="text-3xl sm:text-4xl lg:text-5xl font-serif text-ink tracking-tight mb-4">
+          Two profiles. <span class="italic text-brand font-serif">One clear score.</span>
+</h2>
+<p class="text-sm sm:text-base text-ink-muted leading-relaxed">
+          A transparent match. A shared report. A paid trial sprint. You see how the score is built, both sides read the evidence. You decide whether to build together.
+        </p>
+</div>
+<!-- Linked Comparison Node Layout -->
+<div class="relative grid grid-cols-1 lg:grid-cols-11 gap-6 items-center">
+<!-- Left Side: Founder Profile (5 Cols) -->
+<div class="lg:col-span-5 bg-surface border border-line rounded-lg p-6 relative">
+<div class="flex items-center gap-3 mb-4">
+<div class="w-10 h-10 rounded-full bg-surface-sunk border border-line flex items-center justify-center font-mono text-xs text-brand font-semibold">
+              FP
+            </div>
+<div>
+<div class="text-[10px] font-mono text-ink-faint tracking-wider uppercase">Founder Brief [ ILLUSTRATIVE EXAMPLE ]</div>
+<h3 class="text-base font-semibold text-ink">Founder Profile</h3>
+</div>
+</div>
+<div class="space-y-2 text-xs font-mono text-ink-muted border-t border-line pt-4">
+<div class="flex justify-between"><span>Needs:</span> <span class="text-ink">Backend contributor</span></div>
+<div class="flex justify-between"><span>Stack:</span> <span class="text-ink">Distributed telemetry &amp; backend services</span></div>
+<div class="flex justify-between"><span>Scope:</span> <span class="text-ink">Up to 10 hours sprint</span></div>
+</div>
+</div>
+<!-- Center Connecting Match Node (1 Col on Desktop) -->
+<div class="lg:col-span-1 flex flex-col items-center justify-center z-10 -my-3 lg:my-0">
+<div class="bg-surface border-2 border-brand rounded-lg p-3 text-center shadow-glow-coral">
+<span class="text-[9px] font-mono uppercase tracking-widest text-ink-muted block">Match</span>
+<span class="text-xl font-mono font-semibold text-brand block">73.39</span>
+<span class="text-[8px] font-mono text-ink-faint block mt-0.5">Ranking Aid</span>
+</div>
+</div>
+<!-- Right Side: Candidate Profile (5 Cols) -->
+<div class="lg:col-span-5 bg-surface border border-line rounded-lg p-6 relative">
+<div class="flex items-center gap-3 mb-4">
+<div class="w-10 h-10 rounded-full bg-surface-sunk border border-line flex items-center justify-center font-mono text-xs text-violet font-semibold">
+              CP
+            </div>
+<div>
+<div class="text-[10px] font-mono text-ink-faint tracking-wider uppercase">Candidate Dossier [ ILLUSTRATIVE EXAMPLE ]</div>
+<h3 class="text-base font-semibold text-ink">Candidate Profile</h3>
+</div>
+</div>
+<div class="space-y-2 text-xs font-mono text-ink-muted border-t border-line pt-4">
+<div class="flex justify-between"><span>Availability:</span> <span class="text-ink">Ready for 10h trial sprint</span></div>
+<div class="flex justify-between"><span>Skill Focus:</span> <span class="text-ink">Focus: Distributed telemetry &amp; backend services</span></div>
+<div class="flex justify-between"><span>Shared Interests:</span> <span class="text-ink">Technical co-founder alignment</span></div>
+</div>
+</div>
+</div>
+</section>
+<!-- END: TwoProfilesOneClearScore -->
+<!-- Section Dividing Hairline Node -->
+<div class="hairline-node-divider max-w-[1280px] mx-auto"></div>
+<!-- BEGIN: BuiltOnEvidenceGrid -->
+<section class="max-w-[1280px] mx-auto px-6 py-12" data-purpose="core-features-evidence" id="evidence">
+<!-- Headline -->
+<div class="max-w-2xl mb-12">
+<h2 class="text-3xl sm:text-4xl lg:text-5xl font-serif text-ink tracking-tight mb-3">
+          Built on evidence. <span class="italic text-brand font-serif">Decided by you.</span>
+</h2>
+<p class="text-sm sm:text-base text-ink-muted font-normal">
+          Transparent matches. Shared evidence. Paid work.
+        </p>
+</div>
+<!-- 4-Card Structured Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<!-- Card 1: Every factor shown -->
+<div class="bg-surface border border-line rounded-lg p-6 flex flex-col justify-between" data-purpose="feature-factor-shown">
+<div>
+<div class="flex items-center gap-2 mb-3">
+<span class="w-2 h-2 rounded-full bg-brand"></span>
+<h3 class="text-lg font-sans font-semibold text-ink">Every factor shown</h3>
+</div>
+<p class="text-xs sm:text-sm text-ink-muted leading-relaxed mb-6">A weighted sum of four factors you can inspect directly, with full formula visibility.</p>
+</div>
+<!-- Micro Visual / Bar Progress preview -->
+<div class="bg-surface-sunk p-4 rounded border border-line/60 space-y-3 font-mono text-[11px]">
+<div>
+<div class="flex justify-between text-ink-muted mb-1">
+<span>Skill Gap Fit</span>
+<span>40%</span>
+</div>
+<div class="w-full bg-surface h-1.5 rounded overflow-hidden">
+<div class="bg-brand h-full w-[40%]"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-ink-muted mb-1">
+<span>Availability</span>
+<span>25%</span>
+</div>
+<div class="w-full bg-surface h-1.5 rounded overflow-hidden">
+<div class="bg-violet h-full w-[25%]"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-ink-muted mb-1">
+<span>Shared Interests</span>
+<span>15%</span>
+</div>
+<div class="w-full bg-surface h-1.5 rounded overflow-hidden">
+<div class="bg-line-strong h-full w-[15%]"></div>
+</div>
+</div>
+<div>
+<div class="flex justify-between text-ink-muted mb-1">
+<span>Project Relevance</span>
+<span>20%</span>
+</div>
+<div class="w-full bg-surface h-1.5 rounded overflow-hidden">
+<div class="bg-line-strong h-full w-[20%]"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Card 2: The same report, both sides -->
+<div class="bg-surface border border-line rounded-lg p-6 flex flex-col justify-between" data-purpose="feature-shared-report">
+<div>
+<div class="flex items-center gap-2 mb-3">
+<span class="w-2 h-2 rounded-full bg-violet"></span>
+<h3 class="text-lg font-sans font-semibold text-ink">The same report, both sides</h3>
+</div>
+<p class="text-xs sm:text-sm text-ink-muted leading-relaxed mb-6">
+              Both sides read the same interview transcript and the same original answers.
+            </p>
+</div>
+<div class="bg-surface-sunk p-4 rounded border border-line/60 font-mono text-xs">
+<div class="flex items-center justify-between border-b border-line pb-2 mb-3 text-[10px] text-ink-faint uppercase">
+<span>Transcript Synchronized</span>
+<span class="text-violet">Shared Unedited Report</span>
+</div>
+<div class="space-y-2 text-[11px]">
+<div class="flex items-start gap-2">
+<span class="text-brand font-semibold font-mono">Q3:</span>
+<span class="text-ink">"Describe how you handle backpressure under spike load in production."</span>
+</div>
+<div class="pl-6 text-[10px] text-ink-muted italic">Original answer recorded with verbatim transcript shared. 4 backend questions and 1 coding exercise.</div>
+</div>
+</div>
+</div>
+<!-- Card 3: High-Contrast Cream Card (Mutual commitment terms) -->
+<div class="bg-cream text-cream-dark border border-line rounded-lg p-6 flex flex-col justify-between" data-purpose="feature-no-unpaid-work">
+<div>
+<div class="flex items-center gap-2 mb-3">
+<span class="w-2.5 h-2.5 rounded-full bg-brand"></span>
+<h3 class="text-lg font-sans font-bold text-cream-dark">Agreed commercial terms</h3>
+</div>
+<p class="text-xs sm:text-sm text-neutral-800 leading-relaxed mb-6 font-medium">
+              Work is paid. Scope, hourly or milestone rate, and deliverables are mutually agreed in writing before trial work starts.
+            </p>
+</div>
+<div class="bg-white/80 border border-neutral-300 rounded p-4 font-mono text-xs text-cream-dark">
+<div class="flex justify-between items-center text-[10px] uppercase tracking-wider text-neutral-500 mb-2">
+<span>Mutual Written Agreement</span>
+<span class="text-emerald-700 font-semibold">Scope Approved</span>
+</div>
+<div class="text-base font-semibold font-mono tracking-tight">Paid trial sprint • Up to 10 working hours</div>
+<p class="text-[11px] text-neutral-600 mt-1 font-sans">
+              All commercial terms, milestone outcomes, and compensation agreed between both parties prior to day one.
+            </p>
+</div>
+</div>
+<!-- Card 4: A sprint, not a leap -->
+<div class="bg-surface border border-line rounded-lg p-6 flex flex-col justify-between" data-purpose="feature-trial-sprint">
+<div>
+<div class="flex items-center gap-2 mb-3">
+<span class="w-2 h-2 rounded-full bg-emerald-400"></span>
+<h3 class="text-lg font-sans font-semibold text-ink">A sprint, not a leap</h3>
+</div>
+<p class="text-xs sm:text-sm text-ink-muted leading-relaxed mb-6">
+              Up to 10 working hours of agreed scope within 14 calendar days. No open-ended commitments.
+            </p>
+</div>
+<div class="bg-surface-sunk p-4 rounded border border-line/60 font-sans text-xs space-y-2">
+<div class="flex items-center gap-2 text-ink">
+<span class="text-emerald-400 font-mono">✓</span>
+<span>Agreed narrow scope (1 focused feature module)</span>
+</div>
+<div class="flex items-center gap-2 text-ink">
+<span class="text-emerald-400 font-mono">✓</span>
+<span>Both approve milestone terms and pay beforehand</span>
+</div>
+<div class="flex items-center gap-2 text-ink">
+<span class="text-emerald-400 font-mono">✓</span>
+<span>Evaluate real collaboration in a 10-hour cap</span>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- END: BuiltOnEvidenceGrid -->
+<!-- BEGIN: OpposingAngledContinuousRibbons -->
+<div class="perspective-ribbon-wrapper my-12" data-purpose="angled-ticker-ribbons"><!-- Top Ribbon: Coral Background (+1.2deg rotation) moving left -->
+<div class="w-[110%] -ml-[5%] py-3.5 bg-brand text-canvas font-mono font-medium text-xs sm:text-sm uppercase tracking-wider transform rotate-[1.2deg] shadow-lg flex whitespace-nowrap overflow-hidden">
+<div class="animate-marquee-left items-center">
+<div class="inline-flex gap-8 items-center px-4">
+<span>Every factor shown</span> <span>•</span>
+<span>Transparent formula</span> <span>•</span>
+<span>Shared interview transcript</span> <span>•</span>
+<span>Every factor shown</span> <span>•</span>
+<span>Transparent formula</span> <span>•</span>
+<span>Shared interview transcript</span> <span>•</span>
+<span>Every factor shown</span> <span>•</span>
+<span>Transparent formula</span> <span>•</span>
+<span>Shared interview transcript</span> <span>•</span>
+<span>Every factor shown</span> <span>•</span>
+</div>
+<div aria-hidden="true" class="inline-flex gap-8 items-center px-4">
+<span>Every factor shown</span> <span>•</span>
+<span>Transparent formula</span> <span>•</span>
+<span>Shared interview transcript</span> <span>•</span>
+<span>Every factor shown</span> <span>•</span>
+<span>Transparent formula</span> <span>•</span>
+<span>Shared interview transcript</span> <span>•</span>
+<span>Every factor shown</span> <span>•</span>
+<span>Transparent formula</span> <span>•</span>
+<span>Shared interview transcript</span> <span>•</span>
+<span>Every factor shown</span> <span>•</span>
+</div>
+</div>
+</div>
+<!-- Bottom Ribbon: Violet Background (-1.2deg rotation) moving right -->
+<div class="w-[110%] -ml-[5%] py-3.5 bg-violet text-ink font-mono font-medium text-xs sm:text-sm uppercase tracking-wider transform -rotate-[1.2deg] -mt-2 shadow-xl flex whitespace-nowrap overflow-hidden">
+<div class="animate-marquee-right items-center">
+<div class="inline-flex gap-8 items-center px-4">
+<span>Up to 10-hour trial sprint</span> <span>•</span>
+<span>Agreed scope in writing</span> <span>•</span>
+<span>Paid trial work</span> <span>•</span>
+<span>Both sides decide</span> <span>•</span>
+<span>Mutually agreed terms</span> <span>•</span>
+<span>Up to 10-hour trial sprint</span> <span>•</span>
+<span>Agreed scope in writing</span> <span>•</span>
+<span>Paid trial work</span> <span>•</span>
+<span>Both sides decide</span> <span>•</span>
+</div>
+<div aria-hidden="true" class="inline-flex gap-8 items-center px-4">
+<span>Up to 10-hour trial sprint</span> <span>•</span>
+<span>Agreed scope in writing</span> <span>•</span>
+<span>Paid trial work</span> <span>•</span>
+<span>Both sides decide</span> <span>•</span>
+<span>Mutually agreed terms</span> <span>•</span>
+<span>Up to 10-hour trial sprint</span> <span>•</span>
+<span>Agreed scope in writing</span> <span>•</span>
+<span>Paid trial work</span> <span>•</span>
+<span>Both sides decide</span> <span>•</span>
+</div>
+</div>
+</div></div>
+<!-- END: OpposingAngledContinuousRibbons -->
+<!-- BEGIN: FromBriefToTrialSprint -->
+<section class="max-w-[1280px] mx-auto px-6 py-12" data-purpose="process-timeline" id="how-it-works">
+<!-- Headline & Subtitle -->
+<div class="max-w-3xl mb-14">
+<h2 class="text-3xl sm:text-4xl lg:text-5xl font-serif text-ink tracking-tight mb-3">
+          From brief to trial sprint.
+        </h2>
+<p class="text-xs font-mono uppercase tracking-widest text-brand mb-2">
+          One path. 14 days max. Each step needs the other person's consent before the next one opens.
+        </p>
+<p class="text-sm sm:text-base text-ink-muted">CoFoundry AI replaces subjective pitch decks with objective algorithmic matching, human decision-making, and a structured trial sprint.</p>
+</div>
+<!-- 5 Sequential Process Steps -->
+<div class="grid grid-cols-1 md:grid-cols-5 gap-6 relative">
+<!-- Step 01 -->
+<div class="border-t border-brand pt-4 flex flex-col justify-between">
+<div>
+<div class="font-mono text-2xl font-bold text-brand mb-1">01</div>
+<div class="text-[10px] font-mono uppercase tracking-wider text-ink-faint mb-2">Founder</div>
+<h3 class="text-sm font-semibold text-ink mb-2">Publish brief</h3>
+<p class="text-xs text-ink-muted leading-relaxed">Answer 4 structured questions: skills, availability, scope, and trial sprint pay terms.</p>
+</div>
+</div>
+<!-- Step 02 -->
+<div class="border-t border-line-strong pt-4 flex flex-col justify-between">
+<div>
+<div class="font-mono text-2xl font-bold text-ink-muted mb-1">02</div>
+<div class="text-[10px] font-mono uppercase tracking-wider text-ink-faint mb-2">Founder</div>
+<h3 class="text-sm font-semibold text-ink mb-2">Discover candidates</h3>
+<p class="text-xs text-ink-muted leading-relaxed">
+              Scores come from all four factors, not resume buzzwords. Profiles and match reasons shown transparently.
+            </p>
+</div>
+</div>
+<!-- Step 03 -->
+<div class="border-t border-line-strong pt-4 flex flex-col justify-between">
+<div>
+<div class="font-mono text-2xl font-bold text-ink-muted mb-1">03</div>
+<div class="text-[10px] font-mono uppercase tracking-wider text-ink-faint mb-2">Candidate</div>
+<h3 class="text-sm font-semibold text-ink mb-2">Interview</h3>
+<p class="text-xs text-ink-muted leading-relaxed">15-minute format: four fixed backend questions and one coding exercise. Both parties receive the identical unedited transcript.</p>
+</div>
+</div>
+<!-- Step 04 -->
+<div class="border-t border-line-strong pt-4 flex flex-col justify-between">
+<div>
+<div class="font-mono text-2xl font-bold text-ink-muted mb-1">04</div>
+<div class="text-[10px] font-mono uppercase tracking-wider text-ink-faint mb-2">Both</div>
+<h3 class="text-sm font-semibold text-ink mb-2">Mutual fit decision</h3>
+<p class="text-xs text-ink-muted leading-relaxed">
+              Both sides see the score and factors. The trial sprint can only happen if candidate accepts and founder invites.
+            </p>
+</div>
+</div>
+<!-- Step 05 -->
+<div class="border-t border-line-strong pt-4 flex flex-col justify-between">
+<div>
+<div class="font-mono text-2xl font-bold text-ink-muted mb-1">05</div>
+<div class="text-[10px] font-mono uppercase tracking-wider text-ink-faint mb-2">Both</div>
+<h3 class="text-sm font-semibold text-ink mb-2">Run a trial sprint</h3>
+<p class="text-xs text-ink-muted leading-relaxed">
+              Up to 10 working hours of agreed scope within 14 calendar days. Terms agreed in writing before starting.
+            </p>
+</div>
+</div>
+</div>
+</section>
+<!-- END: FromBriefToTrialSprint -->
+<!-- Section Dividing Hairline Node -->
+<div class="hairline-node-divider max-w-[1280px] mx-auto"></div>
+<!-- BEGIN: WhatANumberMeansHere -->
+<section class="max-w-[1280px] mx-auto px-6 py-12" data-purpose="score-definition-matrix" id="definition">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+<!-- Left Editorial Context (5 Cols) -->
+<div class="lg:col-span-5">
+<h2 class="text-3xl sm:text-4xl lg:text-5xl font-serif text-ink tracking-tight mb-4">
+            What a number <br class="hidden sm:inline"/>means here.
+          </h2>
+<p class="text-sm sm:text-base text-ink-muted leading-relaxed">
+            The match score is a transparent ranking aid based on the four factors. Original answers stay under human control, and you never look at a score as an automated verdict.
+          </p>
+</div>
+<!-- Right Comparison Matrix (7 Cols) -->
+<div class="lg:col-span-7 grid grid-cols-1 sm:grid-cols-2 gap-6">
+<!-- Column 1: A score is -->
+<div class="space-y-4">
+<div class="flex items-center gap-2 pb-2 border-b border-line text-xs font-mono tracking-wider uppercase text-emerald-400 font-semibold">
+<span>✓</span>
+<span>A score is</span>
+</div>
+<div class="bg-surface border border-line p-3.5 rounded text-xs text-ink leading-relaxed">
+              A weighted sum of four factors you can inspect directly.
+            </div>
+<div class="bg-surface border border-line p-3.5 rounded text-xs text-ink leading-relaxed">
+              A transparent way to rank candidate alignment to the intake brief.
+            </div>
+<div class="bg-surface border border-line p-3.5 rounded text-xs text-ink leading-relaxed">
+              The exact same formula and transcript visible to both parties.
+            </div>
+</div>
+<!-- Column 2: A score is not -->
+<div class="space-y-4">
+<div class="flex items-center gap-2 pb-2 border-b border-line text-xs font-mono tracking-wider uppercase text-rose-400 font-semibold">
+<span>✕</span>
+<span>A score is not</span>
+</div>
+<div class="bg-surface border border-line p-3.5 rounded text-xs text-ink-muted leading-relaxed">
+              A guarantee that a collaboration will succeed.
+            </div>
+<div class="bg-surface border border-line p-3.5 rounded text-xs text-ink-muted leading-relaxed">
+              An automated hiring verdict or AI endorsement.
+            </div>
+<div class="bg-surface border border-line p-3.5 rounded text-xs text-ink-muted leading-relaxed">
+              A probability score or replacement for human judgment.
+            </div>
+</div>
+</div>
+</div>
+</section>
+<!-- END: WhatANumberMeansHere -->
+<!-- Section Dividing Hairline Node -->
+<div class="hairline-node-divider max-w-[1280px] mx-auto"></div>
+<!-- BEGIN: DesignedForBothSides -->
+<section class="max-w-[1280px] mx-auto px-6 py-12" data-purpose="dual-perspective-testimonials">
+<!-- Headline & Subtitle -->
+<div class="max-w-2xl mb-12">
+<h2 class="text-3xl sm:text-4xl lg:text-5xl font-serif text-ink tracking-tight mb-3">
+          Designed for both sides.
+        </h2>
+<p class="text-sm sm:text-base text-ink-muted">
+          Transparent evaluation frameworks built equally for founders and technical contributors.
+        </p>
+</div>
+<!-- 3 Illustrative Perspective Cards -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+<!-- Card 1 -->
+<div class="bg-surface border border-line rounded-lg p-6 flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-4">
+<span class="text-[10px] font-mono text-brand bg-brand-soft border border-brand/30 px-2 py-0.5 rounded uppercase">[ ILLUSTRATIVE FOUNDER PERSPECTIVE ]</span>
+</div>
+<p class="font-serif italic text-lg sm:text-xl text-ink leading-snug mb-6">
+              "Clarity on availability and technical alignment before scheduling a single conversation."
+            </p>
+</div>
+<div class="flex items-center gap-3 pt-4 border-t border-line">
+<div class="w-8 h-8 rounded-full bg-surface-sunk border border-line flex items-center justify-center font-mono text-xs text-ink">
+              FP
+            </div>
+<div>
+<div class="text-xs font-semibold text-ink">Founder Perspective</div>
+<div class="text-[10px] text-ink-faint font-mono">15-min intake brief evaluation</div>
+</div>
+</div>
+</div>
+<!-- Card 2 -->
+<div class="bg-surface border border-line rounded-lg p-6 flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-4">
+<span class="text-[10px] font-mono text-violet bg-violet-soft border border-violet/30 px-2 py-0.5 rounded uppercase">[ ILLUSTRATIVE CANDIDATE PERSPECTIVE ]</span>
+</div>
+<p class="font-serif italic text-lg sm:text-xl text-ink leading-snug mb-6">
+              "Both sides see the exact same four factors, weights, and interview notes without opaque screening."
+            </p>
+</div>
+<div class="flex items-center gap-3 pt-4 border-t border-line">
+<div class="w-8 h-8 rounded-full bg-surface-sunk border border-line flex items-center justify-center font-mono text-xs text-ink">
+              CP
+            </div>
+<div>
+<div class="text-xs font-semibold text-ink">Candidate Perspective</div>
+<div class="text-[10px] text-ink-faint font-mono">Identical unedited transcript access</div>
+</div>
+</div>
+</div>
+<!-- Card 3 -->
+<div class="bg-surface border border-line rounded-lg p-6 flex flex-col justify-between">
+<div>
+<div class="flex items-center justify-between mb-4">
+<span class="text-[10px] font-mono text-brand bg-brand-soft border border-brand/30 px-2 py-0.5 rounded uppercase">[ MUTUAL TRIAL SPRINT PROTOCOL ]</span>
+</div>
+<p class="font-serif italic text-lg sm:text-xl text-ink leading-snug mb-6">
+              "A 10-hour paid trial sprint lets both founder and engineer evaluate real day-to-day collaboration before making long-term commitments."
+            </p>
+</div>
+<div class="flex items-center gap-3 pt-4 border-t border-line">
+<div class="w-8 h-8 rounded-full bg-surface-sunk border border-line flex items-center justify-center font-mono text-xs text-ink">
+              TP
+            </div>
+<div>
+<div class="text-xs font-semibold text-ink">Trial Sprint Protocol</div>
+<div class="text-[10px] text-ink-faint font-mono">Max 10 working hours within 14 days</div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- END: DesignedForBothSides -->
+<!-- Section Dividing Hairline Node -->
+<div class="hairline-node-divider max-w-[1280px] mx-auto"></div>
+<!-- BEGIN: QuestionsAnswered -->
+<section class="max-w-[1280px] mx-auto px-6 py-12" data-purpose="faq-accordion-section" id="faq">
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-12 items-start">
+<!-- Left Editorial Context (5 Cols) -->
+<div class="lg:col-span-5">
+<h2 class="text-3xl sm:text-4xl lg:text-5xl font-serif text-ink tracking-tight mb-4">
+            Questions, <br class="hidden sm:inline"/><span class="italic text-brand font-serif">answered.</span>
+</h2>
+<p class="text-sm sm:text-base text-ink-muted">
+            The essentials, without the small print.
+          </p>
+</div>
+<!-- Right FAQ Accordions (7 Cols) -->
+<div class="lg:col-span-7 space-y-3 font-sans" data-purpose="faq-items">
+<!-- FAQ Item 1 (Open by Default) -->
+<details class="group bg-surface border border-line rounded-lg transition-colors open:border-line-strong" open="">
+<summary class="flex justify-between items-center p-4 sm:p-5 cursor-pointer list-none text-sm sm:text-base font-semibold text-ink hover:text-brand transition-colors">
+<span>How is the match score calculated?</span>
+<span class="font-mono text-xs text-brand group-open:rotate-45 transition-transform duration-200">+</span>
+</summary>
+<div class="px-5 pb-5 text-xs sm:text-sm text-ink-muted leading-relaxed border-t border-line/60 pt-3">
+              The score is a weighted arithmetic sum of exactly 4 factors: Skill Gap Fit (40%, weight 0.40), Availability (25%, weight 0.25), Shared Interests (15%, weight 0.15), and Project Relevance (20%, weight 0.20). In our reference example: (71.43 × 0.40) + (100.00 × 0.25) + (75.00 × 0.15) + (42.86 × 0.20) = 73.39 / 100. Every single factor is visible, along with its formula and raw scores.
+            </div>
+</details>
+<!-- FAQ Item 2 -->
+<details class="group bg-surface border border-line rounded-lg transition-colors open:border-line-strong">
+<summary class="flex justify-between items-center p-4 sm:p-5 cursor-pointer list-none text-sm sm:text-base font-semibold text-ink hover:text-brand transition-colors">
+<span>What if I'm not sure what kind of person I need?</span>
+<span class="font-mono text-xs text-brand group-open:rotate-45 transition-transform duration-200">+</span>
+</summary>
+<div class="px-5 pb-5 text-xs sm:text-sm text-ink-muted leading-relaxed border-t border-line/60 pt-3">
+              The 15-minute intake brief walks you through concrete technical trade-offs (e.g., protocol level vs product level, part-time contractor vs full-time equity co-founder) so you define what you actually require before browsing.
+            </div>
+</details>
+<!-- FAQ Item 3 -->
+<details class="group bg-surface border border-line rounded-lg transition-colors open:border-line-strong">
+<summary class="flex justify-between items-center p-4 sm:p-5 cursor-pointer list-none text-sm sm:text-base font-semibold text-ink hover:text-brand transition-colors">
+<span>What happens in the interview?</span>
+<span class="font-mono text-xs text-brand group-open:rotate-45 transition-transform duration-200">+</span>
+</summary>
+<div class="px-5 pb-5 text-xs sm:text-sm text-ink-muted leading-relaxed border-t border-line/60 pt-3">The interview lasts a maximum of 15 minutes, consisting of four fixed backend questions and one coding exercise. Both parties receive the identical unedited transcript and interview report.</div>
+</details>
+<!-- FAQ Item 4 -->
+<details class="group bg-surface border border-line rounded-lg transition-colors open:border-line-strong">
+<summary class="flex justify-between items-center p-4 sm:p-5 cursor-pointer list-none text-sm sm:text-base font-semibold text-ink hover:text-brand transition-colors">
+<span>Is trial work paid?</span>
+<span class="font-mono text-xs text-brand group-open:rotate-45 transition-transform duration-200">+</span>
+</summary>
+<div class="px-5 pb-5 text-xs sm:text-sm text-ink-muted leading-relaxed border-t border-line/60 pt-3">Yes. Trial work must be paid, with scope and compensation agreed in writing before starting. Trial sprints are capped at up to 10 working hours within 14 calendar days.</div>
+</details>
+<!-- FAQ Item 5 -->
+<details class="group bg-surface border border-line rounded-lg transition-colors open:border-line-strong">
+<summary class="flex justify-between items-center p-4 sm:p-5 cursor-pointer list-none text-sm sm:text-base font-semibold text-ink hover:text-brand transition-colors">
+<span>How long is a trial sprint?</span>
+<span class="font-mono text-xs text-brand group-open:rotate-45 transition-transform duration-200">+</span>
+</summary>
+<div class="px-5 pb-5 text-xs sm:text-sm text-ink-muted leading-relaxed border-t border-line/60 pt-3">
+              Up to 10 working hours, completed within 14 calendar days maximum. This keeps both the founder and the technical candidate focused on a tangible deliverable rather than dragging into uncompensated or fuzzy consulting engagements.
+            </div>
+</details>
+</div>
+</div>
+</section>
+<!-- END: QuestionsAnswered -->
+<!-- Section Dividing Hairline Node -->
+<div class="hairline-node-divider max-w-[1280px] mx-auto"></div>
+<!-- BEGIN: FinalCTASection -->
+<section class="max-w-[1280px] mx-auto px-6 py-20 relative overflow-hidden" data-purpose="final-call-to-action">
+<!-- Halo Atmospheric Lighting -->
+<div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[600px] h-[300px] bg-brand/10 blur-[130px] rounded-full pointer-events-none"></div>
+<div class="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[400px] h-[200px] bg-violet/10 blur-[100px] rounded-full pointer-events-none"></div>
+<!-- Banner Container -->
+<div class="relative bg-surface/40 border border-line rounded-2xl p-10 sm:p-16 text-center max-w-4xl mx-auto backdrop-blur-sm">
+<h2 class="font-serif text-4xl sm:text-5xl lg:text-6xl text-ink tracking-tight mb-4">
+          Your next co-founder <br/>
+<span class="italic text-brand font-serif">is one brief away.</span>
+</h2>
+<p class="text-sm sm:text-base text-ink-muted max-w-md mx-auto mb-8 leading-relaxed">
+          A transparent match. A paid trial sprint. A human decision.
+        </p>
+<div class="flex flex-col sm:flex-row items-center justify-center gap-4">
+<a class="w-full sm:w-auto px-8 py-3.5 bg-brand text-canvas font-medium text-sm rounded hover:bg-brand-strong transition-all flex items-center justify-center gap-2 shadow-glow-coral" href="#hero-cta">
+<span>Create an account</span>
+<span class="font-mono text-xs">↗</span>
+</a>
+</div>
+<div class="mt-6 text-xs font-mono text-ink-faint">
+          Free intake brief review • No credit card required to draft terms
+        </div>
+</div>
+</section>
+<!-- END: FinalCTASection -->
+</main>
+<!-- Section Dividing Hairline Node -->
+<div class="hairline-node-divider max-w-[1280px] mx-auto"></div>
+<!-- BEGIN: MainFooter -->
+<footer class="max-w-[1280px] mx-auto px-6 py-12 text-ink-muted font-sans" data-purpose="global-footer">
+<div class="grid grid-cols-1 md:grid-cols-12 gap-8 pb-12 border-b border-line">
+<!-- Brand & Mission (5 Cols) -->
+<div class="md:col-span-5">
+<div class="flex items-center gap-2.5 mb-4">
+<div class="w-6 h-6 bg-brand rounded flex items-center justify-center text-canvas font-mono font-bold text-[10px]">
+            CF
+          </div>
+<span class="font-semibold text-ink text-sm">CoFoundry<span class="text-ink-muted">.AI</span></span>
+</div>
+<p class="text-xs text-ink-muted max-w-sm leading-relaxed mb-4">
+          The transparent editorial standard for CoFoundry AI. Designed for executive founders and elite technical contributors — combining broadsheet typography with the rigorous precision of transparent matching formulas.
+        </p>
+<div class="flex items-center gap-2 text-xs font-mono text-ink-faint">
+<span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+<span>SYSTEMS NORMAL • MATCHING ENGINE ACTIVE</span>
+</div>
+</div>
+<!-- Links: Product (2 Cols) -->
+<div class="md:col-span-2">
+<h4 class="text-xs font-mono uppercase tracking-widest text-ink mb-3">Product</h4>
+<ul class="space-y-2 text-xs">
+<li><a class="hover:text-ink transition-colors" href="#how-it-works">How it works</a></li>
+<li><a class="hover:text-ink transition-colors" href="#evidence">Match factors</a></li>
+<li><a class="hover:text-ink transition-colors" href="#workspace">Trial sprint</a></li>
+<li><a class="hover:text-ink transition-colors" href="#definition">Matching formula</a></li>
+</ul>
+</div>
+<!-- Links: Company (2 Cols) -->
+<div class="md:col-span-2">
+<h4 class="text-xs font-mono uppercase tracking-widest text-ink mb-3">Company</h4>
+<ul class="space-y-2 text-xs">
+<li><a class="hover:text-ink transition-colors" href="#">About</a></li>
+<li><a class="hover:text-ink transition-colors" href="#">Manifesto</a></li>
+<li><a class="hover:text-ink transition-colors" href="#">Security</a></li>
+<li><a class="hover:text-ink transition-colors" href="#">Contact</a></li>
+</ul>
+</div>
+<!-- Links: Legal (3 Cols) -->
+<div class="md:col-span-3">
+<h4 class="text-xs font-mono uppercase tracking-widest text-ink mb-3">Legal &amp; Agreements</h4>
+<ul class="space-y-2 text-xs">
+<li><a class="hover:text-ink transition-colors" href="#">Privacy Policy</a></li>
+<li><a class="hover:text-ink transition-colors" href="#">Terms of Service</a></li>
+<li><a class="hover:text-ink transition-colors" href="#">Commercial Agreement Guide</a></li>
+<li><a class="hover:text-ink transition-colors" href="#">Product Overview</a></li>
+</ul>
+</div>
+</div>
+<!-- Bottom Copyright -->
+<div class="pt-6 flex flex-col sm:flex-row items-center justify-between text-[11px] font-mono text-ink-faint gap-4">
+<div>
+        © 2025 CoFoundry AI Inc. All rights reserved.
+      </div>
+<div class="flex gap-6">
+<span>TRANSPARENT MATCHING ENGINE</span>
+<span>HUMAN DECISION AID</span>
+</div>
+</div>
+</footer>
+<!-- END: MainFooter -->
+</body></html>
