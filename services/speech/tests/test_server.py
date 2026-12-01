@@ -4,12 +4,16 @@ import contextlib
 import http.client
 import io
 import json
+import os
 import socket
+import subprocess
+import tempfile
 import threading
 import time
 import unittest
 import urllib.error
 import urllib.request
+from unittest import mock
 
 from cofoundry_speech.engines import AudioRejected, EngineUnavailable, PiperEngine, Segment, Transcript
 from cofoundry_speech.server import JsonLog, SpeechApp, SpeechHTTPServer, make_handler
@@ -302,6 +306,46 @@ class PiperEngineTest(unittest.TestCase):
         self.assertFalse(engine.ready())
         with self.assertRaises(EngineUnavailable):
             engine.synthesize("hello")
+
+    def _engine_with_voice(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        voice = os.path.join(tmp.name, "voice.onnx")
+        for path in (voice, voice + ".json"):
+            with open(path, "wb"):
+                pass
+        return PiperEngine(voice)
+
+    def test_reads_the_wav_from_a_file_path_and_removes_it(self):
+        # Piper gets a real path, never "-f -" (which fails on Windows), and the file is removed.
+        seen = {}
+
+        def fake_run(cmd, **kwargs):
+            out = cmd[cmd.index("-f") + 1]
+            self.assertNotEqual(out, "-")
+            seen["path"] = out
+            seen["input"] = kwargs["input"]
+            with open(out, "wb") as f:
+                f.write(b"RIFF....WAVE")
+            return subprocess.CompletedProcess(cmd, 0, b"", b"")
+
+        with mock.patch("cofoundry_speech.engines.subprocess.run", fake_run):
+            wav = self._engine_with_voice().synthesize("Hello\n  there")
+        self.assertEqual(wav, b"RIFF....WAVE")
+        self.assertEqual(seen["input"], b"Hello there")
+        self.assertFalse(os.path.exists(seen["path"]))
+
+    def test_failed_synthesis_is_unavailable_and_removes_the_file(self):
+        seen = {}
+
+        def fake_run(cmd, **kwargs):
+            seen["path"] = cmd[cmd.index("-f") + 1]
+            return subprocess.CompletedProcess(cmd, 1, b"", b"boom")
+
+        with mock.patch("cofoundry_speech.engines.subprocess.run", fake_run):
+            with self.assertRaises(EngineUnavailable):
+                self._engine_with_voice().synthesize("hello")
+        self.assertFalse(os.path.exists(seen["path"]))
 
 
 if __name__ == "__main__":

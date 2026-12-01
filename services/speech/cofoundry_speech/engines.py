@@ -14,6 +14,7 @@ from __future__ import annotations
 import os
 import subprocess
 import sys
+import tempfile
 import threading
 from dataclasses import dataclass
 from typing import Any, Callable, Dict, List, Optional, Protocol
@@ -163,10 +164,13 @@ def _load_faster_whisper(model: str, **options: Any) -> Any:
 
 
 class PiperEngine:
-    """Runs ``python -m piper -m <voice.onnx> -f -`` per request: text on stdin, WAV on stdout.
+    """Runs ``python -m piper -m <voice.onnx> -f <tmp.wav>`` per request: text on stdin, the WAV
+    read back from a private temporary file that is always removed.
 
-    ``-f -`` is required: without it piper plays audio through ffplay or writes output.wav into
-    the working directory.
+    ``-f`` is required: without it piper plays audio through ffplay or writes output.wav into
+    the working directory. It is a real path, not ``-f -``: for stdout output piper reopens its
+    own NamedTemporaryFile by name, which Windows refuses (PermissionError), so speech would
+    fail there.
     """
 
     def __init__(self, voice_path: str, timeout_sec: float = 30.0):
@@ -181,16 +185,28 @@ class PiperEngine:
         if not self.ready():
             raise EngineUnavailable("voice model missing")
         line = " ".join(text.split())  # one line: piper synthesises each input line
+        fd, wav_path = tempfile.mkstemp(prefix="cofoundry-tts-", suffix=".wav")
+        os.close(fd)  # closed before piper opens it: Windows will not share an open file
         try:
-            proc = subprocess.run(
-                [sys.executable, "-m", "piper", "-m", self._voice_path, "-f", "-"],
-                input=line.encode("utf-8"),
-                capture_output=True,
-                timeout=self._timeout,
-                check=False,
-            )
-        except subprocess.TimeoutExpired as exc:
-            raise EngineUnavailable("synthesis timed out") from exc
-        if proc.returncode != 0 or not proc.stdout.startswith(b"RIFF"):
+            try:
+                proc = subprocess.run(
+                    [sys.executable, "-m", "piper", "-m", self._voice_path, "-f", wav_path],
+                    input=line.encode("utf-8"),
+                    capture_output=True,
+                    timeout=self._timeout,
+                    check=False,
+                )
+            except subprocess.TimeoutExpired as exc:
+                raise EngineUnavailable("synthesis timed out") from exc
+            if proc.returncode != 0:
+                raise EngineUnavailable("synthesis failed")
+            with open(wav_path, "rb") as f:
+                wav = f.read()
+        finally:
+            try:
+                os.remove(wav_path)
+            except OSError:
+                pass
+        if not wav.startswith(b"RIFF"):
             raise EngineUnavailable("synthesis failed")
-        return proc.stdout
+        return wav
