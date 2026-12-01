@@ -282,7 +282,7 @@ export function QuestionFlagControl({ questionIndex }: { questionIndex: number }
   };
 
   return (
-    <div className="mt-3 border-t border-line pt-3">
+    <div className="mt-4 border-t border-line pt-3">
       {mine.length ? (
         <p className="mb-2 flex flex-wrap items-center gap-2 text-sm text-ink">
           <Flag className="size-4 text-caution" aria-hidden="true" />
@@ -295,7 +295,7 @@ export function QuestionFlagControl({ questionIndex }: { questionIndex: number }
           {ctx.dirty ? (
             <a
               href={`#${REVIEW_ANCHOR}`}
-              className="text-ink underline decoration-line-strong underline-offset-4"
+              className="text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink"
             >
               Save your review
             </a>
@@ -303,7 +303,7 @@ export function QuestionFlagControl({ questionIndex }: { questionIndex: number }
         </p>
       ) : null}
       {open ? (
-        <form noValidate onSubmit={add} className="flex flex-col gap-3">
+        <form noValidate onSubmit={add} className="flex max-w-xl flex-col gap-4 pt-1">
           <SelectField
             label="What concerns you about this assessment?"
             value={concern}
@@ -335,6 +335,7 @@ export function QuestionFlagControl({ questionIndex }: { questionIndex: number }
         <Button
           variant="ghost"
           size="sm"
+          className="-ml-3"
           icon={<Flag className="size-4" aria-hidden="true" />}
           onClick={() => setOpen(true)}
         >
@@ -381,79 +382,79 @@ function AreaRow({ area }: { area: string }) {
   const error = ctx.fieldErrors[area];
   const slug = area.replace(/[^a-z0-9]/gi, '-');
   return (
-    <fieldset
-      className={cn(
-        'flex flex-col gap-3 rounded-sm border p-3',
-        error ? 'border-danger' : 'border-line',
-      )}
-      aria-describedby={error ? `area-${slug}-error` : undefined}
-    >
-      <legend className="px-1 font-medium text-ink">
-        {label}
-        <span className="ml-2 font-normal text-ink-muted">
-          AI score {formatScore(aiScoreFor(area, ctx.report))}
-        </span>
-      </legend>
-      <div
-        className="flex flex-wrap gap-2"
-        role="radiogroup"
-        aria-label={`Your verdict on ${label}`}
+    // The hairline sits on a wrapper: a border on the fieldset itself would cut through its legend.
+    <div className={cn('py-5', error && 'border-l-2 border-l-danger pl-4')}>
+      <fieldset
+        className="flex flex-col gap-4"
+        aria-describedby={error ? `area-${slug}-error` : undefined}
       >
-        {REVIEW_VERDICTS.map((v) => (
-          <label
-            key={v}
-            className={cn(
-              'cursor-pointer rounded-sm border px-3 py-1.5 font-mono text-xs uppercase tracking-[0.08em]',
-              'has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-focus',
-              a.verdict === v
-                ? 'border-brand bg-brand text-on-brand'
-                : 'border-line-strong text-ink-muted',
-            )}
-          >
-            <input
-              type="radio"
-              className="sr-only"
-              name={`verdict-${slug}`}
-              value={v}
-              checked={a.verdict === v}
-              onChange={() => ctx.setArea(area, { verdict: v })}
-            />
-            {REVIEW_VERDICT_LABELS[v]}
-          </label>
-        ))}
-        {a.verdict ? (
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => ctx.setArea(area, { verdict: null, humanScore: '', note: '' })}
-          >
-            Clear<span className="sr-only"> verdict on {label}</span>
-          </Button>
+        <legend className="mb-3 text-base font-semibold text-ink">
+          {label}
+          <span className="ml-2 text-sm font-normal text-ink-muted">
+            AI score {formatScore(aiScoreFor(area, ctx.report))}
+          </span>
+        </legend>
+        <div
+          className="flex flex-wrap items-center gap-2"
+          role="radiogroup"
+          aria-label={`Your verdict on ${label}`}
+        >
+          {REVIEW_VERDICTS.map((v) => (
+            <label
+              key={v}
+              className={cn(
+                'inline-flex h-8 cursor-pointer items-center rounded-sm border px-3 text-sm font-medium transition-colors',
+                'has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-focus',
+                a.verdict === v
+                  ? 'border-brand bg-brand-soft text-brand'
+                  : 'border-line-strong text-ink-muted hover:border-ink-faint hover:text-ink',
+              )}
+            >
+              <input
+                type="radio"
+                className="sr-only"
+                name={`verdict-${slug}`}
+                value={v}
+                checked={a.verdict === v}
+                onChange={() => ctx.setArea(area, { verdict: v })}
+              />
+              {REVIEW_VERDICT_LABELS[v]}
+            </label>
+          ))}
+          {a.verdict ? (
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => ctx.setArea(area, { verdict: null, humanScore: '', note: '' })}
+            >
+              Clear<span className="sr-only"> verdict on {label}</span>
+            </Button>
+          ) : null}
+        </div>
+        <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
+          <TextField
+            label="Your score (optional)"
+            inputMode="numeric"
+            maxLength={3}
+            value={a.humanScore}
+            hint="0–100"
+            onChange={(e) => ctx.setArea(area, { humanScore: e.target.value.trim() })}
+          />
+          <TextAreaField
+            label="Note (optional)"
+            className="min-h-11"
+            value={a.note}
+            maxLength={L.noteMax}
+            onChange={(e) => ctx.setArea(area, { note: e.target.value })}
+          />
+        </div>
+        {error ? (
+          <p id={`area-${slug}-error`} className="text-sm font-medium text-danger">
+            {error}
+          </p>
         ) : null}
-      </div>
-      <div className="grid gap-3 sm:grid-cols-[10rem_1fr]">
-        <TextField
-          label="Your score (optional)"
-          inputMode="numeric"
-          maxLength={3}
-          value={a.humanScore}
-          hint="0–100"
-          onChange={(e) => ctx.setArea(area, { humanScore: e.target.value.trim() })}
-        />
-        <TextAreaField
-          label="Note (optional)"
-          className="min-h-11"
-          value={a.note}
-          maxLength={L.noteMax}
-          onChange={(e) => ctx.setArea(area, { note: e.target.value })}
-        />
-      </div>
-      {error ? (
-        <p id={`area-${slug}-error`} className="text-sm font-medium text-danger">
-          {error}
-        </p>
-      ) : null}
-    </fieldset>
+      </fieldset>
+    </div>
   );
 }
 
@@ -466,7 +467,7 @@ function RevisionSummary({ review, r }: { review: HumanReviewView; r: InterviewR
         {review.decision ? ` · decision: ${REVIEW_DECISION_LABELS[review.decision]}` : ''}
       </p>
       {review.areaReviews.length ? (
-        <ul className="list-disc pl-5 text-ink">
+        <ul className="flex list-disc flex-col gap-1 pl-5 text-ink marker:text-ink-faint">
           {review.areaReviews.map((a) => (
             <li key={a.area}>
               {reviewAreaLabel(a.area, r)}: {REVIEW_VERDICT_LABELS[a.verdict]} (AI{' '}
@@ -478,7 +479,7 @@ function RevisionSummary({ review, r }: { review: HumanReviewView; r: InterviewR
         </ul>
       ) : null}
       {review.answerFlags.length ? (
-        <ul className="list-disc pl-5 text-ink">
+        <ul className="flex list-disc flex-col gap-1 pl-5 text-ink marker:text-ink-faint">
           {review.answerFlags.map((f) => (
             <li key={`${f.questionIndex}-${f.concern}`}>
               Question {numbers.get(f.questionIndex) ?? f.questionIndex + 1}:{' '}
@@ -520,7 +521,7 @@ export function HumanReviewPanel() {
     const data = ctx.data;
     const review = data.review;
     body = (
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-8">
         {ctx.conflict ? (
           <Alert
             tone="caution"
@@ -550,30 +551,35 @@ export function HumanReviewPanel() {
           </Alert>
         ) : null}
 
-        <div className="flex flex-col gap-3">
-          <h3 className="font-semibold text-ink">Your verdict next to each AI score</h3>
-          {data.allowedAreas.map((area) => (
-            <AreaRow key={area} area={area} />
-          ))}
+        <div className="flex flex-col">
+          <h3 className="text-base font-semibold text-ink">Your verdict next to each AI score</h3>
+          <div className="mt-2 flex flex-col divide-y divide-line border-b border-line">
+            {data.allowedAreas.map((area) => (
+              <AreaRow key={area} area={area} />
+            ))}
+          </div>
         </div>
 
-        <div className="flex flex-col gap-2">
-          <h3 className="font-semibold text-ink">Questioned answers</h3>
+        <div className="flex flex-col gap-3">
+          <h3 className="text-base font-semibold text-ink">Questioned answers</h3>
           {ctx.draft.flags.length === 0 ? (
             <p className="text-sm text-ink-muted">
               None. Use “Question this assessment” on any question above.
             </p>
           ) : (
-            <ul aria-label="Questioned answers" className="flex flex-col gap-2">
+            <ul
+              aria-label="Questioned answers"
+              className="flex flex-col divide-y divide-line border-y border-line"
+            >
               {ctx.draft.flags.map((f) => (
                 <li
                   key={`${f.questionIndex}-${f.concern}`}
-                  className="flex flex-wrap items-center justify-between gap-2 rounded-sm border border-line p-2 text-sm"
+                  className="flex flex-wrap items-center justify-between gap-2 py-2.5 text-sm"
                 >
                   <span className="text-ink">
                     <a
                       href={`#${questionAnchor(f.questionIndex)}`}
-                      className="font-medium underline decoration-line-strong underline-offset-4"
+                      className="font-medium underline decoration-line-strong underline-offset-4 hover:decoration-ink"
                     >
                       Question {numbers.get(f.questionIndex) ?? f.questionIndex + 1}
                     </a>{' '}
@@ -607,9 +613,9 @@ export function HumanReviewPanel() {
           onChange={(e) => ctx.setOverallNote(e.target.value)}
         />
 
-        <fieldset className="flex flex-col gap-2">
-          <legend className="label-mono mb-1 text-ink-muted">Your decision</legend>
-          <div className="flex flex-wrap gap-4">
+        <fieldset className="flex flex-col">
+          <legend className="mb-3 text-base font-semibold text-ink">Your decision</legend>
+          <div className="flex flex-wrap gap-x-6 gap-y-3">
             {[...REVIEW_DECISIONS, null].map((d) => (
               <label key={d ?? 'none'} className="flex items-center gap-2 text-sm text-ink">
                 <input
@@ -625,7 +631,7 @@ export function HumanReviewPanel() {
           </div>
         </fieldset>
 
-        <div className="flex flex-wrap items-center gap-3">
+        <div className="flex flex-wrap items-center gap-3 border-t border-line pt-6">
           <Button loading={ctx.saving} disabled={!ctx.dirty} onClick={() => void ctx.save()}>
             Save review
           </Button>
@@ -645,18 +651,20 @@ export function HumanReviewPanel() {
         ) : null}
 
         {data.history.length ? (
-          <div className="flex flex-col gap-2 border-t border-line pt-4">
-            <h3 className="font-semibold text-ink">Earlier revisions (read-only)</h3>
-            {data.history.map((h) => (
-              <details key={h.revision} className="rounded-sm border border-line p-3">
-                <summary className="cursor-pointer text-sm font-medium text-ink">
-                  Revision {h.revision}
-                </summary>
-                <div className="mt-2">
-                  <RevisionSummary review={h} r={r} />
-                </div>
-              </details>
-            ))}
+          <div className="flex flex-col gap-3 border-t border-line pt-6">
+            <h3 className="text-base font-semibold text-ink">Earlier revisions (read-only)</h3>
+            <div className="flex flex-col divide-y divide-line border-y border-line">
+              {data.history.map((h) => (
+                <details key={h.revision} className="py-3">
+                  <summary className="cursor-pointer rounded-sm text-sm font-medium text-ink">
+                    Revision {h.revision}
+                  </summary>
+                  <div className="mt-2">
+                    <RevisionSummary review={h} r={r} />
+                  </div>
+                </details>
+              ))}
+            </div>
           </div>
         ) : null}
       </div>
@@ -664,7 +672,13 @@ export function HumanReviewPanel() {
   }
 
   return (
-    <Card as="section" aria-labelledby="review-heading" id={REVIEW_ANCHOR} className="scroll-mt-24">
+    // A form the founder fills in, private to them: the one boxed panel inside the shared report.
+    <Card
+      as="section"
+      aria-labelledby="review-heading"
+      id={REVIEW_ANCHOR}
+      className="max-w-3xl scroll-mt-24"
+    >
       <CardHeader
         title={
           <span id="review-heading" className="inline-flex flex-wrap items-center gap-2">
@@ -685,13 +699,13 @@ export function ReviewShortcut() {
   if (!ctx) return null;
   const review = ctx.data?.review ?? ctx.report.humanReview ?? null;
   return (
-    <p className="text-sm text-ink">
+    <p className="text-sm text-ink-muted">
       {review
         ? `Your private review: revision ${review.revision}${review.decision ? `, decision ${REVIEW_DECISION_LABELS[review.decision].toLowerCase()}` : ''}. `
         : 'You haven’t reviewed this report yet. '}
       <a
         href={`#${REVIEW_ANCHOR}`}
-        className="font-medium underline decoration-line-strong underline-offset-4 hover:decoration-ink"
+        className="font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink"
       >
         {review ? 'Open your review' : 'Start your review'}
       </a>

@@ -15,7 +15,7 @@ function OffersCount() {
   const n = summary.data?.actionRequired ?? 0;
   if (n <= 0) return null;
   return (
-    <span className="tabular ml-auto inline-flex min-w-5 items-center justify-center rounded-sm bg-caution-soft px-1.5 font-mono text-xs font-medium text-caution">
+    <span className="tabular ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-sm bg-brand px-1.5 font-mono text-[0.6875rem] font-semibold text-on-brand">
       {n > 99 ? '99+' : n}
       <span className="sr-only">{n === 1 ? ' offer needs you' : ' offers need you'}</span>
     </span>

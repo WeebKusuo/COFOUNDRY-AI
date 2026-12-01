@@ -4,11 +4,12 @@ import {
   type AdminPayoutAccountView,
   type AdminWithdrawalView,
 } from '@cofoundry/shared';
-import { Badge, Button, Card, CardHeader, CheckboxField, SelectField } from '../../components/ui';
+import { Badge, Button, CheckboxField, SelectField } from '../../components/ui';
+import { BerryAmount } from '../../components/brand/Berry';
 import { ApiError } from '../../lib/api/client';
 import { formatDate } from '../briefs/status';
 import { PrivilegedQueryState } from '../account/SecurityPage';
-import { ACCOUNT_PATH, ReasonConfirm } from './common';
+import { ACCOUNT_PATH, AdminSection, ReasonConfirm } from './common';
 import {
   useAdminPayoutAccounts,
   useAdminWithdrawals,
@@ -61,12 +62,12 @@ export function WithdrawalsQueue() {
   };
 
   return (
-    <Card as="section" aria-labelledby="withdrawals-heading">
-      <CardHeader
-        title={<span id="withdrawals-heading">Withdrawals</span>}
-        description={`${NOT_AVAILABLE} Processing withdrawals are listed oldest first.`}
-      />
-      <div className="mb-4 flex flex-wrap items-end gap-4">
+    <AdminSection
+      id="withdrawals-heading"
+      title="Withdrawals"
+      description={`${NOT_AVAILABLE} Processing withdrawals are listed oldest first.`}
+    >
+      <div className="flex flex-wrap items-end gap-x-6 gap-y-3">
         <div className="w-full max-w-xs">
           <SelectField
             label="Status"
@@ -83,17 +84,19 @@ export function WithdrawalsQueue() {
             <option value="">All</option>
           </SelectField>
         </div>
-        <CheckboxField
-          label="Only those that need review"
-          checked={needsReview}
-          onChange={(e) => {
-            setNeedsReview(e.target.checked);
-            setSelected(null);
-          }}
-        />
+        <div className="sm:pb-2.5">
+          <CheckboxField
+            label="Only those that need review"
+            checked={needsReview}
+            onChange={(e) => {
+              setNeedsReview(e.target.checked);
+              setSelected(null);
+            }}
+          />
+        </div>
       </div>
       {done ? (
-        <p role="status" className="mb-4 text-sm text-ink">
+        <p role="status" className="text-sm text-ink">
           {done}
         </p>
       ) : null}
@@ -102,14 +105,18 @@ export function WithdrawalsQueue() {
         accountPath={ACCOUNT_PATH}
         loadingLabel="Loading withdrawals"
         isEmpty={(d) => d.length === 0}
-        empty={<p className="text-sm text-ink-muted">No withdrawals in this state.</p>}
+        empty={
+          <p className="border-y border-line py-4 text-sm text-ink-muted">
+            No withdrawals in this state.
+          </p>
+        }
       >
         {(rows) => (
-          <ul aria-label="Withdrawals" className="flex flex-col gap-3">
+          <ul aria-label="Withdrawals" className="divide-y divide-line border-y border-line">
             {rows.map((w) => (
-              <li key={w.id} className="flex flex-col gap-2 rounded-sm border border-line p-3">
+              <li key={w.id} className="flex flex-col gap-3 py-5">
                 <WithdrawalSummary w={w} />
-                <div className="flex flex-wrap gap-2">
+                <div className="flex flex-wrap gap-2 empty:hidden">
                   {w.status === 'processing' ? (
                     <Button size="sm" variant="secondary" onClick={() => open(w.id, 'recheck')}>
                       Re-check <span className="sr-only">withdrawal {w.referenceId}</span>
@@ -169,9 +176,10 @@ export function WithdrawalsQueue() {
                     {selected.action === 'fail' ? (
                       <p className="text-sm font-medium text-danger">
                         First search the RazorpayX dashboard for reference{' '}
-                        <span className="font-mono">{w.referenceId}</span> and make sure no payout
-                        exists. Marking it failed returns {formatBerry(w.amountBerry)} to the user;
-                        if a payout did go out, the Berry would be paid twice.
+                        <span className="font-mono wrap-anywhere">{w.referenceId}</span> and make
+                        sure no payout exists. Marking it failed returns{' '}
+                        {formatBerry(w.amountBerry)} to the user; if a payout did go out, the Berry
+                        would be paid twice.
                       </p>
                     ) : (
                       <p className="text-sm text-ink">
@@ -187,29 +195,32 @@ export function WithdrawalsQueue() {
           </ul>
         )}
       </PrivilegedQueryState>
-    </Card>
+    </AdminSection>
   );
 }
+
+/** Compact label/value metadata under a list row (ids, dates, counts). */
+const META = 'grid gap-x-6 gap-y-1.5 text-[0.8125rem] text-ink-muted sm:grid-cols-2 lg:grid-cols-3';
 
 function WithdrawalSummary({ w }: { w: AdminWithdrawalView }) {
   return (
     <>
-      <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
-        {formatBerry(w.amountBerry)} · {WITHDRAWAL_STATUS_LABELS[w.status] ?? w.status}
-        {w.needsReview ? <Badge tone="danger">Needs review</Badge> : null}
+      <h3 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-semibold text-ink">
+        <BerryAmount amount={w.amountBerry} /> · {WITHDRAWAL_STATUS_LABELS[w.status] ?? w.status}
+        {w.needsReview ? <Badge tone="caution">Needs review</Badge> : null}
       </h3>
-      <dl className="grid gap-x-4 gap-y-1 text-xs text-ink-muted sm:grid-cols-3">
-        <div>
+      <dl className={META}>
+        <div className="min-w-0">
           <dt className="inline">RazorpayX reference: </dt>
-          <dd className="inline font-mono text-ink">{w.referenceId}</dd>
+          <dd className="inline font-mono wrap-anywhere text-ink">{w.referenceId}</dd>
         </div>
-        <div>
+        <div className="min-w-0">
           <dt className="inline">Payout id: </dt>
-          <dd className="inline font-mono text-ink">{w.payoutId ?? 'none yet'}</dd>
+          <dd className="inline font-mono wrap-anywhere text-ink">{w.payoutId ?? 'none yet'}</dd>
         </div>
-        <div>
+        <div className="min-w-0">
           <dt className="inline">User: </dt>
-          <dd className="inline font-mono text-ink">{w.userId}</dd>
+          <dd className="inline font-mono wrap-anywhere text-ink">{w.userId}</dd>
         </div>
         <div>
           <dt className="inline">Requested: </dt>
@@ -227,7 +238,7 @@ function WithdrawalSummary({ w }: { w: AdminWithdrawalView }) {
           </dd>
         </div>
         {w.failureReason ? (
-          <div className="sm:col-span-3">
+          <div className="col-span-full">
             <dt className="inline">Failure: </dt>
             <dd className="inline text-ink">{w.failureReason}</dd>
           </div>
@@ -245,12 +256,12 @@ export function PayoutAccounts() {
   const [done, setDone] = useState<string | null>(null);
 
   return (
-    <Card as="section" aria-labelledby="payout-accounts-heading">
-      <CardHeader
-        title={<span id="payout-accounts-heading">Payout details</span>}
-        description="Bank accounts and UPI ids users saved for withdrawals, by verification status (masked; full numbers are never shown). Withdrawals themselves are not available to users yet."
-      />
-      <div className="mb-4 w-full max-w-xs">
+    <AdminSection
+      id="payout-accounts-heading"
+      title="Payout details"
+      description="Bank accounts and UPI ids users saved for withdrawals, by verification status (masked; full numbers are never shown). Withdrawals themselves are not available to users yet."
+    >
+      <div className="w-full max-w-xs">
         <SelectField
           label="Verification"
           value={status}
@@ -266,7 +277,7 @@ export function PayoutAccounts() {
         </SelectField>
       </div>
       {done ? (
-        <p role="status" className="mb-4 text-sm text-ink">
+        <p role="status" className="text-sm text-ink">
           {done}
         </p>
       ) : null}
@@ -275,12 +286,16 @@ export function PayoutAccounts() {
         accountPath={ACCOUNT_PATH}
         loadingLabel="Loading payout details"
         isEmpty={(d) => d.length === 0}
-        empty={<p className="text-sm text-ink-muted">No payout details in this state.</p>}
+        empty={
+          <p className="border-y border-line py-4 text-sm text-ink-muted">
+            No payout details in this state.
+          </p>
+        }
       >
         {(rows) => (
-          <ul aria-label="Payout details" className="flex flex-col gap-3">
+          <ul aria-label="Payout details" className="divide-y divide-line border-y border-line">
             {rows.map((a) => (
-              <li key={a.id} className="flex flex-col gap-2 rounded-sm border border-line p-3">
+              <li key={a.id} className="flex flex-col gap-3 py-5">
                 <AccountSummary a={a} />
                 {a.status === 'pending_verification' ? (
                   <div>
@@ -342,24 +357,26 @@ export function PayoutAccounts() {
           </ul>
         )}
       </PrivilegedQueryState>
-    </Card>
+    </AdminSection>
   );
 }
 
 function AccountSummary({ a }: { a: AdminPayoutAccountView }) {
   return (
     <>
-      <h3 className="flex flex-wrap items-center gap-2 text-sm font-semibold text-ink">
+      <h3 className="flex flex-wrap items-center gap-x-2 gap-y-1 text-base font-semibold text-ink">
         {a.holderName} · {a.type === 'vpa' ? 'UPI id' : 'Bank account'}{' '}
-        <span className="font-mono">{a.display}</span>
-        <Badge tone={a.status === 'verified' ? 'brand' : a.status === 'failed' ? 'danger' : 'info'}>
+        <span className="font-mono text-sm font-medium">{a.display}</span>
+        <Badge
+          tone={a.status === 'verified' ? 'success' : a.status === 'failed' ? 'danger' : 'info'}
+        >
           {ACCOUNT_STATUS_LABELS[a.status] ?? a.status}
         </Badge>
       </h3>
-      <dl className="grid gap-x-4 gap-y-1 text-xs text-ink-muted sm:grid-cols-3">
-        <div>
+      <dl className={META}>
+        <div className="min-w-0">
           <dt className="inline">User: </dt>
-          <dd className="inline font-mono text-ink">{a.userId}</dd>
+          <dd className="inline font-mono wrap-anywhere text-ink">{a.userId}</dd>
         </div>
         <div>
           <dt className="inline">Saved: </dt>
@@ -379,7 +396,7 @@ function AccountSummary({ a }: { a: AdminPayoutAccountView }) {
           </div>
         ) : null}
         {a.validationError ? (
-          <div className="sm:col-span-3">
+          <div className="col-span-full">
             <dt className="inline">Verification error: </dt>
             <dd className="inline text-ink">{a.validationError}</dd>
           </div>

@@ -131,9 +131,7 @@ describe('founder wallet', () => {
         await within(add).findByRole('heading', { name: 'Test payment (no money moves)' }),
       ).toBeInTheDocument();
       await userEvent.click(within(add).getByRole('button', { name: 'Complete test payment' }));
-      expect(
-        await within(add).findByText('🍓 1,000 Berry added to your wallet'),
-      ).toBeInTheDocument();
+      expect(await within(add).findByText('1,000 Berry added to your wallet')).toBeInTheDocument();
       expect(
         within(add).getByRole('link', { name: /View receipt CF-202611-AAAAAAAA/ }),
       ).toHaveAttribute('href', `/founder/wallet/receipts/${ORDER}`);
@@ -144,8 +142,11 @@ describe('founder wallet', () => {
       expect(topups[1]?.key).toBe(topups[0]?.key);
       expect(topups[1]?.body).toEqual({ amountBerry: 1000 });
       expect(calls.find((c) => c.path.endsWith('/confirm'))?.body).toEqual(signed);
-      // The balance is refetched from the server after the payment.
-      expect(await screen.findAllByText('🍓 1,000 Berry')).not.toHaveLength(0);
+      // The balance is refetched from the server after the payment. (The figure is a BerryAmount:
+      // the number and the word are separate elements, so read the Funds entry's text.)
+      await waitFor(() =>
+        expect(screen.getByText('Funds').closest('li')).toHaveTextContent('1,000 Berry'),
+      );
     },
   );
 
@@ -521,7 +522,7 @@ describe('duplicate payments', () => {
       await within(add).findByRole('button', { name: 'Complete test payment' }),
     );
     const paid = await within(add).findByRole('alert');
-    expect(paid).toHaveTextContent('🍓 1,000 Berry added to your wallet');
+    expect(paid).toHaveTextContent('1,000 Berry added to your wallet');
     expect(paid).toHaveTextContent('A second payment of ₹1,000: refund in progress');
     expect(paid).toHaveTextContent('the extra one isn’t credited');
   });
@@ -598,7 +599,7 @@ describe('Razorpay Checkout in the top-up flow (stubbed window.Razorpay)', () =>
         razorpay_signature: 'f00d',
       }),
     );
-    expect(await within(add).findByText('🍓 1,000 Berry added to your wallet')).toBeInTheDocument();
+    expect(await within(add).findByText('1,000 Berry added to your wallet')).toBeInTheDocument();
     expect(calls.find((c) => c.path.endsWith('/confirm'))?.body).toEqual({
       razorpayOrderId: 'order_mock_1',
       razorpayPaymentId: 'pay_REAL1',

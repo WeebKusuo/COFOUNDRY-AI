@@ -1,6 +1,7 @@
 import { useEffect, useId, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Link } from 'react-router';
-import { CheckCircle2, Send, Wallet } from 'lucide-react';
+import { CheckCircle2 } from 'lucide-react';
 import {
   ACKNOWLEDGEMENT_NOTICE,
   CRITERION_OUTCOMES,
@@ -28,7 +29,6 @@ import {
   Badge,
   Button,
   Card,
-  CardHeader,
   CheckboxField,
   ExternalLink,
   QueryState,
@@ -45,9 +45,14 @@ import { timeLeft } from '../offers/time';
 import { useClaimSprintPayment, useSprint, useSprintActions } from './api';
 import {
   CompensationText,
+  CreamBerryAmount,
+  Fact,
+  FactList,
+  MoneyRow,
+  MoneySummary,
   MutationError,
+  SectionTitle,
   compensationText,
-  Row,
   SprintStatusBadge,
   Timeline,
   fieldError,
@@ -70,35 +75,37 @@ export function VersionDiff({ from, to }: { from: SprintTerms; to: SprintTerms }
   const changed = fields.filter(([, get]) => get(from) !== get(to));
   if (changed.length === 0) return <p className="text-sm text-ink-muted">No term changes.</p>;
   return (
-    <table className="w-full text-left text-sm">
-      <caption className="sr-only">Changed terms</caption>
-      <thead>
-        <tr className="text-ink-muted">
-          <th scope="col" className="py-1 pr-3 font-medium">
-            Term
-          </th>
-          <th scope="col" className="py-1 pr-3 font-medium">
-            Before
-          </th>
-          <th scope="col" className="py-1 font-medium">
-            Now
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {changed.map(([label, get]) => (
-          <tr key={label} className="border-t border-line align-top">
-            <th scope="row" className="py-1.5 pr-3 font-medium text-ink">
-              {label}
+    <div className="overflow-x-auto rounded-lg border border-line">
+      <table className="w-full text-left text-sm">
+        <caption className="sr-only">Changed terms</caption>
+        <thead className="bg-surface-sunk">
+          <tr>
+            <th scope="col" className="px-4 py-2.5">
+              Term
             </th>
-            <td className="whitespace-pre-wrap py-1.5 pr-3 text-ink-muted line-through decoration-1">
-              {get(from)}
-            </td>
-            <td className="whitespace-pre-wrap py-1.5 text-ink">{get(to)}</td>
+            <th scope="col" className="px-4 py-2.5">
+              Before
+            </th>
+            <th scope="col" className="px-4 py-2.5">
+              Now
+            </th>
           </tr>
-        ))}
-      </tbody>
-    </table>
+        </thead>
+        <tbody>
+          {changed.map(([label, get]) => (
+            <tr key={label} className="border-t border-line align-top">
+              <th scope="row" className="px-4 py-3 font-medium text-ink">
+                {label}
+              </th>
+              <td className="px-4 py-3 whitespace-pre-wrap text-ink-muted line-through decoration-1">
+                {get(from)}
+              </td>
+              <td className="px-4 py-3 whitespace-pre-wrap text-ink">{get(to)}</td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -106,36 +113,34 @@ function TermsView({ s }: { s: SprintView }) {
   const t = s.terms;
   return (
     <div className="flex flex-col gap-4">
-      <dl className="grid gap-3 text-sm sm:grid-cols-2">
-        <Row label="Title" wide>
-          {t.title}
-        </Row>
-        <Row label="Scope" wide>
+      <FactList>
+        <Fact label="Title">
+          <span className="font-medium">{t.title}</span>
+        </Fact>
+        <Fact label="Scope">
           <span className="whitespace-pre-wrap">{t.scope}</span>
-        </Row>
-        <Row label="Deliverables">
+        </Fact>
+        <Fact label="Deliverables">
           <ul className="list-disc pl-5">
             {t.deliverables.map((d) => (
               <li key={d}>{d}</li>
             ))}
           </ul>
-        </Row>
-        <Row label="Acceptance criteria">
+        </Fact>
+        <Fact label="Acceptance criteria">
           <ol className="list-decimal pl-5">
             {t.criteria.map((c) => (
               <li key={c.id}>{c.text}</li>
             ))}
           </ol>
-        </Row>
-        <Row label="Expected effort">{t.expectedHours} hours in total</Row>
-        <Row label="Deadline">{formatDate(t.deadline)}</Row>
-        <Row label="Compensation" wide>
+        </Fact>
+        <Fact label="Expected effort">{t.expectedHours} hours in total</Fact>
+        <Fact label="Deadline">{formatDate(t.deadline)}</Fact>
+        <Fact label="Compensation">
           <CompensationText terms={t.compensation} />
-        </Row>
-        <Row label="Intellectual property" wide>
-          {IP_POLICY_NOTICE}
-        </Row>
-      </dl>
+        </Fact>
+        <Fact label="Intellectual property">{IP_POLICY_NOTICE}</Fact>
+      </FactList>
       <p className="text-sm text-ink-muted">{SPRINT_HOUR_CAP_NOTICE}</p>
       {isNonMonetary(t.compensation) ? (
         <Alert tone="caution" title="These terms need an amount in Berry">
@@ -149,21 +154,21 @@ function TermsView({ s }: { s: SprintView }) {
 
 function Approvals({ s }: { s: SprintView }) {
   return (
-    <ul className="flex flex-col gap-1 text-sm">
+    <ul className="divide-y divide-line border-y border-line text-sm">
       {(['founder', 'candidate'] as const).map((role) => {
         const a = s.approvals.find((x) => x.role === role);
         const current = a && a.version === s.version && a.termsHash === s.termsHash;
         return (
-          <li key={role} className="flex flex-wrap items-center gap-2">
+          <li key={role} className="flex flex-wrap items-center gap-x-2 gap-y-1 py-3">
             {current ? (
-              <CheckCircle2 className="size-4 text-success" aria-hidden="true" />
+              <CheckCircle2 className="size-4 shrink-0 text-ink" aria-hidden="true" />
             ) : (
               <span
-                className="inline-block size-4 rounded-full border border-line-strong"
+                className="inline-block size-4 shrink-0 rounded-full border border-line-strong"
                 aria-hidden="true"
               />
             )}
-            <span className="text-ink">
+            <span className="font-medium text-ink">
               {role === 'founder' ? s.founder.displayName : s.candidate.displayName}
             </span>
             <span className="text-ink-muted">
@@ -194,12 +199,14 @@ function ReasonAction({
   const [reason, setReason] = useState('');
   return (
     <div className="flex flex-wrap items-end gap-3">
-      <TextField
-        label={label}
-        value={reason}
-        maxLength={500}
-        onChange={(e) => setReason(e.target.value)}
-      />
+      <div className="min-w-0 flex-1 basis-64">
+        <TextField
+          label={label}
+          value={reason}
+          maxLength={500}
+          onChange={(e) => setReason(e.target.value)}
+        />
+      </div>
       <Button
         variant={danger ? 'danger' : 'secondary'}
         disabled={reason.trim().length === 0}
@@ -215,9 +222,9 @@ function ReasonAction({
 const ADD_BERRY_LINK = (
   <Link
     to="/founder/wallet"
-    className="inline-flex items-center gap-1 font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink"
+    className="inline-flex items-center gap-1 rounded-sm font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink"
   >
-    <Wallet className="size-4" aria-hidden="true" /> Add Berry
+    Add Berry
   </Link>
 );
 
@@ -238,7 +245,16 @@ function FundingError({ error, viewer }: { error: unknown; viewer: SprintView['v
   );
 }
 
-function ApprovalControls({ s, can }: { s: SprintView; can: (a: SprintAction) => boolean }) {
+function ApprovalControls({
+  s,
+  can,
+  secondary,
+}: {
+  s: SprintView;
+  can: (a: SprintAction) => boolean;
+  /** Another primary action is on screen (the terms editor): this button steps back. */
+  secondary: boolean;
+}) {
   const actions = useSprintActions(s.id);
   const [agree, setAgree] = useState(false);
   const legacyUnpaid = isNonMonetary(s.terms.compensation);
@@ -246,7 +262,7 @@ function ApprovalControls({ s, can }: { s: SprintView; can: (a: SprintAction) =>
   const mutation = sending ? actions.send : actions.approve;
   const founderShort = s.viewerRole === 'founder' && s.payment?.fundsAvailable === false;
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       {founderShort ? (
         <Alert tone="caution" title="Add Berry before approving" action={ADD_BERRY_LINK}>
           The sprint holds {formatBerry(s.payment?.amountBerry ?? 0)} from your wallet when it
@@ -265,7 +281,7 @@ function ApprovalControls({ s, can }: { s: SprintView; can: (a: SprintAction) =>
       />
       <Button
         className="self-start"
-        icon={<Send className="size-4" aria-hidden="true" />}
+        variant={secondary ? 'secondary' : 'primary'}
         disabled={!agree || legacyUnpaid}
         loading={mutation.isPending}
         onClick={() =>
@@ -282,13 +298,13 @@ function ApprovalControls({ s, can }: { s: SprintView; can: (a: SprintAction) =>
 }
 
 const PAYMENT_TONE: Record<SprintPaymentStatus, BadgeTone> = {
-  not_funded: 'neutral',
+  not_funded: 'caution',
   legacy_unpaid: 'caution',
   legacy_unfunded: 'caution',
   held: 'info',
-  released: 'brand',
+  released: 'success',
   returned: 'neutral',
-  split: 'caution',
+  split: 'neutral',
 };
 
 /** Where the sprint's Berry is: not funded, held in escrow, released, returned or split. */
@@ -304,25 +320,32 @@ function PaymentCard({
   submitted: boolean;
 }) {
   return (
-    <Card as="section" aria-labelledby="sprint-payment-heading" className="flex flex-col gap-3">
-      <CardHeader
-        title={<span id="sprint-payment-heading">Payment</span>}
-        description={SPRINT_PAID_NOTICE}
-        action={
+    <section aria-labelledby="sprint-payment-heading" className="flex flex-col gap-4">
+      <SectionTitle
+        id="sprint-payment-heading"
+        title="Payment"
+        status={
           <Badge tone={PAYMENT_TONE[p.status]}>{SPRINT_PAYMENT_STATUS_LABELS[p.status]}</Badge>
         }
+        description={SPRINT_PAID_NOTICE}
       />
-      <dl className="grid gap-3 text-sm sm:grid-cols-3">
-        <Row label="Amount">{formatBerry(p.amountBerry)}</Row>
-        {p.heldAt ? <Row label="Held since">{formatDate(p.heldAt)}</Row> : null}
-        {p.settledAt ? <Row label="Settled">{formatDate(p.settledAt)}</Row> : null}
+      <MoneySummary>
+        <MoneyRow label="Amount">
+          <CreamBerryAmount amount={p.amountBerry} />
+        </MoneyRow>
+        {p.heldAt ? <MoneyRow label="Held since">{formatDate(p.heldAt)}</MoneyRow> : null}
+        {p.settledAt ? <MoneyRow label="Settled">{formatDate(p.settledAt)}</MoneyRow> : null}
         {p.status === 'released' || p.status === 'split' ? (
-          <Row label="Paid to the contributor">{formatBerry(p.releasedBerry)}</Row>
+          <MoneyRow label="Paid to the contributor">
+            <CreamBerryAmount amount={p.releasedBerry} size="default" />
+          </MoneyRow>
         ) : null}
         {p.status === 'returned' || p.status === 'split' ? (
-          <Row label="Returned to the founder">{formatBerry(p.returnedBerry)}</Row>
+          <MoneyRow label="Returned to the founder">
+            <CreamBerryAmount amount={p.returnedBerry} size="default" />
+          </MoneyRow>
         ) : null}
-      </dl>
+      </MoneySummary>
       {p.status === 'not_funded' ? (
         <p className="text-sm text-ink-muted">
           {viewer === 'founder'
@@ -363,7 +386,7 @@ function PaymentCard({
       {p.status === 'legacy_unpaid' || p.status === 'legacy_unfunded' ? null : (
         <p className="text-xs text-ink-muted">{p.notice}</p>
       )}
-    </Card>
+    </section>
   );
 }
 
@@ -444,7 +467,7 @@ function ClaimPaymentForm({ s }: { s: SprintView }) {
   return (
     <form
       noValidate
-      className="flex max-w-xl flex-col gap-3"
+      className="flex max-w-xl flex-col gap-4"
       onSubmit={(e) => {
         e.preventDefault();
         claim.mutate(text.trim());
@@ -486,7 +509,7 @@ function SubmissionForm({ s }: { s: SprintView }) {
   const check = url ? checkSubmissionUrl(url) : null;
   return (
     <form
-      className="flex flex-col gap-3"
+      className="flex flex-col gap-5"
       onSubmit={(e) => {
         e.preventDefault();
         actions.submit.mutate({
@@ -545,7 +568,7 @@ function ReviewForm({ s }: { s: SprintView }) {
   const ready = rows.every((r) => r.outcome && r.reason.trim());
   return (
     <form
-      className="flex flex-col gap-4"
+      className="flex flex-col gap-5"
       onSubmit={(e) => {
         e.preventDefault();
         actions.review.mutate({
@@ -562,39 +585,44 @@ function ReviewForm({ s }: { s: SprintView }) {
         Review every agreed criterion against the submission. The review is final; there is no
         automatic score.
       </p>
-      {s.terms.criteria.map((c, i) => (
-        <fieldset key={c.id} className="flex flex-col gap-2 rounded-lg border border-line p-3">
-          <legend className="px-1 text-sm font-semibold text-ink">
-            Criterion {i + 1}: {c.text}
-          </legend>
-          <SelectField
-            label="Outcome"
-            value={rows[i]!.outcome}
-            onChange={(e) =>
-              setRows((p) =>
-                p.map((r, j) =>
-                  j === i ? { ...r, outcome: e.target.value as CriterionOutcome } : r,
-                ),
-              )
-            }
-          >
-            <option value="">Choose…</option>
-            {CRITERION_OUTCOMES.map((o) => (
-              <option key={o} value={o}>
-                {CRITERION_OUTCOME_LABELS[o]}
-              </option>
-            ))}
-          </SelectField>
-          <TextField
-            label="Evidence and feedback"
-            value={rows[i]!.reason}
-            maxLength={L.reviewReasonMax}
-            onChange={(e) =>
-              setRows((p) => p.map((r, j) => (j === i ? { ...r, reason: e.target.value } : r)))
-            }
-          />
-        </fieldset>
-      ))}
+      {/* One group per criterion, separated by hairlines rather than boxes. */}
+      <div className="divide-y divide-line border-y border-line">
+        {s.terms.criteria.map((c, i) => (
+          <div key={c.id} className="py-5">
+            <fieldset className="flex min-w-0 flex-col gap-4">
+              <legend className="mb-3 text-base font-semibold text-ink">
+                Criterion {i + 1}: {c.text}
+              </legend>
+              <SelectField
+                label="Outcome"
+                value={rows[i]!.outcome}
+                onChange={(e) =>
+                  setRows((p) =>
+                    p.map((r, j) =>
+                      j === i ? { ...r, outcome: e.target.value as CriterionOutcome } : r,
+                    ),
+                  )
+                }
+              >
+                <option value="">Choose…</option>
+                {CRITERION_OUTCOMES.map((o) => (
+                  <option key={o} value={o}>
+                    {CRITERION_OUTCOME_LABELS[o]}
+                  </option>
+                ))}
+              </SelectField>
+              <TextField
+                label="Evidence and feedback"
+                value={rows[i]!.reason}
+                maxLength={L.reviewReasonMax}
+                onChange={(e) =>
+                  setRows((p) => p.map((r, j) => (j === i ? { ...r, reason: e.target.value } : r)))
+                }
+              />
+            </fieldset>
+          </div>
+        ))}
+      </div>
       <TextAreaField
         label="Overall feedback (optional)"
         value={summary}
@@ -618,7 +646,7 @@ function AcknowledgeForm({ s }: { s: SprintView }) {
   const actions = useSprintActions(s.id);
   const [note, setNote] = useState('');
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <p className="text-sm text-ink-muted">{ACKNOWLEDGEMENT_NOTICE}</p>
       <TextAreaField
         label="Disagreement note (optional)"
@@ -643,6 +671,49 @@ function AcknowledgeForm({ s }: { s: SprintView }) {
   );
 }
 
+const OUTCOME_TONE: Record<CriterionOutcome, BadgeTone> = {
+  met: 'success',
+  partially_met: 'caution',
+  not_met: 'danger',
+};
+
+/**
+ * One part of the sprint record: open text while there is nothing for the viewer to do in it,
+ * a card while it holds the viewer's next action (a form or a decision).
+ */
+function SprintSection({
+  id,
+  title,
+  description,
+  status,
+  action,
+  acting,
+  children,
+}: {
+  id: string;
+  title: ReactNode;
+  description?: ReactNode;
+  status?: ReactNode;
+  action?: ReactNode;
+  acting: boolean;
+  children: ReactNode;
+}) {
+  const heading = (
+    <SectionTitle id={id} title={title} description={description} status={status} action={action} />
+  );
+  return acting ? (
+    <Card as="section" aria-labelledby={id} className="flex flex-col gap-5">
+      {heading}
+      {children}
+    </Card>
+  ) : (
+    <section aria-labelledby={id} className="flex flex-col gap-4">
+      {heading}
+      {children}
+    </section>
+  );
+}
+
 function Body({ s }: { s: SprintView }) {
   const actions = useSprintActions(s.id);
   const [editing, setEditing] = useState(false);
@@ -655,12 +726,13 @@ function Body({ s }: { s: SprintView }) {
   const terminal = ['completed', 'rejected', 'cancelled'].includes(s.status);
 
   return (
-    <div className="flex flex-col gap-6">
-      <Card as="section" aria-labelledby="sprint-heading">
-        <CardHeader
-          title={<span id="sprint-heading">Trial sprint</span>}
+    <div className="flex flex-col gap-10">
+      <section aria-labelledby="sprint-heading" className="flex flex-col gap-4">
+        <SectionTitle
+          id="sprint-heading"
+          title="Trial sprint"
+          status={<SprintStatusBadge status={s.status} />}
           description={`Version ${s.version} · proposed by the ${s.proposerRole}`}
-          action={<SprintStatusBadge status={s.status} />}
         />
         {s.terminalReason && s.status !== 'completed' ? (
           <Alert tone="caution" title={SPRINT_TERMINAL_REASON_LABELS[s.terminalReason]}>
@@ -669,16 +741,16 @@ function Body({ s }: { s: SprintView }) {
               : 'The record below is kept for both of you.'}
           </Alert>
         ) : null}
-        <dl className="mt-3 grid gap-3 text-sm sm:grid-cols-3">
-          <Row label="Work deadline">{formatDate(s.terms.deadline)}</Row>
+        <FactList>
+          <Fact label="Work deadline">{formatDate(s.terms.deadline)}</Fact>
           {s.reviewDueAt && s.status === 'submitted' ? (
-            <Row label="Review due">{formatDate(s.reviewDueAt)}</Row>
+            <Fact label="Review due">{formatDate(s.reviewDueAt)}</Fact>
           ) : null}
           {s.acknowledgementDueAt && s.status === 'reviewed' ? (
-            <Row label="Acknowledgements due">{formatDate(s.acknowledgementDueAt)}</Row>
+            <Fact label="Acknowledgements due">{formatDate(s.acknowledgementDueAt)}</Fact>
           ) : null}
-        </dl>
-      </Card>
+        </FactList>
+      </section>
 
       {s.payment ? (
         <PaymentCard
@@ -698,10 +770,15 @@ function Body({ s }: { s: SprintView }) {
         </Alert>
       ) : null}
 
-      <Card as="section" aria-labelledby="terms-heading">
-        <CardHeader
-          title={<span id="terms-heading">Terms</span>}
-          description={`Terms fingerprint ${short(s.termsHash)}`}
+      <section aria-labelledby="terms-heading" className="flex flex-col gap-4">
+        <SectionTitle
+          id="terms-heading"
+          title="Terms"
+          description={
+            <>
+              Terms fingerprint <span className="font-mono">{short(s.termsHash)}</span>
+            </>
+          }
           action={
             can('edit') && !editing ? (
               <Button variant="secondary" size="sm" onClick={() => setEditing(true)}>
@@ -737,36 +814,49 @@ function Body({ s }: { s: SprintView }) {
           <TermsView s={s} />
         )}
         {earlier.length > 0 && !editing ? (
-          <section aria-labelledby="diff-heading" className="mt-5 border-t border-line pt-4">
+          <section
+            aria-labelledby="diff-heading"
+            className="mt-2 flex flex-col gap-3 border-t border-line pt-5"
+          >
             <div className="flex flex-wrap items-end justify-between gap-3">
-              <h3 id="diff-heading" className="font-semibold text-ink">
+              <h3 id="diff-heading" className="text-base font-semibold text-ink">
                 Changes since an earlier version
               </h3>
-              <SelectField
-                label="Compare with"
-                value={String(compareTo?.version ?? '')}
-                onChange={(e) => setCompare(Number(e.target.value))}
-              >
-                {earlier.map((h) => (
-                  <option key={h.version} value={h.version}>
-                    Version {h.version} ({formatDate(h.changedAt)})
-                  </option>
-                ))}
-              </SelectField>
+              <div className="w-full sm:w-64">
+                <SelectField
+                  label="Compare with"
+                  value={String(compareTo?.version ?? '')}
+                  onChange={(e) => setCompare(Number(e.target.value))}
+                >
+                  {earlier.map((h) => (
+                    <option key={h.version} value={h.version}>
+                      Version {h.version} ({formatDate(h.changedAt)})
+                    </option>
+                  ))}
+                </SelectField>
+              </div>
             </div>
-            <p className="mb-2 mt-1 text-sm text-ink-muted">
+            <p className="text-sm text-ink-muted">
               Any change creates a new version and clears earlier approvals.
             </p>
             {compareTo ? <VersionDiff from={compareTo.terms} to={s.terms} /> : null}
           </section>
         ) : null}
-      </Card>
+      </section>
 
-      <Card as="section" aria-labelledby="approvals-heading" className="flex flex-col gap-4">
-        <CardHeader title={<span id="approvals-heading">Approvals</span>} />
+      <SprintSection
+        id="approvals-heading"
+        title="Approvals"
+        acting={can('send') || can('approve') || can('reject')}
+      >
         <Approvals s={s} />
         {can('send') || can('approve') ? (
-          <ApprovalControls key={`${s.version}:${s.termsHash}`} s={s} can={can} />
+          <ApprovalControls
+            key={`${s.version}:${s.termsHash}`}
+            s={s}
+            can={can}
+            secondary={editing}
+          />
         ) : null}
         {s.status === 'awaiting_approval' && !can('approve') && !terminal ? (
           <p className="text-sm text-ink-muted">
@@ -782,13 +872,16 @@ function Body({ s }: { s: SprintView }) {
           />
         ) : null}
         <MutationError error={actions.reject.error} />
-      </Card>
+      </SprintSection>
 
       {s.status === 'active' || s.submission ? (
-        <Card as="section" aria-labelledby="submission-heading" className="flex flex-col gap-3">
-          <CardHeader title={<span id="submission-heading">Submission</span>} />
+        <SprintSection
+          id="submission-heading"
+          title="Submission"
+          acting={!s.submission && can('submit')}
+        >
           {s.submission ? (
-            <div className="flex flex-col gap-2 text-sm">
+            <div className="flex flex-col gap-2 border-y border-line py-4 text-sm">
               <ExternalLink url={s.submission.url} label="Submitted link" />
               {s.submission.note ? (
                 <p className="whitespace-pre-wrap text-ink">{s.submission.note}</p>
@@ -800,27 +893,28 @@ function Body({ s }: { s: SprintView }) {
           ) : (
             <p className="text-sm text-ink-muted">The candidate has not submitted yet.</p>
           )}
-        </Card>
+        </SprintSection>
       ) : null}
 
       {s.status === 'submitted' || s.review ? (
-        <Card as="section" aria-labelledby="review-heading" className="flex flex-col gap-3">
-          <CardHeader title={<span id="review-heading">Review</span>} />
+        <SprintSection id="review-heading" title="Review" acting={!s.review && can('review')}>
           {s.review ? (
-            <div className="flex flex-col gap-3 text-sm">
+            <div className="flex flex-col gap-4 text-sm">
               <p className="text-ink">
                 Overall:{' '}
-                <Badge tone="info">{CRITERION_OUTCOME_LABELS[s.review.overallOutcome]}</Badge>{' '}
+                <Badge tone={OUTCOME_TONE[s.review.overallOutcome]}>
+                  {CRITERION_OUTCOME_LABELS[s.review.overallOutcome]}
+                </Badge>{' '}
                 <span className="text-ink-muted">· reviewed {formatDate(s.review.reviewedAt)}</span>
               </p>
-              <ul className="flex flex-col gap-2">
+              <ul className="divide-y divide-line border-y border-line">
                 {s.review.criteriaResults.map((r) => (
-                  <li key={r.criterionId} className="rounded-lg bg-surface-sunk p-3">
+                  <li key={r.criterionId} className="py-3">
                     <p className="font-medium text-ink">
                       {s.terms.criteria.find((c) => c.id === r.criterionId)?.text}:{' '}
                       {CRITERION_OUTCOME_LABELS[r.outcome]}
                     </p>
-                    <p className="text-ink-muted">{r.reason}</p>
+                    <p className="mt-0.5 text-ink-muted">{r.reason}</p>
                   </li>
                 ))}
               </ul>
@@ -833,18 +927,20 @@ function Body({ s }: { s: SprintView }) {
           ) : (
             <p className="text-sm text-ink-muted">Waiting for the founder’s review.</p>
           )}
-        </Card>
+        </SprintSection>
       ) : null}
 
       {s.review ? (
-        <Card as="section" aria-labelledby="ack-heading" className="flex flex-col gap-3">
-          <CardHeader title={<span id="ack-heading">Acknowledgements</span>} />
-          <ul className="flex flex-col gap-1 text-sm">
+        <SprintSection id="ack-heading" title="Acknowledgements" acting={can('acknowledge')}>
+          <ul className="divide-y divide-line border-y border-line text-sm">
             {(['founder', 'candidate'] as const).map((role) => {
               const a = s.acknowledgements.find((x) => x.role === role);
               return (
-                <li key={role} className="text-ink">
-                  {role === 'founder' ? s.founder.displayName : s.candidate.displayName}:{' '}
+                <li key={role} className="py-3 text-ink">
+                  <span className="font-medium">
+                    {role === 'founder' ? s.founder.displayName : s.candidate.displayName}
+                  </span>
+                  :{' '}
                   {a
                     ? `acknowledged ${formatDate(a.at)}${a.disagreementNote ? ` — “${a.disagreementNote}”` : ''}`
                     : 'not yet'}
@@ -853,35 +949,37 @@ function Body({ s }: { s: SprintView }) {
             })}
           </ul>
           {can('acknowledge') ? <AcknowledgeForm s={s} /> : null}
-        </Card>
+        </SprintSection>
       ) : null}
 
       {can('claim_payment') ? (
-        <Card as="section" aria-labelledby="claim-heading" className="flex flex-col gap-3">
-          <CardHeader
-            title={<span id="claim-heading">Claim payment for work done</span>}
-            description={`The founder ended the sprint before you submitted. If you already did some of the work, claim payment for it before ${s.payment?.claimDeadline ? formatDate(s.payment.claimDeadline) : 'the claim window closes'}; the Berry stays held until a CoFoundry administrator decides.`}
-          />
+        <SprintSection
+          id="claim-heading"
+          title="Claim payment for work done"
+          description={`The founder ended the sprint before you submitted. If you already did some of the work, claim payment for it before ${s.payment?.claimDeadline ? formatDate(s.payment.claimDeadline) : 'the claim window closes'}; the Berry stays held until a CoFoundry administrator decides.`}
+          acting
+        >
           <ClaimPaymentForm s={s} />
-        </Card>
+        </SprintSection>
       ) : null}
 
       {can('cancel') ? (
-        <Card as="section" aria-labelledby="cancel-heading" className="flex flex-col gap-3">
-          <CardHeader
-            title={<span id="cancel-heading">Cancel the sprint</span>}
-            description={`Either of you can cancel until it is completed, including for a scope dispute. Cancelling ends the match; the record is kept. ${
-              s.payment && s.payment.status !== 'held'
-                ? 'No Berry is held for this sprint.'
-                : !s.submittedAt
-                  ? s.viewerRole === 'founder'
-                    ? 'The work has started but isn’t submitted, so the held Berry stays held for a few days after you cancel (or end the match): the contributor can claim payment for work already done, and without a claim it comes back to you.'
-                    : 'If you cancel before submitting, the held Berry goes back to the founder unless a report about this sprint is open.'
-                  : s.viewerRole === 'founder'
-                    ? 'The work was delivered, so the held Berry is paid to the contributor unless a dispute is open.'
-                    : 'The work was delivered: if you cancel now, the held Berry stays held until a CoFoundry administrator reviews the sprint.'
-            }`}
-          />
+        <SprintSection
+          id="cancel-heading"
+          title="Cancel the sprint"
+          description={`Either of you can cancel until it is completed, including for a scope dispute. Cancelling ends the match; the record is kept. ${
+            s.payment && s.payment.status !== 'held'
+              ? 'No Berry is held for this sprint.'
+              : !s.submittedAt
+                ? s.viewerRole === 'founder'
+                  ? 'The work has started but isn’t submitted, so the held Berry stays held for a few days after you cancel (or end the match): the contributor can claim payment for work already done, and without a claim it comes back to you.'
+                  : 'If you cancel before submitting, the held Berry goes back to the founder unless a report about this sprint is open.'
+                : s.viewerRole === 'founder'
+                  ? 'The work was delivered, so the held Berry is paid to the contributor unless a dispute is open.'
+                  : 'The work was delivered: if you cancel now, the held Berry stays held until a CoFoundry administrator reviews the sprint.'
+          }`}
+          acting
+        >
           <ReasonAction
             label="Reason for cancelling"
             button="Cancel sprint"
@@ -890,13 +988,13 @@ function Body({ s }: { s: SprintView }) {
             onRun={(reason) => actions.cancel.mutate({ reason })}
           />
           <MutationError error={actions.cancel.error} />
-        </Card>
+        </SprintSection>
       ) : null}
 
-      <Card as="section" aria-labelledby="sprint-timeline">
-        <CardHeader title={<span id="sprint-timeline">Sprint history</span>} />
+      <section aria-labelledby="sprint-timeline" className="flex flex-col gap-4">
+        <SectionTitle id="sprint-timeline" title="Sprint history" />
         <Timeline entries={s.timeline} />
-        <div className="mt-4">
+        <div className="border-t border-line pt-4">
           <ReportControl
             targetType="sprint"
             targetId={s.id}
@@ -904,7 +1002,7 @@ function Body({ s }: { s: SprintView }) {
             defaultCategory="sprint_dispute"
           />
         </div>
-      </Card>
+      </section>
     </div>
   );
 }

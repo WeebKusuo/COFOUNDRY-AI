@@ -9,10 +9,21 @@ import {
 import { Alert, Button, SelectField, TextAreaField, TextField } from '../../components/ui';
 import { ApiError, newIdempotencyKey } from '../../lib/api/client';
 import { useAuth } from '../../lib/auth';
+import { cn } from '../../lib/cn';
 import { formatDate } from '../briefs/status';
-import { Row, fieldError } from '../collaboration/parts';
+import { fieldError } from '../collaboration/parts';
 import { PrivilegedQueryState } from '../account/SecurityPage';
-import { ACCOUNT_PATH, AdminError, BILLING_REASON, EXTEND_DAYS } from './common';
+import {
+  ACCOUNT_PATH,
+  AdminError,
+  BILLING_REASON,
+  DataTable,
+  Detail,
+  DetailList,
+  EXTEND_DAYS,
+  PANEL,
+  cell,
+} from './common';
 import { useExtendPlan, useFounderPlan, useReturnInterviewRequest } from './api';
 
 const SUBSCRIPTION_LABELS: Record<SubscriptionView['status'], string> = {
@@ -34,8 +45,8 @@ export function FounderPlan({ userId }: { userId: string }) {
   const query = useFounderPlan(userId);
   const { user: me } = useAuth();
   return (
-    <div className="flex flex-col gap-3 border-t border-line pt-4">
-      <h3 className="font-semibold text-ink">Founder plan</h3>
+    <div className="flex flex-col gap-5">
+      <h3 className="text-base font-semibold text-ink">Founder plan</h3>
       <PrivilegedQueryState
         query={query}
         accountPath={ACCOUNT_PATH}
@@ -50,10 +61,10 @@ export function FounderPlan({ userId }: { userId: string }) {
                 administrator.
               </p>
             ) : (
-              <>
+              <div className="grid items-start gap-6 lg:grid-cols-2">
                 <ExtendPlanForm userId={userId} />
                 {p.usage.length > 0 ? <ReturnRequestForm userId={userId} usage={p.usage} /> : null}
-              </>
+              </div>
             )}
           </>
         )}
@@ -67,106 +78,98 @@ function PlanSummary({ p }: { p: AdminPlanView }) {
   const sub = plan.subscription;
   return (
     <>
-      <dl className="grid gap-3 text-sm sm:grid-cols-3">
-        <Row label="Plan">{plan.plan === 'subscribed' ? 'Founder plan' : 'Free'}</Row>
-        <Row label="Allowance">{interviewAllowanceText(plan)}</Row>
-        <Row label="Free requests used">
+      <DetailList columns={3}>
+        <Detail label="Plan">{plan.plan === 'subscribed' ? 'Founder plan' : 'Free'}</Detail>
+        <Detail label="Allowance">{interviewAllowanceText(plan)}</Detail>
+        <Detail label="Free requests used">
           {plan.freeUsed} of {plan.freeQuota}
-        </Row>
-        <Row label="Paid period">{SUBSCRIPTION_LABELS[sub.status] ?? sub.status}</Row>
-        <Row label="Period">
+        </Detail>
+        <Detail label="Paid period">{SUBSCRIPTION_LABELS[sub.status] ?? sub.status}</Detail>
+        <Detail label="Period">
           {sub.currentPeriodStart || sub.currentPeriodEnd
             ? `${formatDate(sub.currentPeriodStart)} – ${formatDate(sub.currentPeriodEnd)}`
             : '—'}
-        </Row>
-        <Row label="Requests this period">
+        </Detail>
+        <Detail label="Requests this period">
           {plan.plan !== 'subscribed'
             ? '—'
             : plan.periodQuota === null
               ? `${plan.periodUsed} (no limit)`
               : `${plan.periodUsed} of ${plan.periodQuota}`}
-        </Row>
-        <Row label="Plan payments" wide>
+        </Detail>
+        <Detail label="Plan payments" wide>
           {p.appliedOrderIds.length ? (
             <span className="font-mono text-xs break-all">{p.appliedOrderIds.join(', ')}</span>
           ) : (
             'None'
           )}
-        </Row>
-      </dl>
+        </Detail>
+      </DetailList>
       {p.grants.length > 0 ? (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <caption className="mb-1 text-left text-ink-muted">Extensions granted</caption>
-            <thead className="label-mono text-ink-muted">
-              <tr>
-                <th scope="col" className="py-1 pr-3">
-                  Granted
-                </th>
-                <th scope="col" className="py-1 pr-3">
-                  Days
-                </th>
-                <th scope="col" className="py-1 pr-3">
-                  Plan end after it
-                </th>
-                <th scope="col" className="py-1 pr-3">
-                  By
-                </th>
-                <th scope="col" className="py-1">
-                  Reason
-                </th>
+        <DataTable caption="Extensions granted">
+          <thead className={cell.head}>
+            <tr>
+              <th scope="col" className={cell.th}>
+                Granted
+              </th>
+              <th scope="col" className={cn(cell.th, 'text-right')}>
+                Days
+              </th>
+              <th scope="col" className={cell.th}>
+                Plan end after it
+              </th>
+              <th scope="col" className={cell.th}>
+                By
+              </th>
+              <th scope="col" className={cell.th}>
+                Reason
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {p.grants.map((g) => (
+              <tr key={g.id} className={cn(cell.row, 'align-top')}>
+                <td className={cn(cell.td, cell.time)}>{formatDate(g.at)}</td>
+                <td className={cn(cell.td, cell.num)}>{g.days}</td>
+                <td className={cn(cell.td, cell.stamp)}>{formatDate(g.periodEnd)}</td>
+                <td className={cn(cell.td, cell.id)}>{g.byUserId ?? '—'}</td>
+                <td className={cn(cell.td, 'min-w-48')}>{g.reason || '—'}</td>
               </tr>
-            </thead>
-            <tbody>
-              {p.grants.map((g) => (
-                <tr key={g.id} className="border-t border-line align-top">
-                  <td className="py-1 pr-3 text-ink-muted">{formatDate(g.at)}</td>
-                  <td className="tabular py-1 pr-3">{g.days}</td>
-                  <td className="py-1 pr-3">{formatDate(g.periodEnd)}</td>
-                  <td className="py-1 pr-3 font-mono text-xs">{g.byUserId ?? '—'}</td>
-                  <td className="py-1">{g.reason || '—'}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </DataTable>
       ) : null}
       {p.usage.length === 0 ? (
         <p className="text-sm text-ink-muted">No interview requests charged.</p>
       ) : (
-        <div className="overflow-x-auto">
-          <table className="w-full text-left text-sm">
-            <caption className="mb-1 text-left text-ink-muted">
-              Recent interview requests charged
-            </caption>
-            <thead className="label-mono text-ink-muted">
-              <tr>
-                <th scope="col" className="py-1 pr-3">
-                  Charged
-                </th>
-                <th scope="col" className="py-1 pr-3">
-                  Counted against
-                </th>
-                <th scope="col" className="py-1 pr-3">
-                  Interview id
-                </th>
-                <th scope="col" className="py-1">
-                  Period start
-                </th>
+        <DataTable caption="Recent interview requests charged">
+          <thead className={cell.head}>
+            <tr>
+              <th scope="col" className={cell.th}>
+                Charged
+              </th>
+              <th scope="col" className={cell.th}>
+                Counted against
+              </th>
+              <th scope="col" className={cell.th}>
+                Interview id
+              </th>
+              <th scope="col" className={cell.th}>
+                Period start
+              </th>
+            </tr>
+          </thead>
+          <tbody>
+            {p.usage.map((r) => (
+              <tr key={r.interviewId} className={cell.row}>
+                <td className={cn(cell.td, cell.time)}>{formatDate(r.at)}</td>
+                <td className={cell.td}>{sourceLabel(r.source)}</td>
+                <td className={cn(cell.td, cell.id)}>{r.interviewId}</td>
+                <td className={cn(cell.td, cell.stamp)}>{formatDate(r.periodStart)}</td>
               </tr>
-            </thead>
-            <tbody>
-              {p.usage.map((r) => (
-                <tr key={r.interviewId} className="border-t border-line">
-                  <td className="py-1 pr-3 text-ink-muted">{formatDate(r.at)}</td>
-                  <td className="py-1 pr-3">{sourceLabel(r.source)}</td>
-                  <td className="py-1 pr-3 font-mono text-xs">{r.interviewId}</td>
-                  <td className="py-1">{formatDate(r.periodStart)}</td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </DataTable>
       )}
     </>
   );
@@ -217,13 +220,15 @@ function ExtendPlanForm({ userId }: { userId: string }) {
       noValidate
       onSubmit={onSubmit}
       aria-label="Extend the founder plan"
-      className="flex max-w-xl flex-col gap-3 rounded-sm border border-line p-4"
+      className={cn(PANEL, 'flex min-w-0 flex-col gap-4')}
     >
-      <h4 className="font-semibold text-ink">Extend plan</h4>
-      <p className="text-sm text-ink-muted">
-        Adds days to the active plan, or starts one today. No payment is taken; the founder is
-        emailed.
-      </p>
+      <div>
+        <h4 className="font-semibold text-ink">Extend plan</h4>
+        <p className="mt-1 text-sm text-ink-muted">
+          Adds days to the active plan, or starts one today. No payment is taken; the founder is
+          emailed.
+        </p>
+      </div>
       <TextField
         label="Days to add"
         inputMode="numeric"
@@ -290,13 +295,15 @@ function ReturnRequestForm({ userId, usage }: { userId: string; usage: AdminPlan
       noValidate
       onSubmit={onSubmit}
       aria-label="Return an interview request"
-      className="flex max-w-xl flex-col gap-3 rounded-sm border border-line p-4"
+      className={cn(PANEL, 'flex min-w-0 flex-col gap-4')}
     >
-      <h4 className="font-semibold text-ink">Return request</h4>
-      <p className="text-sm text-ink-muted">
-        Gives one charged interview request back, for example an invitation the platform could not
-        run. The founder is emailed.
-      </p>
+      <div>
+        <h4 className="font-semibold text-ink">Return request</h4>
+        <p className="mt-1 text-sm text-ink-muted">
+          Gives one charged interview request back, for example an invitation the platform could not
+          run. The founder is emailed.
+        </p>
+      </div>
       <SelectField
         label="Interview request"
         value={selected}

@@ -46,7 +46,12 @@ export function Tabs({
 
   return (
     <div>
-      <div role="tablist" aria-label={label} className="flex gap-1 border-b border-line">
+      {/* Long or many tabs scroll inside the tab row on narrow screens instead of the page. */}
+      <div
+        role="tablist"
+        aria-label={label}
+        className="flex gap-1 overflow-x-auto shadow-[inset_0_-1px_0_var(--c-line)] [scrollbar-width:thin]"
+      >
         {items.map((item, index) => {
           const selected = item.id === active?.id;
           return (
@@ -64,15 +69,15 @@ export function Tabs({
               onClick={() => onChange(item.id)}
               onKeyDown={(e) => onKeyDown(e, index)}
               className={cn(
-                'label-mono -mb-px inline-flex items-center gap-2 border-b-2 px-3 py-3',
+                'inline-flex shrink-0 items-center gap-2 border-b-2 px-3 py-3 text-sm font-medium whitespace-nowrap transition-colors focus-visible:-outline-offset-2',
                 selected
-                  ? 'border-ink text-ink'
+                  ? 'border-brand text-ink'
                   : 'border-transparent text-ink-muted hover:text-ink',
               )}
             >
               {item.label}
               {item.count !== undefined ? (
-                <span className="tabular rounded-sm border border-line px-1.5 text-ink-muted">
+                <span className="tabular rounded-sm bg-surface-sunk px-1.5 font-mono text-xs text-ink-muted">
                   {item.count}
                 </span>
               ) : null}
@@ -88,7 +93,9 @@ export function Tabs({
           aria-labelledby={`${base}-tab-${active.id}`}
           // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex
           tabIndex={0}
-          className="pt-5"
+          // The tab row's line already tops the panel: a list or note that opens the panel drops
+          // its own top hairline so the two lines don't stack.
+          className="pt-5 [&>dl:first-child]:border-t-0 [&>ol:first-child]:border-t-0 [&>p:first-child]:border-t-0 [&>ul:first-child]:border-t-0"
         >
           {active.content}
         </div>

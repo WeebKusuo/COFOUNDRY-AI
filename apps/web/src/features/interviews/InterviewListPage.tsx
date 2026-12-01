@@ -1,6 +1,6 @@
 import { Link } from 'react-router';
 import { ClipboardList } from 'lucide-react';
-import { Card, EmptyState, QueryState } from '../../components/ui';
+import { EmptyState, PageHeader, QueryState } from '../../components/ui';
 import { formatDate } from '../briefs/status';
 import { useInterviews } from './api';
 import { EvaluationBadge, InterviewStatusBadge } from './status';
@@ -18,25 +18,23 @@ export function InterviewListPage({
   const founder = role === 'founder';
   const base = founder ? '/founder/interviews' : '/candidate/inbox';
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col">
       {embedded ? null : (
-        <div>
-          <h1 className="text-2xl font-bold text-ink sm:text-3xl">
-            {founder ? 'Interviews' : 'Inbox'}
-          </h1>
-          <p className="mt-1 text-ink-muted">
-            {founder
+        <PageHeader
+          title={founder ? 'Interviews' : 'Inbox'}
+          description={
+            founder
               ? 'Invitations you sent from your candidate results, their progress and the reports.'
-              : 'Interview invitations from founders. Each invitation expires 7 days after it was sent.'}
-          </p>
-        </div>
+              : 'Interview invitations from founders. Each invitation expires 7 days after it was sent.'
+          }
+        />
       )}
       <QueryState
         query={query}
         isEmpty={(d) => d.length === 0}
         empty={
           <EmptyState
-            icon={<ClipboardList className="size-6" aria-hidden="true" />}
+            icon={<ClipboardList className="size-5" aria-hidden="true" />}
             title="No invitations yet"
           >
             {founder
@@ -46,27 +44,31 @@ export function InterviewListPage({
         }
       >
         {(items) => (
-          <ul className="flex flex-col gap-3">
+          <ul className="divide-y divide-line border-y border-line">
             {items.map((i) => (
-              <li key={i.id}>
-                <Card className="flex flex-wrap items-center justify-between gap-3">
-                  <div className="min-w-0">
-                    <h2 className="text-base font-semibold text-ink">
-                      <Link to={`${base}/${i.id}`} className="hover:underline">
-                        {founder ? i.candidate.displayName : i.briefTitle}
-                      </Link>
-                    </h2>
-                    <p className="text-sm text-ink-muted">
-                      {founder ? i.briefTitle : `From ${i.founder.displayName}`} · invited{' '}
-                      {formatDate(i.invitedAt)}
-                      {i.status === 'invited' ? ` · expires ${formatDate(i.expiresAt)}` : ''}
-                    </p>
-                  </div>
-                  <div className="flex flex-wrap gap-2">
-                    <InterviewStatusBadge status={i.status} />
-                    <EvaluationBadge status={i.evaluationStatus} />
-                  </div>
-                </Card>
+              <li
+                key={i.id}
+                className="flex flex-wrap items-center justify-between gap-x-6 gap-y-2 py-4"
+              >
+                <div className="min-w-0">
+                  <h2 className="text-base font-semibold text-ink">
+                    <Link
+                      to={`${base}/${i.id}`}
+                      className="rounded-sm decoration-line-strong underline-offset-4 hover:underline"
+                    >
+                      {founder ? i.candidate.displayName : i.briefTitle}
+                    </Link>
+                  </h2>
+                  <p className="mt-0.5 text-sm text-ink-muted">
+                    {founder ? i.briefTitle : `From ${i.founder.displayName}`} · invited{' '}
+                    {formatDate(i.invitedAt)}
+                    {i.status === 'invited' ? ` · expires ${formatDate(i.expiresAt)}` : ''}
+                  </p>
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  <InterviewStatusBadge status={i.status} />
+                  <EvaluationBadge status={i.evaluationStatus} />
+                </div>
               </li>
             ))}
           </ul>

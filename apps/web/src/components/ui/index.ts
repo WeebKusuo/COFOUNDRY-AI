@@ -1,4 +1,5 @@
 export { Alert, type AlertTone } from './Alert';
+export { PageHeader } from './PageHeader';
 export { Badge, type BadgeTone } from './Badge';
 export { Button, ButtonLink, buttonClasses, type ButtonProps, type ButtonVariant } from './Button';
 export { Card, CardHeader } from './Card';

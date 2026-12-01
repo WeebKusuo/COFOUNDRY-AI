@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { Link, useSearchParams } from 'react-router';
-import { Clock, FileText, RefreshCw, Search, Users } from 'lucide-react';
+import { Clock, FileText, RefreshCw, Search } from 'lucide-react';
 import {
   GATE_LABELS,
   MATCH_LIMITATION_NOTICE,
@@ -17,6 +17,7 @@ import {
   EmptyState,
   ErrorState,
   LoadingState,
+  PageHeader,
   SelectField,
 } from '../../components/ui';
 import { useMyBriefs } from '../briefs/api';
@@ -24,6 +25,7 @@ import { formatDate } from '../briefs/status';
 import { CandidateCard } from './CandidateCard';
 import { useRecommendations, useRunSearch } from './api';
 import { useInterviews } from '../interviews/api';
+import { cn } from '../../lib/cn';
 import { InterviewAllowance } from '../billing/InterviewAllowance';
 
 export function RecommendationsPage() {
@@ -34,60 +36,64 @@ export function RecommendationsPage() {
   const selected = open.find((b) => b.id === requested) ?? open[0] ?? null;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="max-w-3xl">
-        <h1 className="text-2xl font-bold text-ink sm:text-3xl">Candidates</h1>
-        <p className="mt-2 text-ink-muted">
-          Ranked by the deterministic match-v3.0 rules against one of your open briefs. Every factor
-          is shown; nothing is decided by AI.
-        </p>
-        <p className="mt-3 flex flex-wrap items-center gap-2 text-sm text-ink-muted">
-          Each interview invitation uses one request: <InterviewAllowance withLink />
-        </p>
+    <>
+      <PageHeader
+        title="Candidates"
+        description={
+          <>
+            Ranked by the deterministic match-v3.0 rules against one of your open briefs. Every
+            factor is shown; nothing is decided by AI.
+            <span className="mt-3 flex flex-wrap items-center gap-2 text-sm">
+              Each interview invitation uses one request: <InterviewAllowance withLink />
+            </span>
+          </>
+        }
+      />
+      <div className="flex flex-col gap-8">
+        {briefs.isPending ? (
+          <LoadingState label="Loading your briefs" />
+        ) : briefs.isError ? (
+          <ErrorState
+            error={briefs.error}
+            onRetry={() => void briefs.refetch()}
+            retrying={briefs.isFetching}
+          />
+        ) : !selected ? (
+          <EmptyState
+            icon={<FileText className="size-5" aria-hidden="true" />}
+            title="No open brief to match"
+            action={
+              <Link
+                to="/founder/briefs"
+                className="font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink"
+              >
+                Go to your briefs
+              </Link>
+            }
+          >
+            Publish a brief first. Matching uses its required skills, team levels, time and
+            interests.
+          </EmptyState>
+        ) : (
+          <>
+            <div className="max-w-md">
+              <SelectField
+                label="Brief"
+                value={selected.id}
+                onChange={(e) => setParams({ brief: e.target.value }, { replace: true })}
+              >
+                {open.map((b) => (
+                  <option key={b.id} value={b.id}>
+                    {b.title}
+                  </option>
+                ))}
+              </SelectField>
+            </div>
+            <Results key={selected.id} briefId={selected.id} />
+          </>
+        )}
       </div>
-
-      {briefs.isPending ? (
-        <LoadingState label="Loading your briefs" />
-      ) : briefs.isError ? (
-        <ErrorState
-          error={briefs.error}
-          onRetry={() => void briefs.refetch()}
-          retrying={briefs.isFetching}
-        />
-      ) : !selected ? (
-        <EmptyState
-          icon={<FileText className="size-5" aria-hidden="true" />}
-          title="No open brief to match"
-          action={
-            <Link
-              to="/founder/briefs"
-              className="font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink"
-            >
-              Go to your briefs
-            </Link>
-          }
-        >
-          Publish a brief first. Matching uses its required skills, team levels, time and interests.
-        </EmptyState>
-      ) : (
-        <>
-          <div className="max-w-xl">
-            <SelectField
-              label="Brief"
-              value={selected.id}
-              onChange={(e) => setParams({ brief: e.target.value }, { replace: true })}
-            >
-              {open.map((b) => (
-                <option key={b.id} value={b.id}>
-                  {b.title}
-                </option>
-              ))}
-            </SelectField>
-          </div>
-          <Results key={selected.id} briefId={selected.id} />
-        </>
-      )}
-    </div>
+    </>
   );
 }
 
@@ -144,13 +150,13 @@ function Results({ briefId }: { briefId: string }) {
   }
 
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-10">
       {runError ? <Alert tone="danger" title={runError} live /> : null}
       {!batch ? (
-        <Card className="flex flex-col items-start gap-4">
+        <Card className="flex flex-col items-start gap-5">
           <div>
             <h2 className="text-lg font-semibold text-ink">No current results</h2>
-            <p className="mt-1 text-ink-muted">
+            <p className="mt-1 max-w-[68ch] text-ink-muted">
               {latest.data?.kind === 'none' ? latest.data.message : null} Results are kept for 15
               minutes and re-checked against candidates’ current profiles and consent.
             </p>
@@ -196,7 +202,7 @@ function Results({ briefId }: { briefId: string }) {
             usable={!expired}
             invite={{ briefId, batchId: batch.batchId, byCandidate }}
           />
-          <p className="text-sm text-ink-muted">{MATCH_LIMITATION_NOTICE}</p>
+          <p className="max-w-[68ch] text-sm text-ink-muted">{MATCH_LIMITATION_NOTICE}</p>
         </>
       )}
     </div>
@@ -215,14 +221,24 @@ function BatchSummary({
   refreshing: boolean;
 }) {
   const gates = batch.exclusions.gates.filter((g) => g.count > 0);
+  const counts: Array<{ label: string; value: number }> = [
+    { label: 'Recommended', value: batch.recommendations.length },
+    { label: 'Provisional', value: batch.provisional.length },
+    { label: 'Near matches', value: batch.nearMatches.length },
+  ];
   return (
-    <Card as="section" aria-label="Search summary" className="flex flex-col gap-4 shadow-none">
+    <section aria-label="Search summary" className="flex flex-col gap-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <div className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 text-sm text-ink-muted">
           <Badge tone="neutral">{batch.algorithmVersion}</Badge>
-          <span>Generated {formatDate(batch.generatedAt)}</span>
-          <span className="inline-flex items-center gap-1" aria-live="polite">
-            <Clock className="size-4" aria-hidden="true" />
+          <span>
+            Generated{' '}
+            <span className="tabular font-mono text-xs text-ink-faint">
+              {formatDate(batch.generatedAt)}
+            </span>
+          </span>
+          <span className="inline-flex items-center gap-1.5 text-ink-muted" aria-live="polite">
+            <Clock className="size-3.5" aria-hidden="true" />
             {minutesLeft > 0 ? `Valid for ${minutesLeft} more min` : 'Expired'}
           </span>
         </div>
@@ -236,34 +252,29 @@ function BatchSummary({
           Run a new search
         </Button>
       </div>
-      <dl className="grid grid-cols-3 divide-x divide-line border-y border-line text-sm [&>div]:px-4 [&>div:first-child]:pl-0">
-        <div>
-          <dt className="label-mono pt-3 text-ink-muted">Recommended</dt>
-          <dd className="pb-3 text-3xl font-semibold tracking-[-0.03em] tabular-nums text-ink">
-            {batch.recommendations.length}
-          </dd>
-        </div>
-        <div>
-          <dt className="label-mono pt-3 text-ink-muted">Provisional</dt>
-          <dd className="pb-3 text-3xl font-semibold tracking-[-0.03em] tabular-nums text-ink">
-            {batch.provisional.length}
-          </dd>
-        </div>
-        <div>
-          <dt className="label-mono pt-3 text-ink-muted">Near matches</dt>
-          <dd className="pb-3 text-3xl font-semibold tracking-[-0.03em] tabular-nums text-ink">
-            {batch.nearMatches.length}
-          </dd>
-        </div>
+      <dl className="grid grid-cols-3 divide-x divide-line border-y border-line">
+        {counts.map((c) => (
+          <div key={c.label} className="flex min-w-0 flex-col gap-1 px-3 py-4 first:pl-0 sm:px-5">
+            <dt className="text-sm text-ink-muted">{c.label}</dt>
+            <dd
+              className={cn(
+                'tabular font-mono text-3xl font-medium',
+                c.value > 0 ? 'text-ink' : 'text-ink-faint',
+              )}
+            >
+              {c.value}
+            </dd>
+          </div>
+        ))}
       </dl>
-      <p className="text-sm text-ink-muted">
+      <p className="max-w-[68ch] text-sm text-ink-muted">
         {batch.exclusions.totalExcluded === 0
           ? 'No discoverable candidate failed a hard requirement.'
           : `${batch.exclusions.totalExcluded} discoverable candidate${batch.exclusions.totalExcluded === 1 ? '' : 's'} did not meet a hard requirement: ${gates
               .map((g) => `${GATE_LABELS[g.code].toLowerCase()} (${g.count})`)
               .join(', ')}. Identities are never shown.`}
       </p>
-    </Card>
+    </section>
   );
 }
 
@@ -283,15 +294,16 @@ function Group({
   return (
     <section aria-label={title} className="flex flex-col gap-4">
       <div>
-        <h2 className="label-mono flex items-center gap-2 border-b border-line pb-2 text-ink">
-          <Users className="size-3.5" aria-hidden="true" />
+        <h2 className="flex items-baseline gap-2 text-lg font-semibold text-ink">
           {title}
-          <span className="text-ink-muted">({entries.length})</span>
+          <span className="tabular font-mono text-sm font-normal text-ink-faint">
+            ({entries.length})
+          </span>
         </h2>
-        <p className="mt-1 text-sm text-ink-muted">{description}</p>
+        <p className="mt-1 max-w-[68ch] text-sm text-ink-muted">{description}</p>
       </div>
       {entries.length === 0 ? (
-        <p className="rounded-sm border border-dashed border-line-strong p-5 text-sm text-ink-muted">
+        <p className="border-y border-line py-4 text-[0.9375rem] text-ink-muted">
           No candidates scored 50 or more in this group.
         </p>
       ) : (

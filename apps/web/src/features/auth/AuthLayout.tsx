@@ -3,7 +3,6 @@ import type { ReactNode } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router';
 import { PASSWORD_LIMITS } from '@cofoundry/shared';
 import { Logo } from '../../components/brand/Logo';
-import { ThemeToggle } from '../../components/layout/ThemeToggle';
 import { SkipLink } from '../../components/layout/SkipLink';
 import { TextField } from '../../components/ui';
 import { cn } from '../../lib/cn';
@@ -39,56 +38,51 @@ export function AuthLayout({
   return (
     <div className="grid min-h-dvh bg-canvas lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]">
       <SkipLink />
+      {/* Brand panel: a quiet surface, no decoration; coral stays on the form's primary action. */}
       <aside
         aria-label="About CoFoundry accounts"
-        className="relative hidden flex-col justify-between overflow-hidden border-r border-line bg-[#1c1b18] p-12 text-[#f3f1ec] lg:flex"
+        className="hidden flex-col justify-between border-r border-line bg-surface p-12 text-ink lg:flex xl:p-16"
       >
-        <span
-          aria-hidden="true"
-          className="absolute top-24 -right-10 h-40 w-24 rounded-sm bg-signal"
-        />
-        <span
-          aria-hidden="true"
-          className="absolute top-24 -right-36 h-40 w-24 rounded-sm border border-white/20"
-        />
         <span aria-hidden="true" />
-        <div className="relative max-w-md">
-          <h2 className="text-3xl leading-tight font-semibold tracking-[-0.03em]">
+        <div className="max-w-md">
+          <span aria-hidden="true" className="mb-6 block h-0.5 w-10 bg-brand" />
+          <h2 className="text-3xl leading-tight font-semibold tracking-tight text-ink">
             The missing piece is a person. Meet them on clear terms.
           </h2>
-          <ul className="mt-8 space-y-4 border-t border-white/15 pt-6 text-white/80">
-            <li>Every match score shows the factors behind it.</li>
-            <li>Interview reports show the original answers to both people.</li>
-            <li>Paid work starts only once the agreed Berry is held — never unpaid trial work.</li>
+          <ul className="mt-8 divide-y divide-line border-y border-line text-[0.9375rem] text-ink-muted">
+            <li className="py-3.5">Every match score shows the factors behind it.</li>
+            <li className="py-3.5">Interview reports show the original answers to both people.</li>
+            <li className="py-3.5">
+              Paid work starts only once the agreed Berry is held — never unpaid trial work.
+            </li>
           </ul>
         </div>
-        <p className="relative font-mono text-xs text-white/60">
+        <p className="max-w-md text-sm text-ink-faint">
           Your session ends after 30 minutes without activity, and after 8 hours at most.
         </p>
       </aside>
 
-      <div className="flex flex-col">
+      <div className="flex min-w-0 flex-col">
         <header className="flex h-14 items-center justify-between border-b border-line px-4 sm:px-8">
           <Logo />
-          <ThemeToggle />
         </header>
         <main
           id="main"
           tabIndex={-1}
-          className="flex flex-1 items-center justify-center px-4 py-10 sm:px-8"
+          className="flex flex-1 items-center justify-center px-4 py-10 sm:px-8 sm:py-14"
         >
           <div className="w-full max-w-md">
             <h1
               ref={headingRef}
               tabIndex={-1}
-              className="text-3xl font-bold text-ink focus:outline-none"
+              className="text-title-sm text-ink focus:outline-none sm:text-title"
             >
               {title}
             </h1>
-            {intro ? <p className="mt-2 text-ink-muted">{intro}</p> : null}
+            {intro ? <p className="mt-3 text-ink-muted">{intro}</p> : null}
             {children}
             {footer ? (
-              <div className="mt-8 space-y-2 border-t border-line pt-6 text-sm text-ink-muted">
+              <div className="mt-10 space-y-3 border-t border-line pt-6 text-sm text-ink-muted">
                 {footer}
               </div>
             ) : null}
@@ -104,7 +98,7 @@ export function AuthLink({ to, children }: { to: string; children: ReactNode }) 
   return (
     <Link
       to={to}
-      className="font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink"
+      className="self-start rounded-sm font-medium text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-ink"
     >
       {children}
     </Link>
@@ -112,7 +106,7 @@ export function AuthLink({ to, children }: { to: string; children: ReactNode }) 
 }
 
 export const linkButtonClass =
-  'self-start rounded-sm text-sm font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink';
+  'self-start rounded-sm text-sm font-medium text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-ink disabled:cursor-not-allowed disabled:opacity-60';
 
 /** Password input with a show/hide toggle. */
 export function PasswordField({

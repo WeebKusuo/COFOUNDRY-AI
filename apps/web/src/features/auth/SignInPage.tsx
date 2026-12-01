@@ -189,7 +189,7 @@ export function SignInPage() {
         </>
       }
     >
-      <div className="mt-6 flex flex-col gap-3">
+      <div className="mt-8 flex flex-col gap-3 empty:hidden">
         {notice ? (
           <Alert tone={notice.tone} title={notice.title}>
             {notice.body}
@@ -202,7 +202,7 @@ export function SignInPage() {
         ) : null}
       </div>
 
-      <form noValidate onSubmit={onSubmit} className="mt-6 flex flex-col gap-5">
+      <form noValidate onSubmit={onSubmit} className="mt-8 flex flex-col gap-5">
         <TextField
           label="Email"
           type="email"
@@ -224,7 +224,7 @@ export function SignInPage() {
           onChange={setPassword}
         />
         <AuthLink to="/forgot-password">Forgot your password?</AuthLink>
-        <Button type="submit" size="lg" loading={submitting}>
+        <Button type="submit" size="lg" loading={submitting} className="mt-1">
           Sign in
         </Button>
       </form>
@@ -322,7 +322,7 @@ function MfaStep({
   return (
     <>
       {codesBlocked ? (
-        <div className="mt-6">
+        <div className="mt-8">
           <Alert
             tone="caution"
             title={
@@ -347,11 +347,11 @@ function MfaStep({
         </div>
       ) : null}
       {error ? (
-        <div className="mt-6">
+        <div className="mt-8">
           <Alert tone="danger" title={error} live />
         </div>
       ) : null}
-      <form noValidate onSubmit={submit} className="mt-6 flex flex-col gap-5">
+      <form noValidate onSubmit={submit} className="mt-8 flex flex-col gap-5">
         {mode === 'code' ? (
           <TextField
             key="code"
@@ -403,7 +403,7 @@ function MfaStep({
           Verify and sign in
         </Button>
       </form>
-      <p className="mt-6 text-sm text-ink-muted">
+      <p className="mt-8 border-t border-line pt-5 text-sm text-ink-muted">
         The code expires with this sign-in after 5 minutes.{' '}
         <button type="button" className={linkButtonClass} onClick={() => onRestart(false)}>
           Start again

@@ -1,5 +1,5 @@
 import { useSearchParams } from 'react-router';
-import { Tabs } from '../../components/ui';
+import { PageHeader, Tabs } from '../../components/ui';
 import { InterviewListPage } from '../interviews/InterviewListPage';
 import { useInterviews } from '../interviews/api';
 import { useRequests } from './api';
@@ -12,14 +12,11 @@ export function CandidateInboxPage() {
   const interviews = useInterviews('candidate');
   const requests = useRequests('inbox');
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold text-ink sm:text-3xl">Inbox</h1>
-        <p className="mt-1 text-ink-muted">
-          Interview invitations and collaboration requests from founders. Each expires 7 days after
-          it was sent.
-        </p>
-      </div>
+    <>
+      <PageHeader
+        title="Inbox"
+        description="Interview invitations and collaboration requests from founders. Each expires 7 days after it was sent."
+      />
       <Tabs
         label="Inbox"
         value={tab}
@@ -41,6 +38,6 @@ export function CandidateInboxPage() {
           },
         ]}
       />
-    </div>
+    </>
   );
 }

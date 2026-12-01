@@ -23,7 +23,7 @@ export function SegmentedChoice({
   return (
     <fieldset className="flex flex-col gap-1">
       <legend className={cn('label-mono text-ink-muted', hideLegend && 'sr-only')}>{legend}</legend>
-      <div className="inline-flex rounded-sm border border-line-strong bg-surface p-0.5">
+      <div className="inline-flex w-fit self-start rounded-sm border border-line-strong bg-surface p-0.5">
         {options.map((option) => {
           const checked = option.value === value;
           return (
@@ -50,7 +50,7 @@ export function SegmentedChoice({
           );
         })}
       </div>
-      {current ? <span className="font-mono text-xs text-ink-muted">{current.label}</span> : null}
+      {current ? <span className="text-xs text-ink-muted">{current.label}</span> : null}
     </fieldset>
   );
 }

@@ -39,28 +39,37 @@ export function InterviewerAvatar({
     return () => cancelAnimationFrame(raf);
   }, []);
   const scale = 1 + Math.min(0.35, l * 0.6);
+  // Coral marks the active state only: the core lights up while a voice is live.
+  const live = activity === 'speaking' || activity === 'listening';
   return (
-    <div className="flex flex-col items-center gap-3" aria-live="polite">
+    <div className="flex flex-col items-center gap-4" aria-live="polite">
       <div className="relative flex size-40 items-center justify-center sm:size-48">
         <div
           aria-hidden="true"
           className={cn(
-            'absolute inset-4 rounded-full border border-line-strong bg-brand-soft/60 transition-transform duration-100 motion-reduce:transition-none',
+            'absolute inset-4 rounded-full border transition-[transform,border-color] duration-100 motion-reduce:transition-none',
+            live ? 'border-brand/40 bg-brand-soft' : 'border-line bg-surface-sunk',
             activity === 'thinking' && 'animate-pulse',
           )}
           style={{
-            transform: `scale(${activity === 'speaking' || activity === 'listening' ? scale : 1})`,
+            transform: `scale(${live ? scale : 1})`,
           }}
         />
         <div
           aria-hidden="true"
           className={cn(
-            'absolute inset-10 rounded-full border-2 border-ink bg-surface',
+            'absolute inset-10 rounded-full border border-line-strong bg-surface',
             activity === 'thinking' &&
               'border-dashed motion-safe:animate-spin [animation-duration:3s]',
           )}
         />
-        <div aria-hidden="true" className="absolute inset-[4.5rem] rounded-full bg-ink" />
+        <div
+          aria-hidden="true"
+          className={cn(
+            'absolute inset-[4.5rem] rounded-full transition-colors',
+            live ? 'bg-brand' : 'bg-ink',
+          )}
+        />
       </div>
       <p className="label-mono text-ink-muted" role="status">
         {LABELS[activity]}

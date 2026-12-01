@@ -28,7 +28,7 @@ export function BlockControl({ userId, name }: { userId: string; name: string })
     );
   }
   return confirm ? (
-    <div className="flex flex-col gap-2 rounded-lg border border-line p-3">
+    <div className="flex w-full max-w-xl flex-col gap-3 rounded-lg border border-line p-4">
       <p className="text-sm text-ink">
         Block {name}? Pending requests are withdrawn, an active match or sprint ends, and neither of
         you can start anything new. They are not told why.
@@ -101,7 +101,7 @@ export function ReportControl({
   }
   return (
     <form
-      className="flex flex-col gap-3 rounded-lg border border-line p-3"
+      className="flex w-full max-w-xl flex-col gap-5 rounded-lg border border-line p-4"
       onSubmit={(e) => {
         e.preventDefault();
         report.mutate({ targetType, targetId, category, text: text.trim() });

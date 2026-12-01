@@ -94,7 +94,7 @@ describe('admin disputes', () => {
       },
     });
     renderRoute('/admin/disputes');
-    expect(await screen.findByText(/Rohan → Asha · held 🍓 5,000 Berry/)).toBeInTheDocument();
+    expect(await screen.findByText(/Rohan → Asha · held 5,000 Berry/)).toBeInTheDocument();
     await userEvent.click(screen.getByRole('link', { name: 'Webhook retry worker' }));
 
     expect(await screen.findByText('Merged, tests pass.')).toBeInTheDocument();
@@ -110,12 +110,10 @@ describe('admin disputes', () => {
 
     await userEvent.click(within(form).getByRole('button', { name: 'Half each' }));
     expect(release).toHaveValue('2500');
-    expect(within(form).getByText(/Asha \(contributor\) gets/)).toHaveTextContent('🍓 2,500 Berry');
+    expect(within(form).getByText(/Asha \(contributor\) gets/)).toHaveTextContent('2,500 Berry');
     await userEvent.clear(release);
     await userEvent.type(release, '3000');
-    expect(within(form).getByText(/Rohan \(founder\) gets back/)).toHaveTextContent(
-      '🍓 2,000 Berry',
-    );
+    expect(within(form).getByText(/Rohan \(founder\) gets back/)).toHaveTextContent('2,000 Berry');
     await userEvent.click(within(form).getByRole('button', { name: 'Resolve dispute' }));
 
     expect(await screen.findByText('Dispute resolved')).toBeInTheDocument();
@@ -344,8 +342,12 @@ describe('admin payments and users', () => {
     await userEvent.type(await screen.findByLabelText(/Email or user id/), 'asha@example.com');
     await userEvent.click(screen.getByRole('button', { name: 'Look up' }));
     const card = await screen.findByRole('region', { name: /Asha/ });
-    expect(await within(card).findByText('🍓 1,200 Berry')).toBeInTheDocument();
-    expect(within(card).getByText('🍓 500 Berry')).toBeInTheDocument();
+    // Balances render as a Berry amount (mark, figure and unit in separate spans), so each is
+    // read from its labelled row.
+    expect((await within(card).findByText('Funds')).parentElement).toHaveTextContent('1,200 Berry');
+    expect(within(card).getByText('Held in agreements').parentElement).toHaveTextContent(
+      '500 Berry',
+    );
     expect(within(card).getByRole('table', { name: 'Recent payment orders' })).toHaveTextContent(
       ORDER,
     );
@@ -515,7 +517,7 @@ describe('admin sprint payments', () => {
 
     await userEvent.clear(release);
     await userEvent.type(release, '1200');
-    expect(within(form).getByText(/Rohan \(founder\) gets back/)).toHaveTextContent('🍓 800 Berry');
+    expect(within(form).getByText(/Rohan \(founder\) gets back/)).toHaveTextContent('800 Berry');
     await userEvent.click(within(form).getByRole('button', { name: 'Settle sprint payment' }));
     expect(await within(form).findByText('Sprint payment settled')).toBeInTheDocument();
     expect(bodies[0]).toEqual({ releaseBerry: 1200, resolution: 'Half the work was delivered.' });

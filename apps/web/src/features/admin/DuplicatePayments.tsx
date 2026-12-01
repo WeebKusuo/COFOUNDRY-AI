@@ -7,11 +7,12 @@ import {
   type DuplicatePaymentView,
   type AdminPaymentOrderView,
 } from '@cofoundry/shared';
-import { Alert, Badge, Button, Card, CardHeader, SelectField } from '../../components/ui';
+import { Alert, Badge, Button, SelectField, type BadgeTone } from '../../components/ui';
 import { ApiError } from '../../lib/api/client';
+import { cn } from '../../lib/cn';
 import { formatDate } from '../briefs/status';
 import { PrivilegedQueryState } from '../account/SecurityPage';
-import { ACCOUNT_PATH, ReasonConfirm } from './common';
+import { ACCOUNT_PATH, AdminSection, DataTable, ReasonConfirm, cell } from './common';
 import { useAdminOrder, useDuplicatePayments, useRefundDuplicate } from './api';
 
 /**
@@ -37,7 +38,18 @@ const REFUNDABLE: ReadonlySet<DuplicatePaymentStatus> = new Set([
   'not_captured',
 ]);
 
-const NEEDS_ADMIN: ReadonlySet<DuplicatePaymentStatus> = new Set(['refund_failed', 'flagged']);
+/**
+ * Badge tone per status: a failed refund is an error, a payment flagged before tracking waits for
+ * an administrator, refunds under way are informational and a refunded one is done.
+ */
+const DUPLICATE_STATUS_TONES: Readonly<Record<DuplicatePaymentStatus, BadgeTone>> = {
+  refund_failed: 'danger',
+  flagged: 'caution',
+  refund_due: 'info',
+  refund_pending: 'info',
+  not_captured: 'neutral',
+  refunded: 'success',
+};
 
 /** Filter options: the two that need an administrator first. */
 const FILTERS: Array<{ value: DuplicatePaymentStatus | ''; label: string }> = [
@@ -85,12 +97,12 @@ export function DuplicatePaymentsSection() {
       : null;
 
   return (
-    <Card as="section" aria-labelledby="duplicates-heading">
-      <CardHeader
-        title={<span id="duplicates-heading">Duplicate payments</span>}
-        description="Second payments on an order that was already paid. They are never credited as Berry or plan time. Most are refunded automatically; a failed refund, or one flagged before duplicate payments were tracked, waits for you."
-      />
-      <div className="mb-4 w-full max-w-xs">
+    <AdminSection
+      id="duplicates-heading"
+      title="Duplicate payments"
+      description="Second payments on an order that was already paid. They are never credited as Berry or plan time. Most are refunded automatically; a failed refund, or one flagged before duplicate payments were tracked, waits for you."
+    >
+      <div className="w-full max-w-xs">
         <SelectField
           label="Show"
           value={status}
@@ -109,7 +121,7 @@ export function DuplicatePaymentsSection() {
         </SelectField>
       </div>
       {done ? (
-        <p role="status" className="mb-4 text-sm text-ink">
+        <p role="status" className="text-sm text-ink">
           {done.status === 'refunded'
             ? `Duplicate payment ${done.paymentId} refunded.`
             : `Refund of duplicate payment ${done.paymentId} started — Razorpay is processing it.`}
@@ -120,7 +132,7 @@ export function DuplicatePaymentsSection() {
           tone="danger"
           title="The refund did not go through"
           live
-          className="mb-4"
+          className="max-w-2xl"
           action={
             failedStatus === 'refund_failed' && status !== 'refund_failed' && status !== '' ? (
               <Button
@@ -152,20 +164,31 @@ export function DuplicatePaymentsSection() {
         accountPath={ACCOUNT_PATH}
         loadingLabel="Loading duplicate payments"
         isEmpty={(d) => d.length === 0}
-        empty={<p className="text-sm text-ink-muted">No duplicate payments in this state.</p>}
+        empty={
+          <p className="border-y border-line py-4 text-sm text-ink-muted">
+            No duplicate payments in this state.
+          </p>
+        }
       >
         {(orders) => (
-          <ul aria-label="Orders with duplicate payments" className="flex flex-col gap-3">
+          <ul
+            aria-label="Orders with duplicate payments"
+            className="divide-y divide-line border-y border-line"
+          >
             {orders.map((o) => (
-              <li key={o.id} className="flex flex-col gap-2 rounded-sm border border-line p-3">
-                <h3 className="text-sm font-semibold text-ink">
-                  {PAYMENT_PURPOSE_LABELS[o.purpose] ?? o.purpose} · {o.receiptNumber}
-                </h3>
-                <p className="text-xs text-ink-muted">
-                  Order {PAYMENT_ORDER_STATUS_LABELS[o.status]?.toLowerCase() ?? o.status} ·{' '}
-                  {formatRupees(o.amountInr)} · user <span className="font-mono">{o.userId}</span> ·
-                  order <span className="font-mono">{o.id}</span>
-                </p>
+              <li key={o.id} className="flex flex-col gap-4 py-5">
+                <div className="min-w-0">
+                  <h3 className="text-base font-semibold wrap-anywhere text-ink">
+                    {PAYMENT_PURPOSE_LABELS[o.purpose] ?? o.purpose} ·{' '}
+                    <span className="font-mono text-sm">{o.receiptNumber}</span>
+                  </h3>
+                  <p className="mt-1 text-[0.8125rem] wrap-anywhere text-ink-muted">
+                    Order {PAYMENT_ORDER_STATUS_LABELS[o.status]?.toLowerCase() ?? o.status} ·{' '}
+                    <span className="tabular font-mono text-ink">{formatRupees(o.amountInr)}</span>{' '}
+                    · user <span className="font-mono">{o.userId}</span> · order{' '}
+                    <span className="font-mono">{o.id}</span>
+                  </p>
+                </div>
                 <DuplicateTable
                   order={o}
                   onRefund={(paymentId) => {
@@ -193,7 +216,7 @@ export function DuplicatePaymentsSection() {
                     }
                     errorContent={
                       upstream ? (
-                        <p className="text-sm text-danger">
+                        <p className="text-sm font-medium text-danger">
                           Not refunded: the note above the list says why.
                         </p>
                       ) : undefined
@@ -244,7 +267,7 @@ export function DuplicatePaymentsSection() {
           </ul>
         )}
       </PrivilegedQueryState>
-    </Card>
+    </AdminSection>
   );
 }
 
@@ -256,35 +279,32 @@ function DuplicateTable({
   onRefund?: (paymentId: string) => void;
 }) {
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full text-left text-sm">
-        <caption className="sr-only">Duplicate payments on order {o.receiptNumber}</caption>
-        <thead className="label-mono text-ink-muted">
-          <tr>
-            <th scope="col" className="py-1 pr-3">
-              Payment id
-            </th>
-            <th scope="col" className="py-1 pr-3">
-              Amount
-            </th>
-            <th scope="col" className="py-1 pr-3">
-              Status
-            </th>
-            <th scope="col" className="py-1 pr-3">
-              Detected
-            </th>
-            <th scope="col" className="py-1">
-              {onRefund ? <span className="sr-only">Action</span> : 'Refunded'}
-            </th>
-          </tr>
-        </thead>
-        <tbody>
-          {o.duplicatePayments.map((d) => (
-            <DuplicateRow key={d.paymentId} d={d} onRefund={onRefund} />
-          ))}
-        </tbody>
-      </table>
-    </div>
+    <DataTable hideCaption caption={<>Duplicate payments on order {o.receiptNumber}</>}>
+      <thead className={cell.head}>
+        <tr>
+          <th scope="col" className={cell.th}>
+            Payment id
+          </th>
+          <th scope="col" className={cn(cell.th, 'text-right')}>
+            Amount
+          </th>
+          <th scope="col" className={cell.th}>
+            Status
+          </th>
+          <th scope="col" className={cell.th}>
+            Detected
+          </th>
+          <th scope="col" className={cell.th}>
+            {onRefund ? <span className="sr-only">Action</span> : 'Refunded'}
+          </th>
+        </tr>
+      </thead>
+      <tbody>
+        {o.duplicatePayments.map((d) => (
+          <DuplicateRow key={d.paymentId} d={d} onRefund={onRefund} />
+        ))}
+      </tbody>
+    </DataTable>
   );
 }
 
@@ -296,18 +316,16 @@ function DuplicateRow({
   onRefund: ((paymentId: string) => void) | undefined;
 }) {
   return (
-    <tr className="border-t border-line align-top">
-      <td className="py-1 pr-3 font-mono text-xs">{d.paymentId}</td>
-      <td className="tabular py-1 pr-3">{formatRupees(d.amountInr)}</td>
-      <td className="py-1 pr-3">
-        <Badge
-          tone={NEEDS_ADMIN.has(d.status) ? 'danger' : d.status === 'refunded' ? 'brand' : 'info'}
-        >
+    <tr className={cell.row}>
+      <td className={cn(cell.td, cell.id)}>{d.paymentId}</td>
+      <td className={cn(cell.td, cell.num)}>{formatRupees(d.amountInr)}</td>
+      <td className={cell.td}>
+        <Badge tone={DUPLICATE_STATUS_TONES[d.status] ?? 'neutral'}>
           {DUPLICATE_STATUS_LABELS[d.status] ?? d.status}
         </Badge>
       </td>
-      <td className="py-1 pr-3 text-ink-muted">{formatDate(d.detectedAt)}</td>
-      <td className="py-1">
+      <td className={cn(cell.td, cell.time)}>{formatDate(d.detectedAt)}</td>
+      <td className={cn(cell.td, onRefund ? 'text-right' : cell.time)}>
         {onRefund ? (
           REFUNDABLE.has(d.status) ? (
             <Button size="sm" variant="secondary" onClick={() => onRefund(d.paymentId)}>
@@ -326,11 +344,13 @@ function DuplicateRow({
 export function DuplicatePaymentsOnOrder({ order }: { order: AdminPaymentOrderView }) {
   if (order.duplicatePayments.length === 0) return null;
   return (
-    <div className="flex flex-col gap-2 rounded-sm border border-line p-3">
-      <h3 className="text-sm font-semibold text-ink">Duplicate payments on this order</h3>
-      <p className="text-xs text-ink-muted">
-        Never credited. Refund the ones that need you in Duplicate payments below.
-      </p>
+    <div className="flex flex-col gap-3">
+      <div>
+        <h3 className="text-base font-semibold text-ink">Duplicate payments on this order</h3>
+        <p className="mt-1 text-sm text-ink-muted">
+          Never credited. Refund the ones that need you in Duplicate payments below.
+        </p>
+      </div>
       <DuplicateTable order={order} />
     </div>
   );

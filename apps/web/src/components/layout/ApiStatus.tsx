@@ -13,7 +13,7 @@ export function ApiStatus({ className }: { className?: string }) {
   return (
     <span
       role="status"
-      className={cn('label-mono inline-flex items-center gap-2 text-ink-muted', className)}
+      className={cn('inline-flex items-center gap-2 text-xs text-ink-muted', className)}
     >
       <span
         aria-hidden="true"

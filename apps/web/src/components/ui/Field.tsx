@@ -13,9 +13,10 @@ import { cn } from '../../lib/cn';
  */
 
 const control =
-  'w-full rounded-sm border bg-surface px-3 text-base text-ink placeholder:text-ink-faint ' +
-  'transition-colors hover:border-ink-muted focus-visible:border-ink ' +
-  'disabled:bg-surface-sunk disabled:text-ink-faint';
+  'w-full rounded-sm border bg-surface-sunk px-3 text-base text-ink placeholder:text-ink-faint ' +
+  'transition-[border-color,box-shadow] hover:border-ink-faint sm:text-[0.9375rem] ' +
+  'focus-visible:border-brand focus-visible:ring-3 focus-visible:ring-brand/20 focus-visible:outline-none ' +
+  'disabled:bg-surface disabled:text-ink-faint';
 
 /** Border colour by state — set exclusively so classes never compete. */
 const borderFor = (error: unknown) => (error ? 'border-danger' : 'border-line-strong');
@@ -40,9 +41,9 @@ function FieldShell({ id, label, hint, error, required, counter, children }: Fie
   return (
     <div className="flex flex-col gap-1.5">
       <div className="flex items-baseline justify-between gap-3">
-        <label htmlFor={id} className="label-mono text-ink-muted">
+        <label htmlFor={id} className="label-mono text-ink">
           {label}
-          {required ? <span className="ml-1 text-ink-faint">(required)</span> : null}
+          {required ? <span className="ml-1 font-normal text-ink-faint">(required)</span> : null}
         </label>
         {counter ? (
           <span className="tabular font-mono text-[0.6875rem] text-ink-faint">{counter}</span>
@@ -99,7 +100,7 @@ export function TextField({
     >
       <input
         id={id}
-        className={cn(control, 'h-11', borderFor(error), className)}
+        className={cn(control, 'h-10', borderFor(error), className)}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, hint, error)}
         required={required}
@@ -158,7 +159,7 @@ export function SelectField({
     <FieldShell id={id} label={label} hint={hint} error={error} required={required}>
       <select
         id={id}
-        className={cn(control, 'h-11', borderFor(error), className)}
+        className={cn(control, 'h-10', borderFor(error), className)}
         aria-invalid={error ? true : undefined}
         aria-describedby={describedBy(id, hint, error)}
         required={required}

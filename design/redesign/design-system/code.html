@@ -1,0 +1,1191 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CoFoundry AI / Application Design System v1</title>
+  <!-- Google Fonts: Instrument Serif, Schibsted Grotesk, IBM Plex Mono -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Instrument+Serif:ital@0;1&family=Schibsted+Grotesk:wght@400;500;600&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com?plugins=forms"></script>
+  <style>
+    :root {
+      --canvas: #121211;
+      --surface: #1E1E1B;
+      --surface-sunk: #181816;
+      --line: #3B3B36;
+      --line-strong: #52524C;
+      --ink: #F3F0E9;
+      --ink-muted: #AAA79F;
+      --ink-faint: #6E6C65;
+      --coral: #F2834C;
+      --coral-hover: #FF9B66;
+      --coral-soft: #2E1F18;
+      --violet: #7C5CFF;
+      --violet-soft: #211B33;
+      --cream: #F3F1EC;
+      --status-success: #86C7A0;
+      --status-caution: #E3B25E;
+      --status-danger: #F08B78;
+      --status-info: #9AABF2;
+    }
+    body {
+      background-color: var(--canvas);
+      color: var(--ink);
+      font-family: 'Schibsted Grotesk', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      -webkit-font-smoothing: antialiased;
+      -moz-osx-font-smoothing: grayscale;
+    }
+    .font-serif {
+      font-family: 'Instrument Serif', Georgia, serif;
+    }
+    .font-sans {
+      font-family: 'Schibsted Grotesk', system-ui, sans-serif;
+    }
+    .font-mono {
+      font-family: 'IBM Plex Mono', monospace;
+      font-variant-numeric: tabular-nums;
+    }
+    .coral-glow {
+      box-shadow: 0 0 16px -2px rgba(242, 131, 76, 0.35);
+    }
+  </style>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          colors: {
+            canvas: 'var(--canvas)',
+            surface: {
+              DEFAULT: 'var(--surface)',
+              sunk: 'var(--surface-sunk)'
+            },
+            line: {
+              DEFAULT: 'var(--line)',
+              strong: 'var(--line-strong)'
+            },
+            ink: {
+              DEFAULT: 'var(--ink)',
+              muted: 'var(--ink-muted)',
+              faint: 'var(--ink-faint)'
+            },
+            coral: {
+              DEFAULT: 'var(--coral)',
+              hover: 'var(--coral-hover)',
+              soft: 'var(--coral-soft)'
+            },
+            violet: {
+              DEFAULT: 'var(--violet)',
+              soft: 'var(--violet-soft)'
+            },
+            cream: 'var(--cream)',
+            status: {
+              success: 'var(--status-success)',
+              caution: 'var(--status-caution)',
+              danger: 'var(--status-danger)',
+              info: 'var(--status-info)'
+            }
+          },
+          fontFamily: {
+            serif: ['"Instrument Serif"', 'Georgia', 'serif'],
+            sans: ['"Schibsted Grotesk"', '-apple-system', 'sans-serif'],
+            mono: ['"IBM Plex Mono"', 'monospace']
+          },
+          borderRadius: {
+            'none': '0px',
+            'sm': '4px',
+            'DEFAULT': '4px',
+            'md': '4px',
+            'lg': '8px',
+            'pill': '9999px'
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-[#121211] text-[#F3F0E9] min-h-screen py-10 px-8">
+  <div class="max-w-[1440px] mx-auto space-y-12">
+
+    <!-- Header / Metadata -->
+    <header class="border-b border-[#3B3B36] pb-8 flex flex-col md:flex-row justify-between items-start md:items-end gap-6">
+      <div>
+        <div class="flex items-center space-x-3 text-xs font-mono tracking-widest uppercase text-[#F2834C] mb-2">
+          <span>SPECIFICATION // COFOUNDRY-CORE-01</span>
+          <span class="text-[#3B3B36]">•</span>
+          <span class="text-[#AAA79F]">v1.0.0-CANONICAL</span>
+          <span class="text-[#3B3B36]">•</span>
+          <span class="text-[#6E6C65]">1120PX OPERATIONAL BLUEPRINT</span>
+        </div>
+        <h1 class="text-[40px] leading-[1.15] font-serif text-[#F3F0E9] tracking-[-0.015em]">
+          CoFoundry AI / Application Design System v1
+        </h1>
+        <p class="text-sm font-sans text-[#AAA79F] mt-2 max-w-3xl leading-relaxed">
+          Canonical components, verified tokens, and operational workflows for founder briefs, contributor matching, and autonomous Berry escrow governance.
+        </p>
+      </div>
+      <div class="flex flex-wrap gap-3">
+        <div class="px-3 py-2 bg-[#181816] border border-[#3B3B36] rounded text-xs font-mono">
+          <span class="text-[#6E6C65] uppercase tracking-wider block text-[10px]">FLOOR CANVAS</span>
+          <span class="text-[#F3F0E9]">#121211 Canvas</span>
+        </div>
+        <div class="px-3 py-2 bg-[#181816] border border-[#3B3B36] rounded text-xs font-mono">
+          <span class="text-[#6E6C65] uppercase tracking-wider block text-[10px]">PRIMARY ENGINE</span>
+          <span class="text-[#F2834C]">#F2834C Coral</span>
+        </div>
+        <div class="px-3 py-2 bg-[#181816] border border-[#3B3B36] rounded text-xs font-mono">
+          <span class="text-[#6E6C65] uppercase tracking-wider block text-[10px]">AI & TELEMETRY</span>
+          <span class="text-[#7C5CFF]">#7C5CFF Violet</span>
+        </div>
+        <div class="px-3 py-2 bg-[#181816] border border-[#3B3B36] rounded text-xs font-mono">
+          <span class="text-[#6E6C65] uppercase tracking-wider block text-[10px]">CURRENCY TOKEN</span>
+          <span class="text-[#F3F0E9]">1 Berry = ₹1.00 Peg</span>
+        </div>
+      </div>
+    </header>
+
+    <!-- 01. Colour Tokens -->
+    <section class="space-y-4">
+      <div class="flex justify-between items-center border-b border-[#3B3B36] pb-2">
+        <h2 class="text-[28px] leading-[1.25] font-serif text-[#F3F0E9] tracking-[-0.01em]">01. Colour Tokens</h2>
+        <span class="text-xs font-mono uppercase text-[#AAA79F] tracking-widest">EXACT APPROVED HEX PALETTE</span>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-7 gap-3">
+        <div class="p-3 bg-[#1E1E1B] border border-[#3B3B36] rounded">
+          <div class="h-12 rounded bg-[#121211] border border-[#3B3B36] mb-2"></div>
+          <div class="font-mono text-xs text-[#F3F0E9]">Canvas</div>
+          <div class="font-mono text-[11px] text-[#AAA79F]">#121211</div>
+        </div>
+        <div class="p-3 bg-[#1E1E1B] border border-[#3B3B36] rounded">
+          <div class="h-12 rounded bg-[#1E1E1B] border border-[#3B3B36] mb-2"></div>
+          <div class="font-mono text-xs text-[#F3F0E9]">Surface</div>
+          <div class="font-mono text-[11px] text-[#AAA79F]">#1E1E1B</div>
+        </div>
+        <div class="p-3 bg-[#1E1E1B] border border-[#3B3B36] rounded">
+          <div class="h-12 rounded bg-[#181816] border border-[#3B3B36] mb-2"></div>
+          <div class="font-mono text-xs text-[#F3F0E9]">Sunk</div>
+          <div class="font-mono text-[11px] text-[#AAA79F]">#181816</div>
+        </div>
+        <div class="p-3 bg-[#1E1E1B] border border-[#3B3B36] rounded">
+          <div class="h-12 rounded bg-[#3B3B36] mb-2"></div>
+          <div class="font-mono text-xs text-[#F3F0E9]">Line</div>
+          <div class="font-mono text-[11px] text-[#AAA79F]">#3B3B36</div>
+        </div>
+        <div class="p-3 bg-[#1E1E1B] border border-[#3B3B36] rounded">
+          <div class="h-12 rounded bg-[#52524C] mb-2"></div>
+          <div class="font-mono text-xs text-[#F3F0E9]">Line Strong</div>
+          <div class="font-mono text-[11px] text-[#AAA79F]">#52524C</div>
+        </div>
+        <div class="p-3 bg-[#1E1E1B] border border-[#3B3B36] rounded">
+          <div class="h-12 rounded bg-[#F3F0E9] mb-2"></div>
+          <div class="font-mono text-xs text-[#121211] bg-[#F3F0E9] px-1 rounded inline-block">Ink</div>
+          <div class="font-mono text-[11px] text-[#AAA79F] mt-1">#F3F0E9</div>
+        </div>
+        <div class="p-3 bg-[#1E1E1B] border border-[#3B3B36] rounded">
+          <div class="h-12 rounded bg-[#AAA79F] mb-2"></div>
+          <div class="font-mono text-xs text-[#F3F0E9]">Muted</div>
+          <div class="font-mono text-[11px] text-[#AAA79F]">#AAA79F</div>
+        </div>
+      </div>
+      <div class="grid grid-cols-2 md:grid-cols-6 gap-3">
+        <div class="p-3 bg-[#1E1E1B] border border-[#3B3B36] rounded">
+          <div class="h-12 rounded bg-[#F2834C] mb-2"></div>
+          <div class="font-mono text-xs text-[#F2834C]">Coral Primary</div>
+          <div class="font-mono text-[11px] text-[#AAA79F]">#F2834C</div>
+        </div>
+        <div class="p-3 bg-[#1E1E1B] border border-[#3B3B36] rounded">
+          <div class="h-12 rounded bg-[#FF9B66] mb-2"></div>
+          <div class="font-mono text-xs text-[#FF9B66]">Coral Hover</div>
+          <div class="font-mono text-[11px] text-[#AAA79F]">#FF9B66</div>
+        </div>
+        <div class="p-3 bg-[#1E1E1B] border border-[#3B3B36] rounded">
+          <div class="h-12 rounded bg-[#2E1F18] border border-[#F2834C]/40 mb-2"></div>
+          <div class="font-mono text-xs text-[#F2834C]">Coral Soft</div>
+          <div class="font-mono text-[11px] text-[#AAA79F]">#2E1F18</div>
+        </div>
+        <div class="p-3 bg-[#1E1E1B] border border-[#3B3B36] rounded">
+          <div class="h-12 rounded bg-[#7C5CFF] mb-2"></div>
+          <div class="font-mono text-xs text-[#7C5CFF]">Violet</div>
+          <div class="font-mono text-[11px] text-[#AAA79F]">#7C5CFF</div>
+        </div>
+        <div class="p-3 bg-[#1E1E1B] border border-[#3B3B36] rounded">
+          <div class="h-12 rounded bg-[#211B33] border border-[#7C5CFF]/40 mb-2"></div>
+          <div class="font-mono text-xs text-[#7C5CFF]">Violet Soft</div>
+          <div class="font-mono text-[11px] text-[#AAA79F]">#211B33</div>
+        </div>
+        <div class="p-3 bg-[#1E1E1B] border border-[#3B3B36] rounded">
+          <div class="h-12 rounded bg-[#F3F1EC] mb-2 flex items-center justify-center font-mono text-[11px] text-[#121211]">Cream Accent</div>
+          <div class="font-mono text-xs text-[#F3F0E9]">Cream Highlight</div>
+          <div class="font-mono text-[11px] text-[#AAA79F]">#F3F1EC</div>
+        </div>
+      </div>
+      <!-- Semantic Status Badges -->
+      <div class="grid grid-cols-2 md:grid-cols-4 gap-3 pt-2">
+        <div class="p-3 bg-[#1E1E1B] border border-[#3B3B36] rounded flex items-center space-x-3">
+          <div class="w-3 h-3 rounded-full bg-[#86C7A0]"></div>
+          <div>
+            <div class="font-mono text-xs text-[#86C7A0]">SUCCESS #86C7A0</div>
+            <div class="text-[11px] text-[#AAA79F]">Delivered / Paid</div>
+          </div>
+        </div>
+        <div class="p-3 bg-[#1E1E1B] border border-[#3B3B36] rounded flex items-center space-x-3">
+          <div class="w-3 h-3 rounded-full bg-[#E3B25E]"></div>
+          <div>
+            <div class="font-mono text-xs text-[#E3B25E]">CAUTION #E3B25E</div>
+            <div class="text-[11px] text-[#AAA79F]">Escrow Awaiting</div>
+          </div>
+        </div>
+        <div class="p-3 bg-[#1E1E1B] border border-[#3B3B36] rounded flex items-center space-x-3">
+          <div class="w-3 h-3 rounded-full bg-[#F08B78]"></div>
+          <div>
+            <div class="font-mono text-xs text-[#F08B78]">DANGER #F08B78</div>
+            <div class="text-[11px] text-[#AAA79F]">Dispute & Escrow Hold</div>
+          </div>
+        </div>
+        <div class="p-3 bg-[#1E1E1B] border border-[#3B3B36] rounded flex items-center space-x-3">
+          <div class="w-3 h-3 rounded-full bg-[#9AABF2]"></div>
+          <div>
+            <div class="font-mono text-xs text-[#9AABF2]">INFO #9AABF2</div>
+            <div class="text-[11px] text-[#AAA79F]">Under Review</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 02. Typography Hierarchy -->
+    <section class="space-y-4">
+      <div class="flex justify-between items-center border-b border-[#3B3B36] pb-2">
+        <h2 class="text-[28px] leading-[1.25] font-serif text-[#F3F0E9] tracking-[-0.01em]">02. Typography Hierarchy</h2>
+        <span class="text-xs font-mono uppercase text-[#AAA79F] tracking-widest">INSTRUMENT SERIF • SCHIBSTED GROTESK • IBM PLEX MONO</span>
+      </div>
+      <div class="border border-[#3B3B36] bg-[#1E1E1B] rounded divide-y divide-[#3B3B36]">
+        <div class="p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div class="w-64 font-mono text-xs text-[#AAA79F]">
+            PAGE TITLE (40PX)<br><span class="text-[#6E6C65]">Instrument Serif / 400</span>
+          </div>
+          <div class="flex-1 font-serif text-[40px] leading-[1.15] text-[#F3F0E9] tracking-[-0.015em]">
+            Backend Contributor Matching & Bounded Trial Sprints
+          </div>
+        </div>
+        <div class="p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div class="w-64 font-mono text-xs text-[#AAA79F]">
+            SECTION TITLE (28PX)<br><span class="text-[#6E6C65]">Instrument Serif / 400</span>
+          </div>
+          <div class="flex-1 font-serif text-[28px] leading-[1.25] text-[#F3F0E9] tracking-[-0.01em]">
+            Founder Briefs, Verified Interviews & Berry Escrow
+          </div>
+        </div>
+        <div class="p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div class="w-64 font-mono text-xs text-[#AAA79F]">
+            BODY REGULAR (16PX)<br><span class="text-[#6E6C65]">Schibsted Grotesk / 400 / Leading 24</span>
+          </div>
+          <div class="flex-1 font-sans text-base leading-6 text-[#F3F0E9]">
+            Founders publish bounded briefs with fixed deliverables and timeline expectations. Contributors accept structured trial sprints backed by 100% upfront Berry escrow.
+          </div>
+        </div>
+        <div class="p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div class="w-64 font-mono text-xs text-[#AAA79F]">
+            BODY COMPACT (14PX)<br><span class="text-[#6E6C65]">Schibsted Grotesk / 400 / Leading 20</span>
+          </div>
+          <div class="flex-1 font-sans text-sm leading-5 text-[#AAA79F]">
+            Minimum text size across interactive UI elements, candidate profile tags, table descriptions, metadata summaries, and form validation sub-labels.
+          </div>
+        </div>
+        <div class="p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div class="w-64 font-mono text-xs text-[#AAA79F]">
+            LABELS (12PX MONO)<br><span class="text-[#6E6C65]">IBM Plex Mono / Tracking 0.08em</span>
+          </div>
+          <div class="flex-1 font-mono text-xs uppercase tracking-[0.08em] text-[#AAA79F] space-x-4">
+            <span class="text-[#F2834C]">STATUS: AGREED_WAITING_BERRY</span>
+            <span>BRIEF_ID: CF-408</span>
+            <span>ESCROW_HOLD: 25,000</span>
+          </div>
+        </div>
+        <div class="p-5 flex flex-col md:flex-row justify-between items-start md:items-center gap-4">
+          <div class="w-64 font-mono text-xs text-[#AAA79F]">
+            TABULAR FIGURES<br><span class="text-[#6E6C65]">IBM Plex Mono / Tabular Numbers</span>
+          </div>
+          <div class="flex-1 font-mono text-base text-[#F3F0E9] space-x-6">
+            <span>25,000.00</span>
+            <span class="text-[#86C7A0]">+12,500.00</span>
+            <span class="text-[#7C5CFF]">₹25,000 INR</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 03. Spacing & Corner Radii + 04. Berry Mark & Currency -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-8">
+      <!-- 03. Spacing & Corner Radii -->
+      <section class="space-y-4">
+        <div class="border-b border-[#3B3B36] pb-2">
+          <h2 class="text-[28px] leading-[1.25] font-serif text-[#F3F0E9] tracking-[-0.01em]">03. Spacing & Corner Radii</h2>
+        </div>
+        <div class="p-5 bg-[#1E1E1B] border border-[#3B3B36] rounded space-y-4">
+          <div class="text-xs text-[#AAA79F]">Base-4 increment spatial tokens mapped against strictly dual edge radii (4px control, 8px panel container).</div>
+          <div class="space-y-2 font-mono text-xs">
+            <div class="flex justify-between items-center py-1 border-b border-[#3B3B36]/60">
+              <span class="text-[#AAA79F]">SPACE-XS / 4PX</span>
+              <div class="h-2 w-1 bg-[#F2834C]"></div>
+            </div>
+            <div class="flex justify-between items-center py-1 border-b border-[#3B3B36]/60">
+              <span class="text-[#AAA79F]">SPACE-SM / 8PX</span>
+              <div class="h-2 w-2 bg-[#F2834C]"></div>
+            </div>
+            <div class="flex justify-between items-center py-1 border-b border-[#3B3B36]/60">
+              <span class="text-[#AAA79F]">SPACE-MD / 12PX</span>
+              <div class="h-2 w-3 bg-[#F2834C]"></div>
+            </div>
+            <div class="flex justify-between items-center py-1 border-b border-[#3B3B36]/60">
+              <span class="text-[#AAA79F]">SPACE-LG / 16PX</span>
+              <div class="h-2 w-4 bg-[#F2834C]"></div>
+            </div>
+            <div class="flex justify-between items-center py-1 border-b border-[#3B3B36]/60">
+              <span class="text-[#AAA79F]">SPACE-XL / 24PX</span>
+              <div class="h-2 w-6 bg-[#F2834C]"></div>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-3 pt-2">
+            <div class="p-3 bg-[#181816] border border-[#3B3B36] rounded text-center">
+              <div class="text-xs font-mono text-[#F2834C]">RADIUS: 4PX</div>
+              <div class="text-[11px] text-[#AAA79F] mt-1">Buttons, Inputs, Badges</div>
+            </div>
+            <div class="p-3 bg-[#181816] border border-[#3B3B36] rounded-[8px] text-center">
+              <div class="text-xs font-mono text-[#F2834C]">RADIUS: 8PX</div>
+              <div class="text-[11px] text-[#AAA79F] mt-1">Panels, Dialogs, Cards</div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- 04. Berry Mark & Currency -->
+      <section class="space-y-4">
+        <div class="border-b border-[#3B3B36] pb-2">
+          <h2 class="text-[28px] leading-[1.25] font-serif text-[#F3F0E9] tracking-[-0.01em]">04. Berry Mark & Currency</h2>
+        </div>
+        <div class="p-5 bg-[#1E1E1B] border border-[#3B3B36] rounded space-y-4">
+          <div class="text-xs text-[#AAA79F]">Custom coral vector glyph paired with standard rupee pegging notation (1 Berry = ₹1). Strictly non-wrapping.</div>
+          <!-- Glyph Scales -->
+          <div class="flex items-center space-x-6 py-2 border-b border-[#3B3B36]/60 font-mono text-xs text-[#AAA79F]">
+            <div class="flex items-center space-x-2">
+              <svg class="w-3 h-3 text-[#F2834C]" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M8 2a3 3 0 00-3 3c0 .5.1 1 .3 1.5A4.5 4.5 0 1011 11a4.5 4.5 0 00-2.7-4.5c.2-.5.3-1 .3-1.5a3 3 0 00-3-3z"/>
+              </svg>
+              <span>12px Scale</span>
+            </div>
+            <div class="flex items-center space-x-2">
+              <svg class="w-4 h-4 text-[#F2834C]" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M8 2a3 3 0 00-3 3c0 .5.1 1 .3 1.5A4.5 4.5 0 1011 11a4.5 4.5 0 00-2.7-4.5c.2-.5.3-1 .3-1.5a3 3 0 00-3-3z"/>
+              </svg>
+              <span>16px Standard</span>
+            </div>
+            <div class="flex items-center space-x-2">
+              <svg class="w-5 h-5 text-[#F2834C]" viewBox="0 0 16 16" fill="currentColor">
+                <path d="M8 2a3 3 0 00-3 3c0 .5.1 1 .3 1.5A4.5 4.5 0 1011 11a4.5 4.5 0 00-2.7-4.5c.2-.5.3-1 .3-1.5a3 3 0 00-3-3z"/>
+              </svg>
+              <span>20px Display</span>
+            </div>
+          </div>
+          <!-- Money Component Variants -->
+          <div class="space-y-3 pt-1">
+            <div class="flex justify-between items-center">
+              <span class="font-mono text-xs text-[#AAA79F]">VARIANT: LARGE</span>
+              <span class="font-mono text-xl text-[#F3F0E9] flex items-center space-x-2 whitespace-nowrap">
+                <svg class="w-5 h-5 text-[#F2834C]" viewBox="0 0 16 16" fill="currentColor"><path d="M8 2a3 3 0 00-3 3c0 .5.1 1 .3 1.5A4.5 4.5 0 1011 11a4.5 4.5 0 00-2.7-4.5c.2-.5.3-1 .3-1.5a3 3 0 00-3-3z"/></svg>
+                <span class="font-semibold">25,000</span> <span class="text-xs uppercase text-[#AAA79F]">Berry (₹25,000)</span>
+              </span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="font-mono text-xs text-[#AAA79F]">VARIANT: DEFAULT</span>
+              <span class="font-mono text-sm text-[#F3F0E9] flex items-center space-x-1.5 whitespace-nowrap">
+                <svg class="w-4 h-4 text-[#F2834C]" viewBox="0 0 16 16" fill="currentColor"><path d="M8 2a3 3 0 00-3 3c0 .5.1 1 .3 1.5A4.5 4.5 0 1011 11a4.5 4.5 0 00-2.7-4.5c.2-.5.3-1 .3-1.5a3 3 0 00-3-3z"/></svg>
+                <span>25,000 Berry</span> <span class="text-xs text-[#AAA79F]">(₹25,000)</span>
+              </span>
+            </div>
+            <div class="flex justify-between items-center">
+              <span class="font-mono text-xs text-[#AAA79F]">VARIANT: INLINE</span>
+              <span class="text-xs font-sans text-[#AAA79F] whitespace-nowrap">
+                Agreed compensation: <span class="font-mono text-[#F3F0E9] inline-flex items-center"><svg class="w-3 h-3 text-[#F2834C] mx-1" viewBox="0 0 16 16" fill="currentColor"><path d="M8 2a3 3 0 00-3 3c0 .5.1 1 .3 1.5A4.5 4.5 0 1011 11a4.5 4.5 0 00-2.7-4.5c.2-.5.3-1 .3-1.5a3 3 0 00-3-3z"/></svg>25,000 Berry (₹25,000)</span>
+              </span>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- 05. Action Controls & Buttons -->
+    <section class="space-y-4">
+      <div class="flex justify-between items-center border-b border-[#3B3B36] pb-2">
+        <h2 class="text-[28px] leading-[1.25] font-serif text-[#F3F0E9] tracking-[-0.01em]">05. Action Controls & Buttons</h2>
+        <span class="text-xs font-mono uppercase text-[#AAA79F] tracking-widest">SENTENCE-CASE • 4PX RADIUS • FOCUS INDICATORS</span>
+      </div>
+      <div class="p-5 bg-[#1E1E1B] border border-[#3B3B36] rounded overflow-x-auto">
+        <table class="w-full text-left font-sans text-sm">
+          <thead>
+            <tr class="font-mono text-xs text-[#AAA79F] uppercase border-b border-[#3B3B36]">
+              <th class="pb-3">INTENT</th>
+              <th class="pb-3">DEFAULT</th>
+              <th class="pb-3">HOVERED</th>
+              <th class="pb-3">FOCUS RING</th>
+              <th class="pb-3">DISABLED</th>
+              <th class="pb-3">LOADING</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#3B3B36]/60">
+            <tr>
+              <td class="py-4 font-mono text-xs text-[#AAA79F]">PRIMARY CORAL</td>
+              <td class="py-4">
+                <button class="px-4 py-2 bg-[#F2834C] hover:bg-[#FF9B66] text-[#121211] font-medium text-sm rounded coral-glow">Deposit Berry</button>
+              </td>
+              <td class="py-4">
+                <button class="px-4 py-2 bg-[#FF9B66] text-[#121211] font-medium text-sm rounded">Deposit Berry</button>
+              </td>
+              <td class="py-4">
+                <button class="px-4 py-2 bg-[#F2834C] text-[#121211] font-medium text-sm rounded outline outline-2 outline-offset-2 outline-[#F2834C]">Deposit Berry</button>
+              </td>
+              <td class="py-4">
+                <button disabled class="px-4 py-2 bg-[#F2834C]/40 text-[#121211]/60 font-medium text-sm rounded cursor-not-allowed">Deposit Berry</button>
+              </td>
+              <td class="py-4">
+                <button class="px-4 py-2 bg-[#F2834C] text-[#121211] font-medium text-sm rounded flex items-center space-x-1.5">
+                  <span class="w-3 h-3 border-2 border-[#121211] border-t-transparent rounded-full animate-spin"></span>
+                  <span>Processing</span>
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td class="py-4 font-mono text-xs text-[#AAA79F]">SECONDARY OUTLINED</td>
+              <td class="py-4">
+                <button class="px-4 py-2 bg-transparent border border-[#3B3B36] text-[#F3F0E9] hover:border-[#52524C] font-medium text-sm rounded">Review report</button>
+              </td>
+              <td class="py-4">
+                <button class="px-4 py-2 bg-transparent border border-[#52524C] text-[#F3F0E9] font-medium text-sm rounded">Review report</button>
+              </td>
+              <td class="py-4">
+                <button class="px-4 py-2 bg-transparent border border-[#52524C] text-[#F3F0E9] font-medium text-sm rounded outline outline-2 outline-offset-2 outline-[#52524C]">Review report</button>
+              </td>
+              <td class="py-4">
+                <button disabled class="px-4 py-2 bg-transparent border border-[#3B3B36]/40 text-[#6E6C65] font-medium text-sm rounded cursor-not-allowed">Review report</button>
+              </td>
+              <td class="py-4">
+                <button class="px-4 py-2 bg-transparent border border-[#3B3B36] text-[#F3F0E9] font-medium text-sm rounded flex items-center space-x-1.5">
+                  <span class="w-3 h-3 border-2 border-[#F3F0E9] border-t-transparent rounded-full animate-spin"></span>
+                  <span>Fetching</span>
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td class="py-4 font-mono text-xs text-[#AAA79F]">GHOST</td>
+              <td class="py-4">
+                <button class="px-3 py-2 text-[#AAA79F] hover:text-[#F3F0E9] text-sm">Discard brief</button>
+              </td>
+              <td class="py-4">
+                <button class="px-3 py-2 text-[#F3F0E9] text-sm underline decoration-[#F2834C]">Discard brief</button>
+              </td>
+              <td class="py-4">
+                <button class="px-3 py-2 text-[#F3F0E9] text-sm outline outline-1 outline-[#52524C] rounded">Discard brief</button>
+              </td>
+              <td class="py-4">
+                <button disabled class="px-3 py-2 text-[#6E6C65] text-sm cursor-not-allowed">Discard brief</button>
+              </td>
+              <td class="py-4">
+                <button class="px-3 py-2 text-[#AAA79F] text-sm flex items-center space-x-1.5">
+                  <span class="w-3 h-3 border-2 border-[#AAA79F] border-t-transparent rounded-full animate-spin"></span>
+                  <span>Canceling</span>
+                </button>
+              </td>
+            </tr>
+            <tr>
+              <td class="py-4 font-mono text-xs text-[#AAA79F]">DESTRUCTIVE</td>
+              <td class="py-4">
+                <button class="px-4 py-2 bg-[#331A1A] border border-[#F08B78]/40 text-[#F08B78] hover:bg-[#F08B78] hover:text-[#121211] font-medium text-sm rounded">Raise dispute</button>
+              </td>
+              <td class="py-4">
+                <button class="px-4 py-2 bg-[#F08B78] text-[#121211] font-medium text-sm rounded">Raise dispute</button>
+              </td>
+              <td class="py-4">
+                <button class="px-4 py-2 bg-[#331A1A] border border-[#F08B78] text-[#F08B78] font-medium text-sm rounded outline outline-2 outline-offset-2 outline-[#F08B78]">Raise dispute</button>
+              </td>
+              <td class="py-4">
+                <button disabled class="px-4 py-2 bg-[#181816] border border-[#3B3B36] text-[#6E6C65] font-medium text-sm rounded cursor-not-allowed">Raise dispute</button>
+              </td>
+              <td class="py-4">
+                <button class="px-4 py-2 bg-[#331A1A] border border-[#F08B78]/40 text-[#F08B78] font-medium text-sm rounded flex items-center space-x-1.5">
+                  <span class="w-3 h-3 border-2 border-[#F08B78] border-t-transparent rounded-full animate-spin"></span>
+                  <span>Escalating</span>
+                </button>
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 06. Form Controls & States -->
+    <section class="space-y-4">
+      <div class="flex justify-between items-center border-b border-[#3B3B36] pb-2">
+        <h2 class="text-[28px] leading-[1.25] font-serif text-[#F3F0E9] tracking-[-0.01em]">06. Form Controls & States</h2>
+        <span class="text-xs font-mono uppercase text-[#AAA79F] tracking-widest">FOUNDER BRIEF INPUTS • CHECKBOXES • TOGGLES • CHIPS</span>
+      </div>
+      <div class="p-6 bg-[#1E1E1B] border border-[#3B3B36] rounded grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Input 1 -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between items-center">
+            <label class="font-mono text-xs uppercase text-[#AAA79F]">BRIEF TITLE</label>
+            <span class="font-mono text-[10px] text-[#F2834C]">*REQUIRED</span>
+          </div>
+          <input type="text" value="Distributed Systems & Telemetry Backend Engineer" class="w-full bg-[#181816] border border-[#3B3B36] focus:border-[#F2834C] focus:ring-1 focus:ring-[#F2834C] rounded text-sm text-[#F3F0E9] px-3 py-2">
+          <div class="text-[11px] text-[#6E6C65]">Objective headline for candidate matchmaking</div>
+        </div>
+
+        <!-- Input 2 -->
+        <div class="space-y-1.5">
+          <label class="font-mono text-xs uppercase text-[#AAA79F]">ROLE CATEGORY</label>
+          <select class="w-full bg-[#181816] border border-[#3B3B36] focus:border-[#F2834C] rounded text-sm text-[#F3F0E9] px-3 py-2">
+            <option>Backend Contributor (Go, Distributed Systems)</option>
+          </select>
+          <div class="text-[11px] text-[#6E6C65]">Defines core interview factors & technical evaluation</div>
+        </div>
+
+        <!-- Input 3 (Error State) -->
+        <div class="space-y-1.5">
+          <div class="flex justify-between items-center">
+            <label class="font-mono text-xs uppercase text-[#F08B78]">ESCROW CAP</label>
+            <span class="font-mono text-[10px] text-[#F08B78]">INVALID VALUE</span>
+          </div>
+          <input type="text" value="999,999,999 Berry" class="w-full bg-[#181816] border border-[#F08B78] rounded text-sm text-[#F08B78] px-3 py-2">
+          <div class="text-[11px] text-[#F08B78]">Exceeds recommended sprint balance limit (50,000 Berry cap)</div>
+        </div>
+
+        <!-- Textarea -->
+        <div class="md:col-span-2 space-y-1.5">
+          <label class="font-mono text-xs uppercase text-[#AAA79F]">DELIVERABLE SPECIFICATION</label>
+          <textarea rows="2" class="w-full bg-[#181816] border border-[#3B3B36] focus:border-[#F2834C] rounded text-sm text-[#F3F0E9] p-3">Implement zero-knowledge membership proofs for decentralized ledger voter attestation with recursive SNARK proofs in Go. 10 hours bounded trial sprint within 14 calendar days.</textarea>
+        </div>
+
+        <!-- Disabled Input -->
+        <div class="space-y-1.5">
+          <label class="font-mono text-xs uppercase text-[#6E6C65]">SPRINT DURATION CAP</label>
+          <input type="text" disabled value="10 hours / 14 calendar days" class="w-full bg-[#181816] border border-[#3B3B36]/50 text-[#6E6C65] rounded text-sm px-3 py-2 cursor-not-allowed">
+          <div class="text-[11px] text-[#6E6C65]">Bounded sprint limit locked to ensure prompt payout</div>
+        </div>
+
+        <!-- Switches & Checkboxes -->
+        <div class="space-y-3">
+          <div class="font-mono text-xs uppercase text-[#AAA79F] mb-1">SPRINT APPROVALS</div>
+          <label class="flex items-center space-x-2 text-sm text-[#F3F0E9]">
+            <input type="checkbox" checked class="rounded border-[#3B3B36] text-[#F2834C] focus:ring-[#F2834C] bg-[#181816]">
+            <span>Auto-release upon tests passing</span>
+          </label>
+          <div class="space-y-1 text-sm text-[#AAA79F]">
+            <label class="flex items-center space-x-2">
+              <input type="radio" name="role" checked class="border-[#3B3B36] text-[#F2834C] focus:ring-[#F2834C] bg-[#181816]">
+              <span>Active Role: Founder</span>
+            </label>
+            <label class="flex items-center space-x-2">
+              <input type="radio" name="role" class="border-[#3B3B36] text-[#F2834C] focus:ring-[#F2834C] bg-[#181816]">
+              <span>Active Role: Contributor</span>
+            </label>
+          </div>
+        </div>
+
+        <!-- Segmented Toggle -->
+        <div class="space-y-3">
+          <div class="font-mono text-xs uppercase text-[#AAA79F] mb-1">SCOPE FILTER</div>
+          <div class="inline-flex bg-[#181816] border border-[#3B3B36] rounded p-0.5 text-xs font-mono">
+            <button class="px-3 py-1 bg-[#2E1F18] text-[#F2834C] rounded font-medium">All</button>
+            <button class="px-3 py-1 text-[#AAA79F] hover:text-[#F3F0E9]">Active</button>
+            <button class="px-3 py-1 text-[#AAA79F] hover:text-[#F3F0E9]">Escrow</button>
+          </div>
+          <div class="pt-2">
+            <span class="font-mono text-xs uppercase text-[#AAA79F] block mb-1">TELEMETRY TOGGLES</span>
+            <div class="flex items-center space-x-3 text-xs text-[#AAA79F]">
+              <span class="text-[#F3F0E9]">AI Interview Synthesis</span>
+              <div class="w-8 h-4 bg-[#F2834C] rounded-full p-0.5 cursor-pointer">
+                <div class="w-3 h-3 bg-[#121211] rounded-full translate-x-4 transition-transform"></div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Chips -->
+        <div class="space-y-2">
+          <div class="font-mono text-xs uppercase text-[#AAA79F]">SKILL SCOPE CHIPS</div>
+          <div class="flex flex-wrap gap-2">
+            <span class="px-2.5 py-1 bg-[#181816] border border-[#3B3B36] rounded font-mono text-xs text-[#F3F0E9] flex items-center space-x-1">
+              <span>#golang</span>
+              <span class="text-[#AAA79F] cursor-pointer">×</span>
+            </span>
+            <span class="px-2.5 py-1 bg-[#181816] border border-[#3B3B36] rounded font-mono text-xs text-[#F3F0E9] flex items-center space-x-1">
+              <span>#postgresql</span>
+              <span class="text-[#AAA79F] cursor-pointer">×</span>
+            </span>
+            <span class="px-2.5 py-1 bg-transparent border border-dashed border-[#52524C] rounded font-mono text-xs text-[#AAA79F] hover:text-[#F3F0E9] cursor-pointer">
+              + Add Skill
+            </span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 07. Canonical Status Badges (All 15) -->
+    <section class="space-y-4">
+      <div class="flex justify-between items-center border-b border-[#3B3B36] pb-2">
+        <h2 class="text-[28px] leading-[1.25] font-serif text-[#F3F0E9] tracking-[-0.01em]">07. Canonical Status Badges</h2>
+        <span class="text-xs font-mono uppercase text-[#AAA79F] tracking-widest">EXACT 15 PLATFORM LIFECYCLE BADGES</span>
+      </div>
+      <div class="p-6 bg-[#1E1E1B] border border-[#3B3B36] rounded grid grid-cols-2 md:grid-cols-5 gap-3">
+        <div class="p-2.5 bg-[#181816] border border-[#3B3B36] rounded flex justify-between items-center">
+          <span class="text-xs text-[#AAA79F]">Draft</span>
+          <span class="px-2 py-0.5 rounded border border-[#52524C] font-mono text-[10px] text-[#AAA79F] uppercase">Draft</span>
+        </div>
+        <div class="p-2.5 bg-[#181816] border border-[#3B3B36] rounded flex justify-between items-center">
+          <span class="text-xs text-[#AAA79F]">Open</span>
+          <span class="px-2 py-0.5 rounded border border-[#52524C] font-mono text-[10px] text-[#F3F0E9] uppercase">Open</span>
+        </div>
+        <div class="p-2.5 bg-[#181816] border border-[#3B3B36] rounded flex justify-between items-center">
+          <span class="text-xs text-[#AAA79F]">Closed</span>
+          <span class="px-2 py-0.5 rounded bg-[#121211] border border-[#3B3B36] font-mono text-[10px] text-[#6E6C65] uppercase">Closed</span>
+        </div>
+        <div class="p-2.5 bg-[#181816] border border-[#3B3B36] rounded flex justify-between items-center">
+          <span class="text-xs text-[#AAA79F]">Invited</span>
+          <span class="px-2 py-0.5 rounded bg-[#211B33] border border-[#7C5CFF]/40 font-mono text-[10px] text-[#7C5CFF] uppercase">Invited</span>
+        </div>
+        <div class="p-2.5 bg-[#181816] border border-[#3B3B36] rounded flex justify-between items-center">
+          <span class="text-xs text-[#AAA79F]">Submitted</span>
+          <span class="px-2 py-0.5 rounded bg-[#211B33] border border-[#7C5CFF]/40 font-mono text-[10px] text-[#7C5CFF] uppercase">Submitted</span>
+        </div>
+        <div class="p-2.5 bg-[#181816] border border-[#3B3B36] rounded flex justify-between items-center">
+          <span class="text-xs text-[#AAA79F]">Report ready</span>
+          <span class="px-2 py-0.5 rounded bg-[#1B291F] border border-[#86C7A0]/40 font-mono text-[10px] text-[#86C7A0] uppercase">Report ready</span>
+        </div>
+        <div class="p-2.5 bg-[#181816] border border-[#3B3B36] rounded flex justify-between items-center">
+          <span class="text-xs text-[#AAA79F]">Waiting for contributor</span>
+          <span class="px-2 py-0.5 rounded bg-[#3B301C] border border-[#E3B25E]/40 font-mono text-[10px] text-[#E3B25E] uppercase">Waiting Contrib</span>
+        </div>
+        <div class="p-2.5 bg-[#181816] border border-[#3B3B36] rounded flex justify-between items-center">
+          <span class="text-xs text-[#AAA79F]">Agreed – waiting for Berry</span>
+          <span class="px-2 py-0.5 rounded bg-[#3B301C] border border-[#E3B25E]/40 font-mono text-[10px] text-[#E3B25E] uppercase">Awaiting Berry</span>
+        </div>
+        <div class="p-2.5 bg-[#181816] border border-[#3B3B36] rounded flex justify-between items-center">
+          <span class="text-xs text-[#AAA79F]">In progress</span>
+          <span class="px-2 py-0.5 rounded bg-[#211B33] border border-[#7C5CFF]/40 font-mono text-[10px] text-[#7C5CFF] uppercase">In progress</span>
+        </div>
+        <div class="p-2.5 bg-[#181816] border border-[#3B3B36] rounded flex justify-between items-center">
+          <span class="text-xs text-[#AAA79F]">Delivered</span>
+          <span class="px-2 py-0.5 rounded bg-[#1B291F] border border-[#86C7A0]/40 font-mono text-[10px] text-[#86C7A0] uppercase">Delivered</span>
+        </div>
+        <div class="p-2.5 bg-[#181816] border border-[#3B3B36] rounded flex justify-between items-center">
+          <span class="text-xs text-[#AAA79F]">Paid</span>
+          <span class="px-2 py-0.5 rounded bg-[#1B291F] border border-[#86C7A0]/40 font-mono text-[10px] text-[#86C7A0] uppercase">Paid</span>
+        </div>
+        <div class="p-2.5 bg-[#181816] border border-[#3B3B36] rounded flex justify-between items-center">
+          <span class="text-xs text-[#AAA79F]">In dispute</span>
+          <span class="px-2 py-0.5 rounded bg-[#331A1A] border border-[#F08B78]/40 font-mono text-[10px] text-[#F08B78] uppercase">In dispute</span>
+        </div>
+        <div class="p-2.5 bg-[#181816] border border-[#3B3B36] rounded flex justify-between items-center">
+          <span class="text-xs text-[#AAA79F]">Waiting for moderator</span>
+          <span class="px-2 py-0.5 rounded bg-[#3B301C] border border-[#E3B25E]/40 font-mono text-[10px] text-[#E3B25E] uppercase">Moderator Req</span>
+        </div>
+        <div class="p-2.5 bg-[#181816] border border-[#3B3B36] rounded flex justify-between items-center">
+          <span class="text-xs text-[#AAA79F]">In review</span>
+          <span class="px-2 py-0.5 rounded bg-[#211B33] border border-[#9AABF2]/40 font-mono text-[10px] text-[#9AABF2] uppercase">In review</span>
+        </div>
+        <div class="p-2.5 bg-[#181816] border border-[#3B3B36] rounded flex justify-between items-center">
+          <span class="text-xs text-[#AAA79F]">Resolved</span>
+          <span class="px-2 py-0.5 rounded bg-[#1B291F] border border-[#86C7A0]/40 font-mono text-[10px] text-[#86C7A0] uppercase">Resolved</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 08. Lifecycle Stepper Architecture -->
+    <section class="space-y-4">
+      <div class="flex justify-between items-center border-b border-[#3B3B36] pb-2">
+        <h2 class="text-[28px] leading-[1.25] font-serif text-[#F3F0E9] tracking-[-0.01em]">08. Lifecycle Stepper Architecture</h2>
+        <span class="text-xs font-mono uppercase text-[#AAA79F] tracking-widest">LINEAR EXECUTION WITH DISPUTE EXCEPTION BRANCHING</span>
+      </div>
+      <div class="p-6 bg-[#1E1E1B] border border-[#3B3B36] rounded space-y-6">
+        <div class="grid grid-cols-5 gap-2 relative">
+          <!-- Step 1 -->
+          <div class="flex flex-col items-center text-center space-y-2">
+            <div class="w-8 h-8 rounded-full bg-[#1B291F] border border-[#86C7A0] text-[#86C7A0] flex items-center justify-center font-mono text-xs">✓</div>
+            <div>
+              <div class="font-mono text-xs text-[#F3F0E9]">1. OFFERED</div>
+              <div class="text-[11px] text-[#6E6C65]">Brief #CF-408</div>
+            </div>
+          </div>
+          <!-- Step 2 -->
+          <div class="flex flex-col items-center text-center space-y-2">
+            <div class="w-8 h-8 rounded-full bg-[#1B291F] border border-[#86C7A0] text-[#86C7A0] flex items-center justify-center font-mono text-xs">✓</div>
+            <div>
+              <div class="font-mono text-xs text-[#F3F0E9]">2. AGREED</div>
+              <div class="text-[11px] text-[#6E6C65]">Scope Accepted</div>
+            </div>
+          </div>
+          <!-- Step 3 (Current) -->
+          <div class="flex flex-col items-center text-center space-y-2">
+            <div class="w-8 h-8 rounded-full bg-[#2E1F18] border-2 border-[#F2834C] text-[#F2834C] flex items-center justify-center font-mono text-xs coral-glow">
+              <span class="w-2.5 h-2.5 bg-[#F2834C] rounded-full animate-pulse"></span>
+            </div>
+            <div>
+              <div class="font-mono text-xs text-[#F2834C] font-semibold">3. BERRY HELD</div>
+              <div class="text-[11px] text-[#F2834C]">Escrow Locked</div>
+            </div>
+          </div>
+          <!-- Step 4 -->
+          <div class="flex flex-col items-center text-center space-y-2 opacity-50">
+            <div class="w-8 h-8 rounded-full bg-[#181816] border border-[#3B3B36] text-[#6E6C65] flex items-center justify-center font-mono text-xs">4</div>
+            <div>
+              <div class="font-mono text-xs text-[#AAA79F]">4. DELIVERED</div>
+              <div class="text-[11px] text-[#6E6C65]">PR Under Review</div>
+            </div>
+          </div>
+          <!-- Step 5 -->
+          <div class="flex flex-col items-center text-center space-y-2 opacity-50">
+            <div class="w-8 h-8 rounded-full bg-[#181816] border border-[#3B3B36] text-[#6E6C65] flex items-center justify-center font-mono text-xs">5</div>
+            <div>
+              <div class="font-mono text-xs text-[#AAA79F]">5. PAID</div>
+              <div class="text-[11px] text-[#6E6C65]">Berry Released</div>
+            </div>
+          </div>
+        </div>
+        <!-- Dispute Branch Exception Callout -->
+        <div class="p-3 bg-[#181816] border border-[#3B3B36] rounded flex items-center justify-between text-xs">
+          <div class="flex items-center space-x-2">
+            <span class="text-[#F08B78] font-mono uppercase tracking-wider font-semibold">Branch Exception: In Dispute</span>
+            <span class="px-2 py-0.5 rounded bg-[#3B301C] border border-[#E3B25E]/40 font-mono text-[10px] text-[#E3B25E]">Waiting for Moderator</span>
+          </div>
+          <span class="text-[#AAA79F] font-sans">Can be initiated during Berry Held or Delivered state. Freezes sprint timer and summons neutral CoFoundry arbitrator review.</span>
+        </div>
+      </div>
+    </section>
+
+    <!-- 09. Panels, Alert Notices & Highlights -->
+    <section class="space-y-4">
+      <div class="flex justify-between items-center border-b border-[#3B3B36] pb-2">
+        <h2 class="text-[28px] leading-[1.25] font-serif text-[#F3F0E9] tracking-[-0.01em]">09. Panels, Alert Notices & Highlights</h2>
+        <span class="text-xs font-mono uppercase text-[#AAA79F] tracking-widest">SURFACE ELEVATIONS & LEFT-RULE ANNOTATIONS</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+        <!-- Standard Surface (8px) -->
+        <div class="p-5 bg-[#1E1E1B] border border-[#3B3B36] rounded-[8px] space-y-2">
+          <div class="font-mono text-xs text-[#AAA79F] uppercase">STANDARD SURFACE (8PX)</div>
+          <div class="font-serif text-lg text-[#F3F0E9]">Founder Brief Container</div>
+          <p class="text-xs text-[#AAA79F]">Primary structural card. Flat chromatic elevation delineated via tonal contrast against the #121211 canvas floor.</p>
+        </div>
+        <!-- Sunk Container -->
+        <div class="p-5 bg-[#181816] border border-[#3B3B36] rounded space-y-2">
+          <div class="font-mono text-xs text-[#AAA79F] uppercase">SUNK WELL (#181816)</div>
+          <div class="font-serif text-lg text-[#F3F0E9]">Candidate Dossier Summary</div>
+          <div class="font-mono text-xs text-[#AAA79F] space-y-0.5">
+            <div>Candidate #CF-9821 (@vikram_dev)</div>
+            <div>15-min Interview output: Verified 4 factors</div>
+            <div>Evaluation: High concurrency & Kafka mastery</div>
+          </div>
+        </div>
+        <!-- Cream Accent -->
+        <div class="p-5 bg-[#F3F1EC] text-[#121211] rounded-[8px] space-y-2">
+          <div class="font-mono text-xs text-[#6E6C65] uppercase">CREAM ACCENT WELL</div>
+          <div class="font-serif text-lg text-[#121211] font-normal">Priority Candidate Match</div>
+          <p class="text-xs text-[#121211]/80">Special high-intent card used for key escrow authorizations, pivotal trial invitations, and interview confirmations.</p>
+        </div>
+      </div>
+
+      <!-- Violet Left-Rule Notices -->
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4 pt-2">
+        <div class="p-3 bg-[#1E1E1B] border-l-4 border-l-[#7C5CFF] border border-[#3B3B36] rounded">
+          <div class="font-mono text-[11px] text-[#7C5CFF] uppercase font-semibold">AI-ASSISTED</div>
+          <div class="text-xs text-[#AAA79F] mt-1">Brief specifications and interview summaries drafted via neural worker agents.</div>
+        </div>
+        <div class="p-3 bg-[#1E1E1B] border-l-4 border-l-[#7C5CFF] border border-[#3B3B36] rounded">
+          <div class="font-mono text-[11px] text-[#7C5CFF] uppercase font-semibold">EXPERIMENTAL</div>
+          <div class="text-xs text-[#AAA79F] mt-1">Telemetry traces actively tracking code verification and test runner pass rates.</div>
+        </div>
+        <div class="p-3 bg-[#1E1E1B] border-l-4 border-l-[#7C5CFF] border border-[#3B3B36] rounded">
+          <div class="font-mono text-[11px] text-[#7C5CFF] uppercase font-semibold">NOT A HIRING DECISION</div>
+          <div class="text-xs text-[#AAA79F] mt-1">Deliverable verification solely evaluates bounded sprint milestone completion.</div>
+        </div>
+        <div class="p-3 bg-[#1E1E1B] border-l-4 border-l-[#7C5CFF] border border-[#3B3B36] rounded">
+          <div class="font-mono text-[11px] text-[#7C5CFF] uppercase font-semibold">NO UNPAID WORK</div>
+          <div class="text-xs text-[#AAA79F] mt-1">100% Berry deposited in smart contract escrow prior to branch creation.</div>
+        </div>
+      </div>
+
+      <!-- Danger & Caution Alerts -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4 pt-1">
+        <div class="p-3.5 bg-[#331A1A] border border-[#F08B78] rounded flex items-center space-x-3">
+          <div class="w-6 h-6 rounded-full bg-[#F08B78] text-[#121211] font-bold text-xs flex items-center justify-center">!</div>
+          <div class="text-xs">
+            <span class="font-mono font-semibold text-[#F08B78] uppercase">Escrow Locked Notice</span>
+            <div class="text-[#AAA79F]">25,000 Berry is held in escrow. Payout will occur immediately upon automated test passing or mutual sign-off.</div>
+          </div>
+        </div>
+        <div class="p-3.5 bg-[#3B301C] border border-[#E3B25E] rounded flex items-center space-x-3">
+          <div class="w-6 h-6 rounded-full bg-[#E3B25E] text-[#121211] font-bold text-xs flex items-center justify-center">!</div>
+          <div class="text-xs">
+            <span class="font-mono font-semibold text-[#E3B25E] uppercase">Sprint Deadline Reminder</span>
+            <div class="text-[#AAA79F]">Trial sprint expires in 48 hours. Ensure pull request is submitted for automated test execution.</div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 10. Standard Page Header Pattern -->
+    <section class="space-y-4">
+      <div class="flex justify-between items-center border-b border-[#3B3B36] pb-2">
+        <h2 class="text-[28px] leading-[1.25] font-serif text-[#F3F0E9] tracking-[-0.01em]">10. Standard Page Header Pattern</h2>
+        <span class="text-xs font-mono uppercase text-[#AAA79F] tracking-widest">REAL COFOUNDRY BRIEF HEADER</span>
+      </div>
+      <div class="p-6 bg-[#1E1E1B] border border-[#3B3B36] rounded space-y-4">
+        <div class="flex items-center space-x-2 text-xs font-mono text-[#AAA79F]">
+          <span class="hover:text-[#F3F0E9] cursor-pointer">← RETURN TO BRIEFS</span>
+          <span>/</span>
+          <span>CANDIDATES</span>
+        </div>
+        <div class="flex flex-col lg:flex-row justify-between items-start lg:items-center gap-4">
+          <div>
+            <div class="flex items-center space-x-3">
+              <h3 class="font-serif text-[28px] text-[#F3F0E9]">Backend Contributor Brief #CF-408: Distributed Telemetry Engineer</h3>
+              <span class="px-2 py-0.5 rounded bg-[#3B301C] border border-[#E3B25E]/40 font-mono text-[10px] text-[#E3B25E] uppercase">Agreed – Waiting for Berry</span>
+            </div>
+            <div class="font-mono text-xs text-[#AAA79F] mt-1 space-x-4">
+              <span>Created 2d ago by @rohan</span>
+              <span>ROLE: Backend Contributor</span>
+              <span>TIMELINE: 10 hrs / 14 days</span>
+              <span class="text-[#F2834C]">ESCROW: 25,000 Berry</span>
+            </div>
+          </div>
+          <div class="flex items-center space-x-3">
+            <button class="px-4 py-2 bg-transparent border border-[#3B3B36] text-[#F3F0E9] text-sm rounded">Review Interview Report</button>
+            <button class="px-4 py-2 bg-[#F2834C] text-[#121211] font-medium text-sm rounded coral-glow">Fund Berry Escrow</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 11. Stat Tiles & Inline Metrics -->
+    <section class="space-y-4">
+      <div class="flex justify-between items-center border-b border-[#3B3B36] pb-2">
+        <h2 class="text-[28px] leading-[1.25] font-serif text-[#F3F0E9] tracking-[-0.01em]">11. Stat Tiles & Inline Metrics</h2>
+        <span class="text-xs font-mono uppercase text-[#AAA79F] tracking-widest">MONO LABELS • TABULAR FIGURES • CLEAN STATUS</span>
+      </div>
+      <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+        <div class="p-5 bg-[#1E1E1B] border border-[#3B3B36] rounded">
+          <div class="font-mono text-xs text-[#AAA79F] uppercase">ACTIVE BRIEFS</div>
+          <div class="font-mono text-3xl text-[#F3F0E9] my-2">3</div>
+          <div class="text-xs text-[#6E6C65]">Published across 2 ventures</div>
+        </div>
+        <div class="p-5 bg-[#1E1E1B] border border-[#3B3B36] rounded">
+          <div class="font-mono text-xs text-[#AAA79F] uppercase">TRIAL SPRINTS IN PROGRESS</div>
+          <div class="font-mono text-3xl text-[#7C5CFF] my-2">1 <span class="text-xs font-mono text-[#86C7A0]">On track</span></div>
+          <div class="text-xs text-[#6E6C65]">Brief #CF-408 with @vikram_dev</div>
+        </div>
+        <div class="p-5 bg-[#1E1E1B] border border-[#3B3B36] rounded">
+          <div class="font-mono text-xs text-[#AAA79F] uppercase">BERRY ESCROW BALANCE</div>
+          <div class="font-mono text-3xl text-[#F3F0E9] my-2 flex items-center space-x-2">
+            <svg class="w-5 h-5 text-[#F2834C]" viewBox="0 0 16 16" fill="currentColor"><path d="M8 2a3 3 0 00-3 3c0 .5.1 1 .3 1.5A4.5 4.5 0 1011 11a4.5 4.5 0 00-2.7-4.5c.2-.5.3-1 .3-1.5a3 3 0 00-3-3z"/></svg>
+            <span>25,000</span>
+            <span class="text-xs text-[#AAA79F]">(₹25,000)</span>
+          </div>
+          <div class="text-xs text-[#86C7A0]">Fully solvent & deposited</div>
+        </div>
+        <div class="p-5 bg-[#1E1E1B] border border-[#3B3B36] rounded">
+          <div class="font-mono text-xs text-[#AAA79F] uppercase">INTERVIEWS COMPLETED</div>
+          <div class="font-mono text-3xl text-[#F3F0E9] my-2">12</div>
+          <div class="text-xs text-[#6E6C65]">Verified via AI synthesis</div>
+        </div>
+      </div>
+    </section>
+
+    <!-- 12. Data Table Structure -->
+    <section class="space-y-4">
+      <div class="flex justify-between items-center border-b border-[#3B3B36] pb-2">
+        <h2 class="text-[28px] leading-[1.25] font-serif text-[#F3F0E9] tracking-[-0.01em]">12. Data Table Structure</h2>
+        <span class="text-xs font-mono uppercase text-[#AAA79F] tracking-widest">REAL COFOUNDRY TABLE ROWS & BOUNDED MATCHES</span>
+      </div>
+      <div class="bg-[#1E1E1B] border border-[#3B3B36] rounded overflow-hidden">
+        <table class="w-full text-left font-sans text-sm">
+          <thead class="bg-[#181816] border-b border-[#3B3B36] font-mono text-xs text-[#AAA79F] uppercase tracking-wider">
+            <tr>
+              <th class="p-4">BRIEF / MATCH</th>
+              <th class="p-4">CANDIDATE</th>
+              <th class="p-4">STATUS</th>
+              <th class="p-4">TIMESTAMP</th>
+              <th class="p-4 text-right">ESCROW BERRY</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#3B3B36]/60">
+            <tr>
+              <td class="p-4">
+                <div class="font-medium text-[#F3F0E9]">Backend Contributor — Payment Gateway Integration</div>
+                <div class="font-mono text-xs text-[#F2834C]">#CF-408</div>
+              </td>
+              <td class="p-4 font-mono text-xs text-[#AAA79F]">@vikram_dev</td>
+              <td class="p-4">
+                <span class="px-2 py-0.5 rounded bg-[#211B33] border border-[#7C5CFF]/40 font-mono text-[10px] text-[#7C5CFF] uppercase">IN PROGRESS</span>
+              </td>
+              <td class="p-4 font-mono text-xs text-[#6E6C65]">2025-05-18 14:28</td>
+              <td class="p-4 font-mono text-sm text-[#F3F0E9] text-right">25,000</td>
+            </tr>
+            <tr>
+              <td class="p-4">
+                <div class="font-medium text-[#F3F0E9]">Distributed Queue Hardening — Kafka & Go</div>
+                <div class="font-mono text-xs text-[#F2834C]">#CF-402</div>
+              </td>
+              <td class="p-4 font-mono text-xs text-[#AAA79F]">@ananya_s</td>
+              <td class="p-4">
+                <span class="px-2 py-0.5 rounded bg-[#1B291F] border border-[#86C7A0]/40 font-mono text-[10px] text-[#86C7A0] uppercase">DELIVERED</span>
+              </td>
+              <td class="p-4 font-mono text-xs text-[#6E6C65]">2025-05-17 09:12</td>
+              <td class="p-4 font-mono text-sm text-[#F3F0E9] text-right">12,500</td>
+            </tr>
+            <tr>
+              <td class="p-4">
+                <div class="font-medium text-[#F3F0E9]">Database Index Optimization — Postgres</div>
+                <div class="font-mono text-xs text-[#F2834C]">#CF-399</div>
+              </td>
+              <td class="p-4 font-mono text-xs text-[#AAA79F]">@karthik_r</td>
+              <td class="p-4">
+                <span class="px-2 py-0.5 rounded bg-[#331A1A] border border-[#F08B78]/40 font-mono text-[10px] text-[#F08B78] uppercase">IN DISPUTE</span>
+              </td>
+              <td class="p-4 font-mono text-xs text-[#6E6C65]">2025-05-16 22:45</td>
+              <td class="p-4 font-mono text-sm text-[#F3F0E9] text-right">40,000</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- 13. State Indicators & Navigation -->
+    <section class="space-y-4">
+      <div class="flex justify-between items-center border-b border-[#3B3B36] pb-2">
+        <h2 class="text-[28px] leading-[1.25] font-serif text-[#F3F0E9] tracking-[-0.01em]">13. State Indicators & Navigation</h2>
+        <span class="text-xs font-mono uppercase text-[#AAA79F] tracking-widest">BADGED NAV • REALISTIC EMPTY STATES • ERROR FALLBACKS</span>
+      </div>
+      <!-- Tab Navigation -->
+      <div class="flex items-center space-x-6 border-b border-[#3B3B36] font-mono text-xs">
+        <button class="pb-3 text-[#F2834C] border-b-2 border-[#F2834C] font-semibold flex items-center space-x-2">
+          <span>Active Offers</span>
+          <span class="px-1.5 py-0.2 rounded-full bg-[#2E1F18] text-[#F2834C] text-[10px]">1</span>
+        </button>
+        <button class="pb-3 text-[#AAA79F] hover:text-[#F3F0E9] flex items-center space-x-2">
+          <span>Trial Sprints</span>
+          <span class="px-1.5 py-0.2 rounded-full bg-[#181816] text-[#AAA79F] text-[10px]">1</span>
+        </button>
+        <button class="pb-3 text-[#AAA79F] hover:text-[#F3F0E9]">Archived Briefs</button>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-6 pt-2">
+        <!-- Empty State -->
+        <div class="p-8 bg-[#1E1E1B] border border-[#3B3B36] rounded text-center space-y-3">
+          <div class="w-10 h-10 mx-auto rounded bg-[#181816] border border-[#3B3B36] flex items-center justify-center text-[#AAA79F]">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"></path></svg>
+          </div>
+          <div class="font-serif text-lg text-[#F3F0E9]">No active offers pending</div>
+          <p class="text-xs text-[#AAA79F]">Create a brief or review verified candidates to initiate a bounded trial sprint.</p>
+          <button class="px-3 py-1.5 bg-[#F2834C] text-[#121211] font-medium text-xs rounded">Create a brief</button>
+        </div>
+
+        <!-- Loading State -->
+        <div class="p-8 bg-[#1E1E1B] border border-[#3B3B36] rounded text-center space-y-3 flex flex-col justify-center items-center">
+          <div class="w-8 h-8 border-2 border-[#F2834C] border-t-transparent rounded-full animate-spin"></div>
+          <div class="font-mono text-xs uppercase text-[#AAA79F] tracking-wider">GENERATING DOSSIER</div>
+          <p class="text-xs text-[#6E6C65]">Synthesizing 15-minute AI interview telemetry...</p>
+        </div>
+
+        <!-- Error State -->
+        <div class="p-8 bg-[#1E1E1B] border border-[#3B3B36] rounded text-center space-y-3">
+          <div class="w-10 h-10 mx-auto rounded bg-[#331A1A] border border-[#F08B78] flex items-center justify-center text-[#F08B78] font-bold">!</div>
+          <div class="font-serif text-lg text-[#F08B78]">Failed to load candidate dossier</div>
+          <p class="text-xs text-[#AAA79F]">Unable to retrieve interview assessment records.</p>
+          <button class="px-3 py-1.5 bg-transparent border border-[#3B3B36] text-[#F3F0E9] hover:border-[#52524C] font-mono text-xs rounded">↺ Retry</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 14. Feedback Overlays & Financial Modal -->
+    <section class="space-y-4">
+      <div class="flex justify-between items-center border-b border-[#3B3B36] pb-2">
+        <h2 class="text-[28px] leading-[1.25] font-serif text-[#F3F0E9] tracking-[-0.01em]">14. Feedback Overlays & Financial Modal</h2>
+        <span class="text-xs font-mono uppercase text-[#AAA79F] tracking-widest">TOASTS • ESCROW DEPOSIT MODAL</span>
+      </div>
+      <!-- Toasts -->
+      <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+        <div class="p-4 bg-[#1E1E1B] border border-[#86C7A0] rounded flex justify-between items-center">
+          <div class="flex items-center space-x-3">
+            <span class="text-[#86C7A0]">✓</span>
+            <div>
+              <div class="font-mono text-xs text-[#86C7A0] font-semibold">Escrow Deposit Confirmed</div>
+              <div class="text-xs text-[#AAA79F]">25,000 Berry locked for brief #CF-408 (@vikram_dev).</div>
+            </div>
+          </div>
+          <span class="text-[#6E6C65] hover:text-[#F3F0E9] cursor-pointer text-sm">×</span>
+        </div>
+        <div class="p-4 bg-[#1E1E1B] border border-[#F08B78] rounded flex justify-between items-center">
+          <div class="flex items-center space-x-3">
+            <span class="text-[#F08B78]">✕</span>
+            <div>
+              <div class="font-mono text-xs text-[#F08B78] font-semibold">Deposit Incomplete</div>
+              <div class="text-xs text-[#AAA79F]">Insufficient Berry balance in Founder Escrow Vault.</div>
+            </div>
+          </div>
+          <span class="text-[#6E6C65] hover:text-[#F3F0E9] cursor-pointer text-sm">×</span>
+        </div>
+      </div>
+
+      <!-- Financial Authorization Modal -->
+      <div class="max-w-xl mx-auto p-6 bg-[#1E1E1B] border border-[#52524C] rounded-[8px] space-y-5 shadow-2xl">
+        <div class="flex justify-between items-center border-b border-[#3B3B36] pb-3">
+          <div>
+            <div class="font-mono text-[10px] text-[#F2834C] uppercase tracking-widest">FINANCIAL AUTHORIZATION</div>
+            <h3 class="font-serif text-xl text-[#F3F0E9]">Confirm Berry Escrow Deposit</h3>
+          </div>
+          <span class="text-[#AAA79F] text-xs font-mono">🔒</span>
+        </div>
+        <div class="space-y-3 text-xs">
+          <div class="flex justify-between py-1 border-b border-[#3B3B36]/60">
+            <span class="text-[#AAA79F]">Total Deposit</span>
+            <span class="font-mono font-semibold text-[#F3F0E9] flex items-center space-x-1">
+              <svg class="w-3.5 h-3.5 text-[#F2834C]" viewBox="0 0 16 16" fill="currentColor"><path d="M8 2a3 3 0 00-3 3c0 .5.1 1 .3 1.5A4.5 4.5 0 1011 11a4.5 4.5 0 00-2.7-4.5c.2-.5.3-1 .3-1.5a3 3 0 00-3-3z"/></svg>
+              <span>25,000 Berry</span> <span class="text-[#AAA79F] font-normal">(₹25,000)</span>
+            </span>
+          </div>
+          <div class="flex justify-between py-1 border-b border-[#3B3B36]/60">
+            <span class="text-[#AAA79F]">Counterparty</span>
+            <span class="font-mono text-[#F3F0E9]">@vikram_dev (Candidate)</span>
+          </div>
+          <div class="flex justify-between py-1 border-b border-[#3B3B36]/60">
+            <span class="text-[#AAA79F]">Sprint Terms</span>
+            <span class="text-[#F3F0E9] text-right">10-hour bounded trial sprint within 14 calendar days. Scope and deliverables mutually agreed in brief #CF-408.</span>
+          </div>
+        </div>
+        <label class="flex items-start space-x-2 text-xs text-[#AAA79F] p-3 bg-[#181816] border border-[#3B3B36] rounded">
+          <input type="checkbox" class="mt-0.5 rounded border-[#3B3B36] text-[#F2834C] focus:ring-[#F2834C] bg-[#121211]">
+          <span>I understand that <strong class="text-[#F3F0E9]">25,000 Berry will be held in escrow</strong> and released upon milestone completion or mutual agreement.</span>
+        </label>
+        <div class="flex justify-end space-x-3 pt-2">
+          <button class="px-4 py-2 bg-transparent text-[#AAA79F] hover:text-[#F3F0E9] text-xs">Cancel</button>
+          <button class="px-4 py-2 bg-[#F2834C] text-[#121211] font-medium text-xs rounded coral-glow">Confirm & Lock Berry</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 15. Application Shell Anatomy & Workbench Grid -->
+    <section class="space-y-4">
+      <div class="flex justify-between items-center border-b border-[#3B3B36] pb-2">
+        <h2 class="text-[28px] leading-[1.25] font-serif text-[#F3F0E9] tracking-[-0.01em]">15. Application Shell Anatomy & Workbench Grid</h2>
+        <span class="text-xs font-mono uppercase text-[#AAA79F] tracking-widest">AUTHENTIC ROLE-BASED NAV • 240PX SIDEBAR • 1120PX CENTER FRAME</span>
+      </div>
+      <div class="border border-[#3B3B36] bg-[#121211] rounded overflow-hidden">
+        <!-- Top Nav Bar -->
+        <div class="h-12 bg-[#1E1E1B] border-b border-[#3B3B36] px-6 flex justify-between items-center text-xs">
+          <div class="flex items-center space-x-3 font-mono">
+            <span class="font-bold text-[#F3F0E9]">CoFoundry</span>
+            <span class="text-[#6E6C65]">/</span>
+            <span class="text-[#AAA79F]">Ventures</span>
+            <span class="text-[#6E6C65]">/</span>
+            <span class="text-[#F2834C]">PayPilot</span>
+          </div>
+          <div class="flex items-center space-x-4">
+            <span class="px-2 py-0.5 rounded bg-[#181816] border border-[#3B3B36] font-mono text-[10px] text-[#AAA79F] uppercase">DEMO ACCOUNT — SANDBOX MODE</span>
+            <div class="flex items-center space-x-2 text-[#AAA79F]">
+              <span class="w-5 h-5 rounded-full bg-[#2E1F18] border border-[#F2834C] text-[#F2834C] text-[10px] flex items-center justify-center font-mono">RP</span>
+              <span>Rohan (PayPilot)</span>
+            </div>
+            <button class="text-[#6E6C65] hover:text-[#F3F0E9]">Sign Out</button>
+          </div>
+        </div>
+
+        <!-- Shell Workbench Grid -->
+        <div class="flex min-h-[360px]">
+          <!-- 240px Fixed Sidebar Dock -->
+          <div class="w-60 bg-[#1E1E1B] border-r border-[#3B3B36] p-4 flex flex-col justify-between font-sans text-xs">
+            <div class="space-y-4">
+              <div class="flex items-center justify-between pb-2 border-b border-[#3B3B36]/60">
+                <span class="font-mono text-[10px] uppercase text-[#6E6C65] tracking-widest">ACTIVE ROLE</span>
+                <span class="px-1.5 py-0.5 rounded bg-[#2E1F18] border border-[#F2834C]/40 font-mono text-[10px] text-[#F2834C]">FOUNDER</span>
+              </div>
+              <div class="space-y-1">
+                <div class="font-mono text-[10px] uppercase text-[#6E6C65] tracking-widest mb-1">WORK</div>
+                <div class="px-2.5 py-1.5 bg-[#2E1F18] text-[#F2834C] rounded font-medium flex items-center space-x-2">
+                  <span>▣</span><span>Overview</span>
+                </div>
+                <div class="px-2.5 py-1.5 text-[#AAA79F] hover:text-[#F3F0E9] flex items-center space-x-2 cursor-pointer">
+                  <span>👤</span><span>Profile</span>
+                </div>
+                <div class="px-2.5 py-1.5 text-[#AAA79F] hover:text-[#F3F0E9] flex items-center space-x-2 cursor-pointer">
+                  <span>📄</span><span>Briefs</span>
+                </div>
+                <div class="px-2.5 py-1.5 text-[#AAA79F] hover:text-[#F3F0E9] flex items-center space-x-2 cursor-pointer">
+                  <span>👥</span><span>Candidates</span>
+                </div>
+                <div class="px-2.5 py-1.5 text-[#AAA79F] hover:text-[#F3F0E9] flex items-center space-x-2 cursor-pointer">
+                  <span>📋</span><span>Interviews</span>
+                </div>
+                <div class="px-2.5 py-1.5 text-[#AAA79F] hover:text-[#F3F0E9] flex items-center justify-between cursor-pointer">
+                  <div class="flex items-center space-x-2"><span>🏷️</span><span>Offers</span></div>
+                  <span class="px-1.5 py-0.2 rounded-full bg-[#F2834C] text-[#121211] font-mono text-[10px] font-bold">1</span>
+                </div>
+                <div class="px-2.5 py-1.5 text-[#AAA79F] hover:text-[#F3F0E9] flex items-center space-x-2 cursor-pointer">
+                  <span>⚡</span><span>Trial Sprints</span>
+                </div>
+              </div>
+              <div class="space-y-1 pt-2 border-t border-[#3B3B36]/60">
+                <div class="font-mono text-[10px] uppercase text-[#6E6C65] tracking-widest mb-1">MONEY</div>
+                <div class="px-2.5 py-1.5 text-[#AAA79F] hover:text-[#F3F0E9] flex items-center space-x-2 cursor-pointer">
+                  <span>💼</span><span>Berry Wallet</span>
+                </div>
+                <div class="px-2.5 py-1.5 text-[#AAA79F] hover:text-[#F3F0E9] flex items-center space-x-2 cursor-pointer">
+                  <span>🔒</span><span>Escrow Vault</span>
+                </div>
+                <div class="px-2.5 py-1.5 text-[#AAA79F] hover:text-[#F3F0E9] flex items-center space-x-2 cursor-pointer">
+                  <span>📊</span><span>Payout History</span>
+                </div>
+              </div>
+            </div>
+            <div class="pt-2 border-t border-[#3B3B36]/60 space-y-1">
+              <div class="font-mono text-[10px] uppercase text-[#6E6C65] tracking-widest mb-1">ACCOUNT</div>
+              <div class="px-2.5 py-1 text-[#AAA79F] hover:text-[#F3F0E9] flex items-center space-x-2 cursor-pointer">
+                <span>🛡️</span><span>Safety & Account</span>
+              </div>
+              <div class="px-2.5 py-1 text-[#AAA79F] hover:text-[#F3F0E9] flex items-center space-x-2 cursor-pointer">
+                <span>⚙️</span><span>Settings</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- 1120px Centered Content Area Wireframe -->
+          <div class="flex-1 p-6 bg-[#121211] flex flex-col justify-between">
+            <div class="max-w-[1120px] w-full mx-auto space-y-4">
+              <div class="flex justify-between items-center text-xs font-mono border-b border-[#3B3B36] pb-2">
+                <span class="text-[#AAA79F]">1120PX FRAME CONSTRAINT SPECIFICATION</span>
+                <span class="text-[#F2834C]">FLUID CENTER CLEARANCE</span>
+              </div>
+              <div class="grid grid-cols-3 gap-4 text-xs font-mono text-[#6E6C65]">
+                <div class="p-3 bg-[#181816] border border-[#3B3B36] rounded">
+                  PANE A<br><span class="text-[#F3F0E9]">240px Fixed Dock</span>
+                </div>
+                <div class="p-3 bg-[#181816] border border-[#3B3B36] rounded">
+                  CANVAS B<br><span class="text-[#F2834C]">1120px Max Centered View</span>
+                </div>
+                <div class="p-3 bg-[#181816] border border-[#3B3B36] rounded">
+                  INSPECTOR C<br><span class="text-[#AAA79F]">Escrow & Dossier Drawers</span>
+                </div>
+              </div>
+              <div class="p-4 bg-[#181816] border border-[#3B3B36] rounded text-center text-xs font-mono text-[#AAA79F]">
+                [GRID_SPEC]: 12 Columns • 24px Gutters • 48px Margins • Level-0 Canvas #121211 • Planar Elevation 1 #1E1E1B
+              </div>
+            </div>
+            <div class="text-[11px] font-mono text-[#6E6C65] text-center pt-4">
+              CoFoundry AI Master Application Design System v1 • Approved Canonical Specification
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </div>
+</body>
+</html>

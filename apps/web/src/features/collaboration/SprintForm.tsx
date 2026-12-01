@@ -113,7 +113,7 @@ export function SprintForm({
   };
 
   return (
-    <form className="flex flex-col gap-4" onSubmit={submit} noValidate>
+    <form className="flex flex-col gap-5" onSubmit={submit} noValidate>
       <TextField
         label="Title"
         value={title}
@@ -144,7 +144,7 @@ export function SprintForm({
         error={fieldError(error, 'criteria')}
         onChange={(e) => setCriteria(e.target.value)}
       />
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-5 sm:grid-cols-2">
         <TextField
           label="Expected effort (total hours)"
           hint={`Whole hours, ${L.hoursMin}-${L.hoursMax}. The cap is fixed by policy.`}
@@ -165,65 +165,70 @@ export function SprintForm({
           onChange={(e) => setDeadline(e.target.value)}
         />
       </div>
-      <fieldset className="flex flex-col gap-3 rounded-lg border border-line p-4">
-        <legend className="px-1 text-sm font-semibold text-ink">Payment</legend>
-        <p className="text-sm text-ink">{SPRINT_PAID_NOTICE}</p>
-        <p className="text-sm text-ink-muted">
-          The brief promised: {compensationText(minimum)}.{' '}
-          {minimum.type === 'paid'
-            ? `The sprint can pay the same or more (at least ${formatBerry(floorBerry)}), never less.`
-            : 'The sprint must still offer an amount in Berry.'}
-        </p>
-        {fieldError(error, 'compensation.type') ? (
-          <p className="text-sm font-medium text-danger">
-            {fieldError(error, 'compensation.type')}
-          </p>
-        ) : null}
-        <div className="grid gap-3 sm:grid-cols-2">
-          <TextField
-            label="Amount (Berry)"
-            inputMode="numeric"
-            pattern="[0-9]*"
-            value={berry}
-            hint={
-              /^\d+$/.test(berry.trim()) && Number(berry) > 0
-                ? `${formatBerry(Number(berry))} = ₹${Number(berry).toLocaleString('en-IN')}, held from the founder’s wallet when the sprint starts.`
-                : '1 Berry = ₹1. Whole Berry only.'
-            }
-            error={amountError ?? fieldError(error, 'compensation.amountMinor')}
-            onChange={(e) => {
-              setBerry(e.target.value.trim());
-              setAmountError(undefined);
-            }}
-          />
-          <TextField
-            label="Payment due (days after submission)"
-            type="number"
-            min={BRIEF_LIMITS.paymentDueDaysMin}
-            max={BRIEF_LIMITS.paymentDueDaysMax}
-            value={dueDays}
-            hint="Informational: the held Berry is released through escrow."
-            error={fieldError(error, 'compensation.paymentDueDays')}
-            onChange={(e) => setDueDays(e.target.value)}
-          />
-          <div className="sm:col-span-2">
-            <TextField
-              label="Payment note"
-              hint={
-                minimum.type === 'paid'
-                  ? 'Copied from the brief and shown with the terms; the sprint itself is paid in Berry through escrow.'
-                  : 'Shown with the terms. The sprint is paid in Berry through escrow.'
-              }
-              value={minimum.type === 'paid' ? minimum.methodNote : method}
-              readOnly={minimum.type === 'paid'}
-              maxLength={BRIEF_LIMITS.methodNoteMax}
-              error={fieldError(error, 'compensation.methodNote')}
-              onChange={(e) => setMethod(e.target.value)}
-            />
+      {/* A hairline above the group instead of a box (the form already sits in a card). */}
+      <div className="border-t border-line pt-5">
+        <fieldset className="flex min-w-0 flex-col gap-4">
+          <legend className="mb-2 text-base font-semibold text-ink">Payment</legend>
+          <div className="flex flex-col gap-1">
+            <p className="text-sm text-ink">{SPRINT_PAID_NOTICE}</p>
+            <p className="text-sm text-ink-muted">
+              The brief promised: {compensationText(minimum)}.{' '}
+              {minimum.type === 'paid'
+                ? `The sprint can pay the same or more (at least ${formatBerry(floorBerry)}), never less.`
+                : 'The sprint must still offer an amount in Berry.'}
+            </p>
           </div>
-        </div>
-      </fieldset>
-      <div className="flex flex-wrap gap-2">
+          {fieldError(error, 'compensation.type') ? (
+            <p className="text-sm font-medium text-danger">
+              {fieldError(error, 'compensation.type')}
+            </p>
+          ) : null}
+          <div className="grid gap-5 sm:grid-cols-2">
+            <TextField
+              label="Amount (Berry)"
+              inputMode="numeric"
+              pattern="[0-9]*"
+              value={berry}
+              hint={
+                /^\d+$/.test(berry.trim()) && Number(berry) > 0
+                  ? `${formatBerry(Number(berry))} = ₹${Number(berry).toLocaleString('en-IN')}, held from the founder’s wallet when the sprint starts.`
+                  : '1 Berry = ₹1. Whole Berry only.'
+              }
+              error={amountError ?? fieldError(error, 'compensation.amountMinor')}
+              onChange={(e) => {
+                setBerry(e.target.value.trim());
+                setAmountError(undefined);
+              }}
+            />
+            <TextField
+              label="Payment due (days after submission)"
+              type="number"
+              min={BRIEF_LIMITS.paymentDueDaysMin}
+              max={BRIEF_LIMITS.paymentDueDaysMax}
+              value={dueDays}
+              hint="Informational: the held Berry is released through escrow."
+              error={fieldError(error, 'compensation.paymentDueDays')}
+              onChange={(e) => setDueDays(e.target.value)}
+            />
+            <div className="sm:col-span-2">
+              <TextField
+                label="Payment note"
+                hint={
+                  minimum.type === 'paid'
+                    ? 'Copied from the brief and shown with the terms; the sprint itself is paid in Berry through escrow.'
+                    : 'Shown with the terms. The sprint is paid in Berry through escrow.'
+                }
+                value={minimum.type === 'paid' ? minimum.methodNote : method}
+                readOnly={minimum.type === 'paid'}
+                maxLength={BRIEF_LIMITS.methodNoteMax}
+                error={fieldError(error, 'compensation.methodNote')}
+                onChange={(e) => setMethod(e.target.value)}
+              />
+            </div>
+          </div>
+        </fieldset>
+      </div>
+      <div className="flex flex-wrap gap-3">
         <Button type="submit" loading={pending}>
           {submitLabel}
         </Button>

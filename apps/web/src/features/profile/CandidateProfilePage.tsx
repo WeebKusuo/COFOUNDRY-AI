@@ -22,11 +22,11 @@ import {
   Badge,
   Button,
   Card,
-  CardHeader,
   CheckboxField,
   ChipGroup,
   ErrorState,
   LoadingState,
+  PageHeader,
   SegmentedChoice,
   SelectField,
   Switch,
@@ -46,6 +46,7 @@ import {
   type ProjectDraft,
 } from './draft';
 import { ProfilePreview } from './ProfilePreview';
+import { FormSection, SaveBar } from './FormLayout';
 import { ResumeSection } from '../resume/ResumeSection';
 
 const SKILL_OPTIONS = SKILL_IDS.map((id) => ({ value: id, label: SKILL_LABELS[id] }));
@@ -93,10 +94,9 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <Card as="section" aria-label={title}>
-      <CardHeader title={title} description={description} />
-      <div className="flex flex-col gap-5">{children}</div>
-    </Card>
+    <FormSection label={title} description={description}>
+      {children}
+    </FormSection>
   );
 }
 
@@ -175,21 +175,27 @@ function CandidateProfileEditor({
   const discoverable = profile.discoveryEnabled;
 
   return (
-    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-6 pb-28">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="max-w-2xl">
-          <h1 className="text-2xl font-bold text-ink sm:text-3xl">Your profile</h1>
-          <p className="mt-2 text-ink-muted">
+    <form noValidate onSubmit={onSubmit} className="pb-28">
+      <PageHeader
+        title="Your profile"
+        status={
+          <Badge tone={discoverable ? 'success' : 'neutral'}>
+            {discoverable ? 'Discoverable' : 'Hidden from search'}
+          </Badge>
+        }
+        description={
+          <>
             Founders in your cohort see this when your profile is discoverable. Everything here is
             self-reported; nothing is verified by CoFoundry.
-          </p>
-        </div>
-        <Badge tone={discoverable ? 'brand' : 'neutral'}>
-          {discoverable ? 'Discoverable' : 'Hidden from search'}
-        </Badge>
-      </div>
+          </>
+        }
+      />
 
-      <div ref={alertRef} tabIndex={-1} className="flex flex-col gap-3 outline-none">
+      <div
+        ref={alertRef}
+        tabIndex={-1}
+        className="flex flex-col gap-3 outline-none [&:not(:empty)]:mb-8"
+      >
         {status === 'saved' ? <Alert tone="success" title="Profile saved" live /> : null}
         {status === 'invalid' ? (
           <Alert tone="danger" title="Fix the highlighted fields" live>
@@ -214,360 +220,364 @@ function CandidateProfileEditor({
         {status === 'failed' && failure ? <Alert tone="danger" title={failure} live /> : null}
       </div>
 
-      <Section title="About you" description="A short headline and an optional bio.">
-        <TextField
-          label="Headline"
-          value={draft.headline}
-          maxLength={L.headlineMax + 20}
-          counter={`${count(draft.headline)}/${L.headlineMax}`}
-          error={first(errors, 'headline')}
-          onChange={(e) => update({ headline: e.target.value })}
-          placeholder="Backend developer focused on Node.js APIs"
-        />
-        <TextAreaField
-          label="Bio"
-          value={draft.bio}
-          counter={`${count(draft.bio)}/${L.bioMax}`}
-          error={first(errors, 'bio')}
-          onChange={(e) => update({ bio: e.target.value })}
-        />
-      </Section>
+      <div className="divide-y divide-line">
+        <Section title="About you" description="A short headline and an optional bio.">
+          <TextField
+            label="Headline"
+            value={draft.headline}
+            maxLength={L.headlineMax + 20}
+            counter={`${count(draft.headline)}/${L.headlineMax}`}
+            error={first(errors, 'headline')}
+            onChange={(e) => update({ headline: e.target.value })}
+            placeholder="Backend developer focused on Node.js APIs"
+          />
+          <TextAreaField
+            label="Bio"
+            value={draft.bio}
+            counter={`${count(draft.bio)}/${L.bioMax}`}
+            error={first(errors, 'bio')}
+            onChange={(e) => update({ bio: e.target.value })}
+          />
+        </Section>
 
-      <Section
-        title="Skills"
-        description={`Up to ${L.skillsMax} skills, each rated 1 (beginner) to 5 (expert) by you.`}
-      >
-        {draft.skills.length === 0 ? (
-          <p className="text-sm text-ink-muted">No skills added yet.</p>
-        ) : (
-          <ul className="flex flex-col gap-4">
-            {draft.skills.map((skill, i) => {
-              const taken = new Set(
-                draft.skills.filter((s) => s.key !== skill.key).map((s) => s.skillId),
-              );
-              return (
-                <li
-                  key={skill.key}
-                  className="flex flex-wrap items-end gap-4 border-b border-line pb-4 last:border-0 last:pb-0"
-                >
-                  <div className="min-w-48 flex-1">
-                    <SelectField
-                      label={`Skill ${i + 1}`}
-                      value={skill.skillId}
-                      error={first(errors, `skills.${i}.skillId`)}
-                      onChange={(e) =>
+        <Section
+          title="Skills"
+          description={`Up to ${L.skillsMax} skills, each rated 1 (beginner) to 5 (expert) by you.`}
+        >
+          {draft.skills.length === 0 ? (
+            <p className="text-sm text-ink-muted">No skills added yet.</p>
+          ) : (
+            <ul className="flex flex-col gap-4">
+              {draft.skills.map((skill, i) => {
+                const taken = new Set(
+                  draft.skills.filter((s) => s.key !== skill.key).map((s) => s.skillId),
+                );
+                return (
+                  <li
+                    key={skill.key}
+                    className="flex flex-wrap items-end gap-4 border-b border-line pb-4 last:border-0 last:pb-0"
+                  >
+                    <div className="min-w-48 flex-1">
+                      <SelectField
+                        label={`Skill ${i + 1}`}
+                        value={skill.skillId}
+                        error={first(errors, `skills.${i}.skillId`)}
+                        onChange={(e) =>
+                          update({
+                            skills: draft.skills.map((s) =>
+                              s.key === skill.key
+                                ? { ...s, skillId: e.target.value as SkillId }
+                                : s,
+                            ),
+                          })
+                        }
+                      >
+                        <option value="">Choose a skill</option>
+                        {SKILL_OPTIONS.map((o) => (
+                          <option key={o.value} value={o.value} disabled={taken.has(o.value)}>
+                            {o.label}
+                          </option>
+                        ))}
+                      </SelectField>
+                    </div>
+                    <SegmentedChoice
+                      legend={`Level for skill ${i + 1}`}
+                      hideLegend
+                      name={`level-${skill.key}`}
+                      options={LEVEL_OPTIONS}
+                      value={skill.level}
+                      onChange={(level) =>
                         update({
                           skills: draft.skills.map((s) =>
-                            s.key === skill.key ? { ...s, skillId: e.target.value as SkillId } : s,
+                            s.key === skill.key ? { ...s, level } : s,
                           ),
                         })
                       }
+                    />
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      icon={<Trash2 className="size-4" aria-hidden="true" />}
+                      onClick={() =>
+                        update({ skills: draft.skills.filter((s) => s.key !== skill.key) })
+                      }
+                      aria-label={`Remove skill ${i + 1}`}
                     >
-                      <option value="">Choose a skill</option>
-                      {SKILL_OPTIONS.map((o) => (
-                        <option key={o.value} value={o.value} disabled={taken.has(o.value)}>
-                          {o.label}
-                        </option>
-                      ))}
-                    </SelectField>
-                  </div>
-                  <SegmentedChoice
-                    legend={`Level for skill ${i + 1}`}
-                    hideLegend
-                    name={`level-${skill.key}`}
-                    options={LEVEL_OPTIONS}
-                    value={skill.level}
-                    onChange={(level) =>
-                      update({
-                        skills: draft.skills.map((s) =>
-                          s.key === skill.key ? { ...s, level } : s,
-                        ),
-                      })
-                    }
-                  />
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    icon={<Trash2 className="size-4" aria-hidden="true" />}
-                    onClick={() =>
-                      update({ skills: draft.skills.filter((s) => s.key !== skill.key) })
-                    }
-                    aria-label={`Remove skill ${i + 1}`}
-                  >
-                    Remove
-                  </Button>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        {first(errors, 'skills') ? (
-          <p className="text-sm font-medium text-danger">{first(errors, 'skills')}</p>
-        ) : null}
-        <div>
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={<Plus className="size-4" aria-hidden="true" />}
-            disabled={draft.skills.length >= L.skillsMax}
-            onClick={() =>
-              update({ skills: [...draft.skills, { key: newKey(), skillId: '', level: 3 }] })
-            }
-          >
-            Add skill
-          </Button>
-        </div>
-      </Section>
-
-      <Section
-        title="Availability"
-        description="Remote work only. Founders see these numbers as stated."
-      >
-        <div className="grid gap-5 sm:grid-cols-2">
-          <TextField
-            label="Hours per week"
-            type="number"
-            inputMode="numeric"
-            min={L.hoursMin}
-            max={L.hoursMax}
-            step={1}
-            value={draft.hours}
-            hint={`${L.hoursMin}-${L.hoursMax} hours`}
-            error={first(errors, 'availableHoursPerWeek')}
-            onChange={(e) => update({ hours: e.target.value })}
-          />
-          <TextField
-            label="Months you can commit"
-            type="number"
-            inputMode="numeric"
-            min={L.monthsMin}
-            max={L.monthsMax}
-            step={1}
-            value={draft.months}
-            hint={`${L.monthsMin}-${L.monthsMax} months`}
-            error={first(errors, 'commitmentMonths')}
-            onChange={(e) => update({ months: e.target.value })}
-          />
-        </div>
-        <CheckboxField
-          label="I’m open to contributor roles"
-          hint="Contributor is the only opportunity type in this version: a bounded trial sprint, not employment or equity."
-          checked={draft.contributor}
-          error={first(errors, 'opportunityTypes')}
-          onChange={(e) => update({ contributor: e.target.checked })}
-        />
-      </Section>
-
-      <Section
-        title="Interests"
-        description="Matched against the industry and mission tags founders choose."
-      >
-        <ChipGroup
-          legend="Industries"
-          name="industryTags"
-          options={INDUSTRY_OPTIONS}
-          value={draft.industryTags}
-          max={L.interestTagsMax}
-          error={first(errors, 'industryTags')}
-          onChange={(industryTags) => update({ industryTags })}
-        />
-        <ChipGroup
-          legend="Missions"
-          name="missionTags"
-          options={MISSION_OPTIONS}
-          value={draft.missionTags}
-          max={L.interestTagsMax}
-          error={first(errors, 'missionTags')}
-          onChange={(missionTags) => update({ missionTags })}
-        />
-      </Section>
-
-      <Section
-        title="Projects"
-        description={`Up to ${L.projectsMax} projects. Skill tags you choose here are what matching uses; descriptions and links are for people to read.`}
-      >
-        {draft.projects.length === 0 ? (
-          <p className="rounded-lg border border-dashed border-line-strong p-4 text-sm text-ink-muted">
-            No project evidence supplied. You can still become discoverable; your match score is
-            then shown as provisional.
-          </p>
-        ) : (
-          <ol className="flex flex-col gap-5">
-            {draft.projects.map((project, i) => (
-              <li key={project.key} className="rounded-xl border border-line p-4 sm:p-5">
-                <div className="mb-4 flex items-center justify-between gap-3">
-                  <h3 className="font-semibold text-ink">Project {i + 1}</h3>
-                  <Button
-                    variant="ghost"
-                    size="sm"
-                    icon={<Trash2 className="size-4" aria-hidden="true" />}
-                    onClick={() =>
-                      update({ projects: draft.projects.filter((p) => p.key !== project.key) })
-                    }
-                    aria-label={`Remove project ${i + 1}`}
-                  >
-                    Remove
-                  </Button>
-                </div>
-                <div className="flex flex-col gap-4">
-                  <TextField
-                    label="Title"
-                    required
-                    value={project.title}
-                    counter={`${count(project.title)}/${L.projectTitleMax}`}
-                    error={first(errors, `projects.${i}.title`)}
-                    onChange={(e) => updateProject(project.key, { title: e.target.value })}
-                  />
-                  <TextAreaField
-                    label="What you built and your part in it"
-                    required
-                    value={project.description}
-                    counter={`${count(project.description)}/${L.projectDescriptionMax}`}
-                    hint={`At least ${L.projectDescriptionMin} characters.`}
-                    error={first(errors, `projects.${i}.description`)}
-                    onChange={(e) => updateProject(project.key, { description: e.target.value })}
-                  />
-                  <ChipGroup
-                    legend="Skills used"
-                    name={`project-${project.key}-skills`}
-                    options={SKILL_OPTIONS}
-                    value={project.skillTags}
-                    max={L.projectSkillTagsMax}
-                    error={first(errors, `projects.${i}.skillTags`)}
-                    onChange={(skillTags) => updateProject(project.key, { skillTags })}
-                  />
-                  <TextField
-                    label="Link (optional)"
-                    type="url"
-                    inputMode="url"
-                    placeholder="https://"
-                    value={project.url}
-                    hint="Shown as a self-reported link. CoFoundry never opens or checks it."
-                    error={first(errors, `projects.${i}.url`) ?? first(errors, `projects.${i}.id`)}
-                    onChange={(e) => updateProject(project.key, { url: e.target.value })}
-                  />
-                </div>
-              </li>
-            ))}
-          </ol>
-        )}
-        {first(errors, 'projects') ? (
-          <p className="text-sm font-medium text-danger">{first(errors, 'projects')}</p>
-        ) : null}
-        <div>
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={<Plus className="size-4" aria-hidden="true" />}
-            disabled={draft.projects.length >= L.projectsMax}
-            onClick={() => update({ projects: [...draft.projects, newProjectDraft()] })}
-          >
-            Add project
-          </Button>
-        </div>
-      </Section>
-
-      <ResumeSection />
-
-      <Section
-        title="Discovery and consent"
-        description="You decide whether founders can find you."
-      >
-        <CheckboxField
-          label="I agree to show my profile to founders in my cohort"
-          hint={PROFILE_DISCLOSURE_NOTICE}
-          checked={draft.discoveryConsent}
-          error={first(errors, 'discoveryConsent')}
-          onChange={(e) =>
-            update({
-              discoveryConsent: e.target.checked,
-              // Withdrawing consent always turns discovery off.
-              discoveryEnabled: e.target.checked ? draft.discoveryEnabled : false,
-            })
-          }
-        />
-        <Switch
-          checked={draft.discoveryEnabled}
-          onChange={(discoveryEnabled) => update({ discoveryEnabled })}
-          disabled={!draft.discoveryEnabled && gaps.length > 0}
-          label="Discoverable by founders"
-          description="Turning this off hides you from new searches straight away. Existing invitations and requests stay."
-        />
-        {!draft.discoveryEnabled && gaps.length > 0 ? (
-          <div className="rounded-lg bg-surface-sunk p-4">
-            <p className="text-sm font-semibold text-ink">To turn on discovery:</p>
-            <ul className="mt-2 list-disc pl-5 text-sm text-ink-muted">
-              {gaps.map((g) => (
-                <li key={g}>{discoveryRequirementMessage(g)}</li>
-              ))}
+                      Remove
+                    </Button>
+                  </li>
+                );
+              })}
             </ul>
-          </div>
-        ) : null}
-        {draft.discoveryEnabled && gapsExceptConsent.length > 0 ? (
-          <Alert tone="caution" title="Discovery needs a complete profile">
-            {gapsExceptConsent.map((g) => discoveryRequirementMessage(g)).join(' ')}
-          </Alert>
-        ) : null}
-      </Section>
-
-      <Section
-        title="Preview"
-        description="Exactly what other signed-in users can see, from your last saved version."
-      >
-        {showPreview && user ? (
-          <PreviewPanel userId={user.id} discoverable={discoverable} />
-        ) : (
+          )}
+          {first(errors, 'skills') ? (
+            <p className="text-sm font-medium text-danger">{first(errors, 'skills')}</p>
+          ) : null}
           <div>
             <Button
               variant="secondary"
-              onClick={() => setShowPreview(true)}
-              disabled={profile.revision === 0}
+              size="sm"
+              icon={<Plus className="size-4" aria-hidden="true" />}
+              disabled={draft.skills.length >= L.skillsMax}
+              onClick={() =>
+                update({ skills: [...draft.skills, { key: newKey(), skillId: '', level: 3 }] })
+              }
             >
-              Show preview
+              Add skill
             </Button>
-            {profile.revision === 0 ? (
-              <p className="mt-2 text-sm text-ink-muted">Save your profile first.</p>
-            ) : null}
           </div>
-        )}
-      </Section>
+        </Section>
 
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex max-w-[1400px] items-center justify-end gap-2 px-4 py-3 sm:gap-3 sm:px-8 lg:pl-72">
-          <span
-            role="status"
-            className="mr-auto min-w-0 truncate text-xs text-ink-muted sm:text-sm"
-          >
-            {dirty
-              ? 'Unsaved changes'
-              : profile.revision === 0
-                ? 'Not saved yet'
-                : `Saved, revision ${profile.revision}`}
-          </span>
-          <Button
-            variant="ghost"
-            size="sm"
-            disabled={!dirty || save.isPending}
-            aria-label="Discard changes"
-            onClick={() => {
-              setDraft(draftFromProfile(profile));
-              setServerErrors({});
-              setAttempted(false);
-              setStatus('idle');
-            }}
-          >
-            Discard<span className="max-sm:hidden"> changes</span>
-          </Button>
-          <Button
-            type="submit"
-            size="sm"
-            loading={save.isPending}
-            disabled={!dirty && profile.revision > 0}
-          >
-            Save profile
-          </Button>
-        </div>
+        <Section
+          title="Availability"
+          description="Remote work only. Founders see these numbers as stated."
+        >
+          <div className="grid gap-5 sm:grid-cols-2">
+            <TextField
+              label="Hours per week"
+              type="number"
+              inputMode="numeric"
+              min={L.hoursMin}
+              max={L.hoursMax}
+              step={1}
+              value={draft.hours}
+              hint={`${L.hoursMin}-${L.hoursMax} hours`}
+              error={first(errors, 'availableHoursPerWeek')}
+              onChange={(e) => update({ hours: e.target.value })}
+            />
+            <TextField
+              label="Months you can commit"
+              type="number"
+              inputMode="numeric"
+              min={L.monthsMin}
+              max={L.monthsMax}
+              step={1}
+              value={draft.months}
+              hint={`${L.monthsMin}-${L.monthsMax} months`}
+              error={first(errors, 'commitmentMonths')}
+              onChange={(e) => update({ months: e.target.value })}
+            />
+          </div>
+          <CheckboxField
+            label="I’m open to contributor roles"
+            hint="Contributor is the only opportunity type in this version: a bounded trial sprint, not employment or equity."
+            checked={draft.contributor}
+            error={first(errors, 'opportunityTypes')}
+            onChange={(e) => update({ contributor: e.target.checked })}
+          />
+        </Section>
+
+        <Section
+          title="Interests"
+          description="Matched against the industry and mission tags founders choose."
+        >
+          <ChipGroup
+            legend="Industries"
+            name="industryTags"
+            options={INDUSTRY_OPTIONS}
+            value={draft.industryTags}
+            max={L.interestTagsMax}
+            error={first(errors, 'industryTags')}
+            onChange={(industryTags) => update({ industryTags })}
+          />
+          <ChipGroup
+            legend="Missions"
+            name="missionTags"
+            options={MISSION_OPTIONS}
+            value={draft.missionTags}
+            max={L.interestTagsMax}
+            error={first(errors, 'missionTags')}
+            onChange={(missionTags) => update({ missionTags })}
+          />
+        </Section>
+
+        <Section
+          title="Projects"
+          description={`Up to ${L.projectsMax} projects. Skill tags you choose here are what matching uses; descriptions and links are for people to read.`}
+        >
+          {draft.projects.length === 0 ? (
+            <p className="max-w-[68ch] text-sm text-ink-muted">
+              No project evidence supplied. You can still become discoverable; your match score is
+              then shown as provisional.
+            </p>
+          ) : (
+            <ol className="flex flex-col gap-5">
+              {draft.projects.map((project, i) => (
+                <li
+                  key={project.key}
+                  className="rounded-lg border border-line bg-surface p-4 sm:p-5"
+                >
+                  <div className="mb-5 flex items-center justify-between gap-3">
+                    <h3 className="text-base font-semibold text-ink">Project {i + 1}</h3>
+                    <Button
+                      variant="ghost"
+                      size="sm"
+                      icon={<Trash2 className="size-4" aria-hidden="true" />}
+                      onClick={() =>
+                        update({ projects: draft.projects.filter((p) => p.key !== project.key) })
+                      }
+                      aria-label={`Remove project ${i + 1}`}
+                    >
+                      Remove
+                    </Button>
+                  </div>
+                  <div className="flex flex-col gap-5">
+                    <TextField
+                      label="Title"
+                      required
+                      value={project.title}
+                      counter={`${count(project.title)}/${L.projectTitleMax}`}
+                      error={first(errors, `projects.${i}.title`)}
+                      onChange={(e) => updateProject(project.key, { title: e.target.value })}
+                    />
+                    <TextAreaField
+                      label="What you built and your part in it"
+                      required
+                      value={project.description}
+                      counter={`${count(project.description)}/${L.projectDescriptionMax}`}
+                      hint={`At least ${L.projectDescriptionMin} characters.`}
+                      error={first(errors, `projects.${i}.description`)}
+                      onChange={(e) => updateProject(project.key, { description: e.target.value })}
+                    />
+                    <ChipGroup
+                      legend="Skills used"
+                      name={`project-${project.key}-skills`}
+                      options={SKILL_OPTIONS}
+                      value={project.skillTags}
+                      max={L.projectSkillTagsMax}
+                      error={first(errors, `projects.${i}.skillTags`)}
+                      onChange={(skillTags) => updateProject(project.key, { skillTags })}
+                    />
+                    <TextField
+                      label="Link (optional)"
+                      type="url"
+                      inputMode="url"
+                      placeholder="https://"
+                      value={project.url}
+                      hint="Shown as a self-reported link. CoFoundry never opens or checks it."
+                      error={
+                        first(errors, `projects.${i}.url`) ?? first(errors, `projects.${i}.id`)
+                      }
+                      onChange={(e) => updateProject(project.key, { url: e.target.value })}
+                    />
+                  </div>
+                </li>
+              ))}
+            </ol>
+          )}
+          {first(errors, 'projects') ? (
+            <p className="text-sm font-medium text-danger">{first(errors, 'projects')}</p>
+          ) : null}
+          <div>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<Plus className="size-4" aria-hidden="true" />}
+              disabled={draft.projects.length >= L.projectsMax}
+              onClick={() => update({ projects: [...draft.projects, newProjectDraft()] })}
+            >
+              Add project
+            </Button>
+          </div>
+        </Section>
+
+        <ResumeSection layout="section" />
+
+        <Section
+          title="Discovery and consent"
+          description="You decide whether founders can find you."
+        >
+          <CheckboxField
+            label="I agree to show my profile to founders in my cohort"
+            hint={PROFILE_DISCLOSURE_NOTICE}
+            checked={draft.discoveryConsent}
+            error={first(errors, 'discoveryConsent')}
+            onChange={(e) =>
+              update({
+                discoveryConsent: e.target.checked,
+                // Withdrawing consent always turns discovery off.
+                discoveryEnabled: e.target.checked ? draft.discoveryEnabled : false,
+              })
+            }
+          />
+          <Switch
+            checked={draft.discoveryEnabled}
+            onChange={(discoveryEnabled) => update({ discoveryEnabled })}
+            disabled={!draft.discoveryEnabled && gaps.length > 0}
+            label="Discoverable by founders"
+            description="Turning this off hides you from new searches straight away. Existing invitations and requests stay."
+          />
+          {!draft.discoveryEnabled && gaps.length > 0 ? (
+            <div className="rounded-lg border border-line bg-surface-sunk px-4 py-3.5">
+              <p className="text-sm font-semibold text-ink">To turn on discovery:</p>
+              <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-ink-muted marker:text-ink-faint">
+                {gaps.map((g) => (
+                  <li key={g}>{discoveryRequirementMessage(g)}</li>
+                ))}
+              </ul>
+            </div>
+          ) : null}
+          {draft.discoveryEnabled && gapsExceptConsent.length > 0 ? (
+            <Alert tone="caution" title="Discovery needs a complete profile">
+              {gapsExceptConsent.map((g) => discoveryRequirementMessage(g)).join(' ')}
+            </Alert>
+          ) : null}
+        </Section>
+
+        <Section
+          title="Preview"
+          description="Exactly what other signed-in users can see, from your last saved version."
+        >
+          {showPreview && user ? (
+            <PreviewPanel userId={user.id} discoverable={discoverable} />
+          ) : (
+            <div>
+              <Button
+                variant="secondary"
+                onClick={() => setShowPreview(true)}
+                disabled={profile.revision === 0}
+              >
+                Show preview
+              </Button>
+              {profile.revision === 0 ? (
+                <p className="mt-2 text-sm text-ink-muted">Save your profile first.</p>
+              ) : null}
+            </div>
+          )}
+        </Section>
       </div>
+
+      <SaveBar>
+        <span role="status" className="mr-auto min-w-0 truncate text-xs text-ink-muted sm:text-sm">
+          {dirty
+            ? 'Unsaved changes'
+            : profile.revision === 0
+              ? 'Not saved yet'
+              : `Saved, revision ${profile.revision}`}
+        </span>
+        <Button
+          variant="ghost"
+          size="sm"
+          disabled={!dirty || save.isPending}
+          aria-label="Discard changes"
+          onClick={() => {
+            setDraft(draftFromProfile(profile));
+            setServerErrors({});
+            setAttempted(false);
+            setStatus('idle');
+          }}
+        >
+          Discard<span className="max-sm:hidden"> changes</span>
+        </Button>
+        <Button
+          type="submit"
+          size="sm"
+          loading={save.isPending}
+          disabled={!dirty && profile.revision > 0}
+        >
+          Save profile
+        </Button>
+      </SaveBar>
     </form>
   );
 }
@@ -584,9 +594,9 @@ function PreviewPanel({ userId, discoverable }: { userId: string; discoverable: 
           Turn on discovery and save to appear in searches.
         </Alert>
       ) : null}
-      <div className="rounded-xl border border-line bg-canvas p-5">
+      <Card className="max-w-3xl">
         <ProfilePreview profile={preview.data} />
-      </div>
+      </Card>
     </div>
   );
 }

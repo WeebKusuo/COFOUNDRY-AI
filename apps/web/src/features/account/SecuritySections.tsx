@@ -1,21 +1,12 @@
 import { createContext, useCallback, useContext, useState } from 'react';
-import type { FormEvent } from 'react';
+import type { FormEvent, ReactNode } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Copy, Download, KeyRound, Laptop, ShieldCheck } from 'lucide-react';
+import { Copy, Download, KeyRound } from 'lucide-react';
 import { MFA_LIMITS, type AuthSessionView, type TotpSetupData } from '@cofoundry/shared';
 import { ApiError } from '../../lib/api/client';
 import { meQueryKey, useAuth } from '../../lib/auth';
 import { useFocusOnChange } from '../../lib/focus';
-import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  CardHeader,
-  CheckboxField,
-  QueryState,
-  TextField,
-} from '../../components/ui';
+import { Alert, Badge, Button, CheckboxField, QueryState, TextField } from '../../components/ui';
 import { formatDate } from '../briefs/status';
 import { MutationError, fieldError } from '../collaboration/parts';
 import { PasswordField, newPasswordProblem } from '../auth/AuthLayout';
@@ -54,7 +45,7 @@ export function AccountSecurity() {
   // Shared demo identities: the server refuses these changes (403), so don't offer them.
   if (user?.accountMode === 'demo' || refusedAsDemo) {
     return (
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-12">
         <DemoAccountNotice focusOnMount={refusedAsDemo} />
         <Sessions demo />
         <SignInAlerts demo />
@@ -63,7 +54,7 @@ export function AccountSecurity() {
   }
   return (
     <DemoRefusalContext.Provider value={onDemoRefusal}>
-      <div className="flex flex-col gap-6">
+      <div className="flex flex-col gap-12">
         <TwoStepVerification />
         <ChangePassword />
         <Sessions />
@@ -88,44 +79,80 @@ function isDemoAccountRefusal(err: unknown): boolean {
 /** Returns true (and switches to the demo notice) when `err` is the demo-account refusal. */
 const DemoRefusalContext = createContext<(err: unknown) => boolean>(() => false);
 
+/**
+ * One account-security section. The sections read as one settings document: separated by
+ * spacing (lists carry the hairlines) rather than boxed, each with a sans section heading.
+ * `title` carries the element that `labelledBy` points at, so the region keeps its accessible name.
+ */
+function SecuritySection({
+  labelledBy,
+  title,
+  description,
+  action,
+  children,
+}: {
+  labelledBy: string;
+  title: ReactNode;
+  description?: ReactNode;
+  action?: ReactNode;
+  children: ReactNode;
+}) {
+  return (
+    <section aria-labelledby={labelledBy}>
+      <div className="mb-5 flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0">
+          <h2 className="text-lg font-semibold text-ink">{title}</h2>
+          {description ? (
+            <p className="mt-1 max-w-[68ch] text-sm text-ink-muted">{description}</p>
+          ) : null}
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
 function DemoAccountNotice({ focusOnMount }: { focusOnMount: boolean }) {
   // Shown in place of the form the person just used: move focus to the explanation.
   const textRef = useFocusOnChange<HTMLParagraphElement>(null, focusOnMount);
   return (
-    <Card as="section" aria-labelledby="demo-security-heading">
-      <CardHeader
-        title={
-          <span id="demo-security-heading" className="inline-flex flex-wrap items-center gap-2">
-            Password and two-step verification
-            <Badge tone="caution">Demo account</Badge>
-          </span>
-        }
-      />
-      <p ref={textRef} tabIndex={-1} className="text-sm text-ink focus:outline-none">
+    <SecuritySection
+      labelledBy="demo-security-heading"
+      title={
+        <span id="demo-security-heading" className="inline-flex flex-wrap items-center gap-2">
+          Password and two-step verification
+          <Badge tone="caution">Demo account</Badge>
+        </span>
+      }
+    >
+      <p ref={textRef} tabIndex={-1} className="text-ink focus:outline-none">
         {DEMO_ACCOUNT_LOCKED_TEXT}
       </p>
-      <p className="mt-2 text-sm text-ink-muted">
+      <p className="mt-2 max-w-[68ch] text-sm text-ink-muted">
         Everyone at the demo signs in with the same details, so the password stays fixed. Demo
         accounts never use two-step verification: sign-in asks only for the shared password, and an
         authenticator added to a demo account earlier is removed at the next sign-in. Create your
         own account to manage these settings.
       </p>
-    </Card>
+    </SecuritySection>
   );
 }
 
 /** New-sign-in emails and the cookies that remember this browser. */
 function SignInAlerts({ demo = false }: { demo?: boolean }) {
   return (
-    <Card as="section" aria-labelledby="sign-in-alerts-heading">
-      <CardHeader title={<span id="sign-in-alerts-heading">New sign-ins and cookies</span>} />
-      <div className="flex flex-col gap-4">
+    <SecuritySection
+      labelledBy="sign-in-alerts-heading"
+      title={<span id="sign-in-alerts-heading">New sign-ins and cookies</span>}
+    >
+      <div className="flex flex-col gap-5">
         {demo ? (
           <p className="text-sm text-ink">
             Demo accounts are shared, so they don’t get emails about new sign-ins.
           </p>
         ) : (
-          <div className="flex flex-col gap-2 text-sm text-ink">
+          <div className="flex max-w-[68ch] flex-col gap-2 text-sm text-ink">
             <p>
               We email you when your account is signed in to from a new browser or device. If it
               wasn’t you, sign out the devices you don’t recognise and change your password.
@@ -140,7 +167,7 @@ function SignInAlerts({ demo = false }: { demo?: boolean }) {
         )}
         <CookieList />
       </div>
-    </Card>
+    </SecuritySection>
   );
 }
 
@@ -182,12 +209,12 @@ function ChangePassword() {
   };
 
   return (
-    <Card as="section" aria-labelledby="password-heading">
-      <CardHeader
-        title={<span id="password-heading">Password</span>}
-        description="Changing it signs out every other device. This one stays signed in."
-      />
-      <form noValidate onSubmit={onSubmit} className="flex max-w-md flex-col gap-4">
+    <SecuritySection
+      labelledBy="password-heading"
+      title={<span id="password-heading">Password</span>}
+      description="Changing it signs out every other device. This one stays signed in."
+    >
+      <form noValidate onSubmit={onSubmit} className="flex max-w-md flex-col gap-5">
         <PasswordField
           label="Current password"
           name="currentPassword"
@@ -214,12 +241,13 @@ function ChangePassword() {
           <MutationError error={change.error} title="Could not change the password" />
         ) : null}
         <div>
-          <Button type="submit" loading={change.isPending}>
+          {/* Secondary: setting up two-step verification is this page's one primary action. */}
+          <Button type="submit" variant="secondary" loading={change.isPending}>
             Change password
           </Button>
         </div>
       </form>
-    </Card>
+    </SecuritySection>
   );
 }
 
@@ -271,22 +299,20 @@ function TwoStepVerification() {
   };
 
   return (
-    <Card as="section" aria-labelledby="mfa-heading">
-      <CardHeader
-        title={
-          <span id="mfa-heading" className="inline-flex flex-wrap items-center gap-2">
-            Two-step verification
-            {codes ? null : enabled ? (
-              <Badge tone="brand" icon={<ShieldCheck className="size-3" aria-hidden="true" />}>
-                On
-              </Badge>
-            ) : (
-              <Badge tone="caution">Off</Badge>
-            )}
-          </span>
-        }
-        description="After your password, sign-in asks for a 6-digit code from an authenticator app on your phone. Required for moderator and admin work."
-      />
+    <SecuritySection
+      labelledBy="mfa-heading"
+      title={
+        <span id="mfa-heading" className="inline-flex flex-wrap items-center gap-2">
+          Two-step verification
+          {codes ? null : enabled ? (
+            <Badge tone="success">On</Badge>
+          ) : (
+            <Badge tone="caution">Off</Badge>
+          )}
+        </span>
+      }
+      description="After your password, sign-in asks for a 6-digit code from an authenticator app on your phone. Required for moderator and admin work."
+    >
       {codes ? (
         <RecoveryCodesPanel codes={codes} onDone={finish} />
       ) : !enabled ? (
@@ -296,8 +322,8 @@ function TwoStepVerification() {
       ) : mode === 'disable' ? (
         <DisableTotp onCancel={() => setMode('idle')} />
       ) : (
-        <div className="flex flex-col gap-4">
-          <div className="flex flex-col gap-2 text-sm text-ink">
+        <div className="flex flex-col gap-5">
+          <div className="flex max-w-[68ch] flex-col gap-2 text-sm text-ink">
             <p>
               Lost your phone? Sign in with one of your recovery codes. Turning two-step
               verification off, moving it to a new phone and creating new recovery codes all need a
@@ -329,7 +355,7 @@ function TwoStepVerification() {
           </div>
         </div>
       )}
-    </Card>
+    </SecuritySection>
   );
 }
 
@@ -352,8 +378,8 @@ function TotpSetup({ onEnabled }: { onEnabled: (codes: string[]) => void }) {
 
   if (!data) {
     return (
-      <div className="flex flex-col gap-3">
-        <p className="text-sm text-ink">
+      <div className="flex flex-col gap-4">
+        <p className="max-w-[68ch] text-sm text-ink">
           You need an authenticator app such as Google Authenticator, Microsoft Authenticator or
           1Password.
         </p>
@@ -403,69 +429,74 @@ function TotpSetup({ onEnabled }: { onEnabled: (codes: string[]) => void }) {
 
   return (
     <div className="flex flex-col gap-5">
-      <p ref={stepsRef} tabIndex={-1} className="text-sm font-semibold text-ink focus:outline-none">
+      <p ref={stepsRef} tabIndex={-1} className="font-semibold text-ink focus:outline-none">
         Set up your authenticator app in two steps
       </p>
-      <ol className="flex list-decimal flex-col gap-5 pl-5 text-sm text-ink">
-        <li className="flex flex-col gap-3">
-          <span>Scan this QR code with your authenticator app.</span>
-          <img
-            src={data.qrSvgDataUri}
-            alt="QR code to add CoFoundry AI to your authenticator app"
-            width={200}
-            height={200}
-            className="size-48 rounded-sm border border-line bg-white p-2"
-          />
-          <span className="text-ink-muted">Can’t scan it? Enter this key instead:</span>
-          <span className="flex flex-wrap items-center gap-2">
-            <code
-              aria-label="Setup key"
-              className="rounded-sm bg-surface-sunk px-2 py-1 font-mono text-sm tracking-wider wrap-break-word text-ink"
-            >
-              {groupSecret(data.secret)}
-            </code>
-            <Button
-              variant="ghost"
-              size="sm"
-              icon={<Copy className="size-4" aria-hidden="true" />}
-              onClick={async () => {
-                try {
-                  await navigator.clipboard.writeText(data.secret);
-                  setCopied(true);
-                } catch {
-                  setCopied(false);
-                }
-              }}
-            >
-              {copied ? 'Copied' : 'Copy key'}
-            </Button>
-          </span>
-        </li>
-        <li className="flex flex-col gap-3">
-          <span>Enter the 6-digit code the app shows for CoFoundry AI, and your password.</span>
-          <form noValidate onSubmit={onSubmit} className="flex max-w-sm flex-col gap-3">
-            <CodeField value={code} onChange={setCode} error={error} />
-            <PasswordField
-              label="Your password"
-              name="totp-password"
-              autoComplete="current-password"
-              value={password}
-              error={passwordError}
-              hint="Confirms it’s you before two-step verification is turned on. Your other devices are then signed out."
-              onChange={setPassword}
+      <ol className="list-decimal space-y-6 pl-6 text-sm text-ink marker:font-mono marker:text-ink-faint">
+        <li className="pl-1">
+          <div className="flex flex-col gap-3">
+            <span>Scan this QR code with your authenticator app.</span>
+            {/* Scanners need dark modules on a light ground: the bone ink token (cream is for money). */}
+            <img
+              src={data.qrSvgDataUri}
+              alt="QR code to add CoFoundry AI to your authenticator app"
+              width={200}
+              height={200}
+              className="size-48 rounded-sm border border-line bg-ink p-2"
             />
-            {enable.isError && !error && !passwordError ? (
-              <MutationError error={enable.error} title="Could not turn it on" />
-            ) : null}
-            <div className="flex flex-wrap gap-3">
-              <Button type="submit" loading={enable.isPending}>
-                Turn on
+            <span className="text-ink-muted">Can’t scan it? Enter this key instead:</span>
+            <span className="flex flex-wrap items-center gap-2">
+              <code
+                aria-label="Setup key"
+                className="rounded-sm border border-line bg-surface-sunk px-2 py-1 font-mono text-sm tracking-wider wrap-break-word text-ink"
+              >
+                {groupSecret(data.secret)}
+              </code>
+              <Button
+                variant="ghost"
+                size="sm"
+                icon={<Copy className="size-4" aria-hidden="true" />}
+                onClick={async () => {
+                  try {
+                    await navigator.clipboard.writeText(data.secret);
+                    setCopied(true);
+                  } catch {
+                    setCopied(false);
+                  }
+                }}
+              >
+                {copied ? 'Copied' : 'Copy key'}
               </Button>
-              <Button variant="ghost" onClick={() => setData(null)}>
-                Cancel
-              </Button>
-            </div>
-          </form>
+            </span>
+          </div>
+        </li>
+        <li className="pl-1">
+          <div className="flex flex-col gap-3">
+            <span>Enter the 6-digit code the app shows for CoFoundry AI, and your password.</span>
+            <form noValidate onSubmit={onSubmit} className="flex max-w-sm flex-col gap-5">
+              <CodeField value={code} onChange={setCode} error={error} />
+              <PasswordField
+                label="Your password"
+                name="totp-password"
+                autoComplete="current-password"
+                value={password}
+                error={passwordError}
+                hint="Confirms it’s you before two-step verification is turned on. Your other devices are then signed out."
+                onChange={setPassword}
+              />
+              {enable.isError && !error && !passwordError ? (
+                <MutationError error={enable.error} title="Could not turn it on" />
+              ) : null}
+              <div className="flex flex-wrap gap-3">
+                <Button type="submit" loading={enable.isPending}>
+                  Turn on
+                </Button>
+                <Button variant="ghost" onClick={() => setData(null)}>
+                  Cancel
+                </Button>
+              </div>
+            </form>
+          </div>
         </li>
       </ol>
     </div>
@@ -489,7 +520,11 @@ function RecoveryCodesPanel({ codes, onDone }: { codes: string[]; onDone: () => 
 
   return (
     <div className="flex flex-col gap-4">
-      <h3 ref={headingRef} tabIndex={-1} className="font-semibold text-ink focus:outline-none">
+      <h3
+        ref={headingRef}
+        tabIndex={-1}
+        className="text-base font-semibold text-ink focus:outline-none"
+      >
         Your recovery codes
       </h3>
       <Alert tone="caution" title="Save your recovery codes now" live>
@@ -498,7 +533,7 @@ function RecoveryCodesPanel({ codes, onDone }: { codes: string[]; onDone: () => 
       </Alert>
       <ul
         aria-label="Recovery codes"
-        className="grid max-w-md grid-cols-2 gap-2 rounded-sm border border-line bg-surface-sunk p-4 font-mono text-sm text-ink"
+        className="tabular grid max-w-md grid-cols-2 gap-x-6 gap-y-2 rounded-lg border border-line bg-surface-sunk p-4 font-mono text-sm text-ink"
       >
         {codes.map((c) => (
           <li key={c}>{c}</li>
@@ -571,7 +606,7 @@ function RegenerateCodes({
     }
   };
   return (
-    <form noValidate onSubmit={onSubmit} className="flex max-w-sm flex-col gap-3">
+    <form noValidate onSubmit={onSubmit} className="flex max-w-sm flex-col gap-5">
       <p className="text-sm text-ink">
         New codes replace all of your current recovery codes. Confirm with your authenticator app.
       </p>
@@ -616,7 +651,7 @@ function DisableTotp({ onCancel }: { onCancel: () => void }) {
     }
   };
   return (
-    <form noValidate onSubmit={onSubmit} className="flex max-w-sm flex-col gap-4">
+    <form noValidate onSubmit={onSubmit} className="flex max-w-md flex-col gap-5">
       <Alert tone="caution" title="Every device will be signed out">
         Your account is easier to break into without a second step. Moderator and admin areas stop
         working until you turn it on again.
@@ -682,37 +717,37 @@ function Sessions({ demo = false }: { demo?: boolean }) {
   const revokeOthers = useRevokeOtherSessions();
   const others = (query.data ?? []).filter((s) => !s.current).length;
   return (
-    <Card as="section" aria-labelledby="sessions-heading">
-      <CardHeader
-        title={<span id="sessions-heading">Where you’re signed in</span>}
-        description={
-          <>
-            {demo
-              ? 'Sign out any device you don’t recognise.'
-              : 'Sign out any device you don’t recognise, then change your password.'}{' '}
-            <span id="revoke-others-note">
-              Signing out other devices also makes us forget those browsers: their next sign-in is
-              treated as a new browser
-              {demo ? '.' : ' and may send you a new-sign-in email.'}
-            </span>
-          </>
-        }
-        action={
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={others === 0}
-            loading={revokeOthers.isPending}
-            aria-describedby="revoke-others-note"
-            onClick={() => revokeOthers.mutate()}
-          >
-            Sign out other devices
-          </Button>
-        }
-      />
+    <SecuritySection
+      labelledBy="sessions-heading"
+      title={<span id="sessions-heading">Where you’re signed in</span>}
+      description={
+        <>
+          {demo
+            ? 'Sign out any device you don’t recognise.'
+            : 'Sign out any device you don’t recognise, then change your password.'}{' '}
+          <span id="revoke-others-note">
+            Signing out other devices also makes us forget those browsers: their next sign-in is
+            treated as a new browser
+            {demo ? '.' : ' and may send you a new-sign-in email.'}
+          </span>
+        </>
+      }
+      action={
+        <Button
+          variant="secondary"
+          size="sm"
+          disabled={others === 0}
+          loading={revokeOthers.isPending}
+          aria-describedby="revoke-others-note"
+          onClick={() => revokeOthers.mutate()}
+        >
+          Sign out other devices
+        </Button>
+      }
+    >
       <QueryState query={query} loadingLabel="Loading your sessions">
         {(sessions) => (
-          <ul className="flex flex-col gap-2">
+          <ul className="divide-y divide-line border-y border-line">
             {sessions.map((s) => (
               <SessionRow
                 key={s.id}
@@ -729,8 +764,10 @@ function Sessions({ demo = false }: { demo?: boolean }) {
           Other devices were signed out.
         </p>
       ) : null}
-      <MutationError error={revoke.error ?? revokeOthers.error} title="Could not sign out" />
-    </Card>
+      <div className="mt-3 empty:hidden">
+        <MutationError error={revoke.error ?? revokeOthers.error} title="Could not sign out" />
+      </div>
+    </SecuritySection>
   );
 }
 
@@ -745,19 +782,17 @@ function SessionRow({
 }) {
   const name = describeUserAgent(s.userAgent);
   return (
-    <li className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-line p-3">
-      <div className="flex min-w-0 items-start gap-3">
-        <Laptop className="mt-0.5 size-4 shrink-0 text-ink-muted" aria-hidden="true" />
-        <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-2 font-medium text-ink">
-            {name}
-            {s.current ? <Badge tone="brand">This device</Badge> : null}
-            {s.mfaVerified ? <Badge tone="info">Two-step verified</Badge> : null}
-          </p>
-          <p className="text-xs text-ink-muted">
-            Signed in {formatDate(s.createdAt)} · last active {formatDate(s.lastSeenAt)}
-          </p>
-        </div>
+    <li className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3.5">
+      <div className="min-w-0">
+        <p className="flex flex-wrap items-center gap-2 font-medium text-ink">
+          {name}
+          {s.current ? <Badge>This device</Badge> : null}
+          {s.mfaVerified ? <Badge tone="success">Two-step verified</Badge> : null}
+        </p>
+        <p className="mt-1 text-sm text-ink-muted">
+          Signed in <span className="tabular font-mono text-xs">{formatDate(s.createdAt)}</span> ·
+          last active <span className="tabular font-mono text-xs">{formatDate(s.lastSeenAt)}</span>
+        </p>
       </div>
       {s.current ? null : (
         <Button

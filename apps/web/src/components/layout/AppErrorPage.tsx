@@ -29,9 +29,9 @@ export function AppErrorPage({
             className="inline-flex shrink-0 items-center gap-2.5 rounded-sm whitespace-nowrap text-ink"
             aria-label="CoFoundry AI home"
           >
-            <LogoMark className="size-7" />
-            <span className="text-base font-semibold tracking-[-0.02em]">
-              CoFoundry <span className="font-normal text-ink-muted">AI</span>
+            <LogoMark />
+            <span className="text-base font-semibold tracking-tight">
+              CoFoundry<span className="text-ink-muted">.AI</span>
             </span>
           </a>
         </div>

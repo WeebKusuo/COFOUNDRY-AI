@@ -11,7 +11,8 @@ import {
 import { ExternalLink } from '../../components/ui';
 import { useAuth } from '../../lib/auth';
 import { formatDate } from '../briefs/status';
-import { Row, Timeline } from '../collaboration/parts';
+import { Timeline } from '../collaboration/parts';
+import { Detail, DetailList } from './common';
 
 /**
  * What an administrator reads before splitting a sprint's held Berry: the agreed terms, the
@@ -56,8 +57,8 @@ function actorName(sp: AdminSprintView, actor: AdminSprintActor): string {
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <section aria-labelledby={id} className="flex flex-col gap-2">
-      <h4 id={id} className="text-sm font-semibold text-ink">
+    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-3">
+      <h4 id={id} className="text-[0.9375rem] font-semibold text-ink">
         {title}
       </h4>
       {children}
@@ -73,40 +74,40 @@ export function SprintSettlementDetails({ sp }: { sp: AdminSprintView }) {
   const terms = sp.terms;
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex max-w-3xl flex-col gap-8">
       <Section id={id('ending')} title="How it ended">
-        <dl className="grid gap-3 text-sm sm:grid-cols-2">
-          <Row label="Status">{SPRINT_STATUS_LABELS[sp.status] ?? sp.status}</Row>
-          <Row label="Ended by">{sp.endedBy ? actorName(sp, sp.endedBy) : '—'}</Row>
-          <Row label="Reason">
+        <DetailList columns={2}>
+          <Detail label="Status">{SPRINT_STATUS_LABELS[sp.status] ?? sp.status}</Detail>
+          <Detail label="Ended by">{sp.endedBy ? actorName(sp, sp.endedBy) : '—'}</Detail>
+          <Detail label="Reason">
             {sp.terminalReason ? terminalReasonLabel(sp.terminalReason) : '—'}
-          </Row>
-          <Row label="Ended">{formatDate(sp.completedAt ?? sp.cancelledAt)}</Row>
+          </Detail>
+          <Detail label="Ended">{formatDate(sp.completedAt ?? sp.cancelledAt)}</Detail>
           {sp.terminalNote ? (
-            <Row label="Their note" wide>
+            <Detail label="Their note" wide>
               <span className="whitespace-pre-wrap">{sp.terminalNote}</span>
-            </Row>
+            </Detail>
           ) : null}
           {p.claimState ? (
-            <Row label="Payment claim">
+            <Detail label="Payment claim">
               {CLAIM_STATE_LABELS[p.claimState] ?? p.claimState}
               {p.claimDeadline ? ` · until ${formatDate(p.claimDeadline)}` : ''}
-            </Row>
+            </Detail>
           ) : null}
-        </dl>
+        </DetailList>
       </Section>
 
       <Section id={id('terms')} title="Agreed terms">
-        <dl className="grid gap-3 text-sm sm:grid-cols-2">
-          <Row label="Title" wide>
+        <DetailList columns={2}>
+          <Detail label="Title" wide>
             {terms.title}
-          </Row>
-          <Row label="Scope" wide>
+          </Detail>
+          <Detail label="Scope" wide>
             <span className="whitespace-pre-wrap">{terms.scope}</span>
-          </Row>
-          <Row label="Deliverables" wide>
+          </Detail>
+          <Detail label="Deliverables" wide>
             {terms.deliverables.length ? (
-              <ul className="list-disc pl-5">
+              <ul className="list-disc space-y-1 pl-5 marker:text-ink-faint">
                 {terms.deliverables.map((d, i) => (
                   <li key={`${i}-${d}`}>{d}</li>
                 ))}
@@ -114,10 +115,10 @@ export function SprintSettlementDetails({ sp }: { sp: AdminSprintView }) {
             ) : (
               '—'
             )}
-          </Row>
-          <Row label="Acceptance criteria" wide>
+          </Detail>
+          <Detail label="Acceptance criteria" wide>
             {terms.criteria.length ? (
-              <ol className="list-decimal pl-5">
+              <ol className="list-decimal space-y-1 pl-5 marker:text-ink-faint">
                 {terms.criteria.map((c) => (
                   <li key={c.id}>{c.text}</li>
                 ))}
@@ -125,27 +126,29 @@ export function SprintSettlementDetails({ sp }: { sp: AdminSprintView }) {
             ) : (
               '—'
             )}
-          </Row>
-          <Row label="Expected hours">{terms.expectedHours}</Row>
-          <Row label="Deadline">{formatDate(terms.deadline)}</Row>
-          <Row label="Started">{formatDate(sp.startedAt)}</Row>
-          <Row label="Terms version">
+          </Detail>
+          <Detail label="Expected hours">
+            <span className="tabular font-mono">{terms.expectedHours}</span>
+          </Detail>
+          <Detail label="Deadline">{formatDate(terms.deadline)}</Detail>
+          <Detail label="Started">{formatDate(sp.startedAt)}</Detail>
+          <Detail label="Terms version">
             {sp.version} · <span className="font-mono text-xs break-all">{sp.termsHash}</span>
-          </Row>
-        </dl>
+          </Detail>
+        </DetailList>
       </Section>
 
       <Section id={id('submission')} title="Submission">
         {sp.submission ? (
-          <dl className="grid gap-3 text-sm sm:grid-cols-2">
-            <Row label="Submitted">{formatDate(sp.submission.submittedAt)}</Row>
-            <Row label="Link">
+          <DetailList columns={2}>
+            <Detail label="Submitted">{formatDate(sp.submission.submittedAt)}</Detail>
+            <Detail label="Link">
               <ExternalLink url={sp.submission.url} label="Contributor’s link" />
-            </Row>
-            <Row label="Contributor’s note" wide>
+            </Detail>
+            <Detail label="Contributor’s note" wide>
               <span className="whitespace-pre-wrap">{sp.submission.note || '—'}</span>
-            </Row>
-          </dl>
+            </Detail>
+          </DetailList>
         ) : (
           <p className="text-sm text-ink-muted">No work was submitted.</p>
         )}
@@ -153,30 +156,35 @@ export function SprintSettlementDetails({ sp }: { sp: AdminSprintView }) {
 
       <Section id={id('review')} title="Founder’s review">
         {sp.review ? (
-          <>
-            <ul aria-label="Review per criterion" className="flex flex-col gap-2 text-sm">
+          <div>
+            <ul
+              aria-label="Review per criterion"
+              className="divide-y divide-line border-t border-line text-sm"
+            >
               {sp.review.criteriaResults.map((r) => (
-                <li key={r.criterionId} className="rounded-sm border border-line p-2">
+                <li key={r.criterionId} className="py-2.5">
                   <p className="text-ink">
                     {r.criterionText ?? 'A criterion no longer in the terms'}:{' '}
-                    <strong>{CRITERION_OUTCOME_LABELS[r.outcome] ?? r.outcome}</strong>
+                    <strong className="font-semibold">
+                      {CRITERION_OUTCOME_LABELS[r.outcome] ?? r.outcome}
+                    </strong>
                   </p>
                   {r.reason ? (
-                    <p className="whitespace-pre-wrap text-ink-muted">{r.reason}</p>
+                    <p className="mt-0.5 whitespace-pre-wrap text-ink-muted">{r.reason}</p>
                   ) : null}
                 </li>
               ))}
             </ul>
-            <dl className="grid gap-3 text-sm sm:grid-cols-2">
-              <Row label="Overall">
+            <DetailList columns={2}>
+              <Detail label="Overall">
                 {CRITERION_OUTCOME_LABELS[sp.review.overallOutcome] ?? sp.review.overallOutcome}
-              </Row>
-              <Row label="Reviewed">{formatDate(sp.review.reviewedAt)}</Row>
-              <Row label="Summary" wide>
+              </Detail>
+              <Detail label="Reviewed">{formatDate(sp.review.reviewedAt)}</Detail>
+              <Detail label="Summary" wide>
                 <span className="whitespace-pre-wrap">{sp.review.summary || '—'}</span>
-              </Row>
-            </dl>
-          </>
+              </Detail>
+            </DetailList>
+          </div>
         ) : (
           <p className="text-sm text-ink-muted">Not reviewed.</p>
         )}
@@ -184,9 +192,9 @@ export function SprintSettlementDetails({ sp }: { sp: AdminSprintView }) {
 
       <Section id={id('acks')} title="Acknowledgements">
         {sp.acknowledgements.length ? (
-          <ul className="flex flex-col gap-2 text-sm">
+          <ul className="divide-y divide-line border-y border-line text-sm">
             {sp.acknowledgements.map((a) => (
-              <li key={`${a.role}-${a.reviewVersion}`}>
+              <li key={`${a.role}-${a.reviewVersion}`} className="py-2.5">
                 <p className="text-ink">
                   {actorName(sp, a.role)} acknowledged on {formatDate(a.at)}
                 </p>
@@ -209,7 +217,10 @@ export function SprintSettlementDetails({ sp }: { sp: AdminSprintView }) {
             {sp.openCaseIds.map((c) => (
               <li key={c}>
                 {moderator ? (
-                  <Link to={`/moderator/cases/${c}`} className="font-mono hover:underline">
+                  <Link
+                    to={`/moderator/cases/${c}`}
+                    className="rounded-sm font-mono text-ink underline-offset-4 hover:underline"
+                  >
                     Case {c}
                   </Link>
                 ) : (
@@ -219,7 +230,7 @@ export function SprintSettlementDetails({ sp }: { sp: AdminSprintView }) {
             ))}
           </ul>
           {moderator ? null : (
-            <p className="text-xs text-ink-muted">
+            <p className="text-sm text-ink-muted">
               A moderator handles these cases; you need the moderator role to open them.
             </p>
           )}

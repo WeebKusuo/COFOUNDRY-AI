@@ -13,7 +13,7 @@ import {
 } from '@cofoundry/shared';
 import { InviteAction } from '../interviews/InviteAction';
 import { newOfferHref } from '../offers/NewOfferPage';
-import { Badge, Button, ButtonLink, ExternalLink } from '../../components/ui';
+import { Badge, Button, ButtonLink, Card, ExternalLink } from '../../components/ui';
 import { cn } from '../../lib/cn';
 
 const FACTORS = [
@@ -33,7 +33,7 @@ const FACTORS = [
 
 const pct = (w: number) => `${Math.round(w * 1000) / 10}%`;
 
-/** Factor bars: value text is always present; the bar is decorative (never colour alone). */
+/** Factor rows: value text is always present; the bar is decorative (never colour alone). */
 export function ScoreBreakdown({
   components,
   weights,
@@ -42,31 +42,37 @@ export function ScoreBreakdown({
   weights: MatchWeights;
 }) {
   return (
-    <dl className="flex flex-col gap-3">
+    <dl className="divide-y divide-line">
       {FACTORS.map((f) => {
         const value = components[f.key];
         const weight = weights[f.key];
         return (
-          <div key={f.key}>
-            <div className="flex items-baseline justify-between gap-3 text-sm">
-              <dt className="font-medium text-ink" title={f.hint}>
-                {f.label}
-                <span className="ml-1.5 text-xs font-normal text-ink-muted">
-                  {weight === null ? 'not counted' : `weight ${pct(weight)}`}
-                </span>
-              </dt>
-              <dd className="tabular-nums text-ink">
-                {value === null ? 'No projects' : formatMatchScore(value)}
-              </dd>
-            </div>
+          <div
+            key={f.key}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-4 py-2.5 first:pt-0 last:pb-0"
+          >
+            <dt className="min-w-0 text-sm font-medium text-ink" title={f.hint}>
+              {f.label}
+              <span className="mt-0.5 block text-xs font-normal text-ink-muted">
+                {weight === null ? 'not counted' : `weight ${pct(weight)}`}
+              </span>
+            </dt>
+            <dd
+              className={cn(
+                'text-right text-sm',
+                value === null ? 'text-ink-muted' : 'tabular font-mono font-medium text-ink',
+              )}
+            >
+              {value === null ? 'No projects' : formatMatchScore(value)}
+            </dd>
             <div
-              className="mt-1.5 h-1.5 overflow-hidden rounded-full bg-surface-sunk"
+              className="col-span-2 mt-2 h-1 overflow-hidden rounded-full bg-line"
               aria-hidden="true"
             >
               <div
                 className={cn(
                   'h-full rounded-full',
-                  value === null ? 'bg-transparent' : 'bg-brand',
+                  value === null ? 'bg-transparent' : 'bg-ink-muted',
                 )}
                 style={{ width: `${Math.max(0, Math.min(100, value ?? 0))}%` }}
               />
@@ -96,33 +102,33 @@ export function CandidateCard({
   const gaps = entry.skills.filter((s) => s.gap > 0 && s.fit < 1);
 
   return (
-    <li className="rounded-2xl border border-line bg-surface p-5 shadow-sm sm:p-6">
+    <Card as="li">
       <article aria-label={`${p.displayName}, score ${formatMatchScore(entry.score)}`}>
-        <div className="grid gap-6 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
-          <div className="flex min-w-0 flex-col gap-4">
-            <header className="flex flex-wrap items-start gap-x-4 gap-y-3">
-              <span
-                className="grid size-9 shrink-0 place-items-center rounded-sm border border-ink font-mono text-sm font-medium text-ink"
-                aria-label={`Rank ${rank}`}
-              >
-                {rank}
-              </span>
-              <div className="min-w-[12rem] flex-1">
-                <div className="flex flex-wrap items-center gap-2">
-                  <h3 className="text-lg font-bold text-ink">{p.displayName}</h3>
-                  {p.demoAccount ? <Badge tone="caution">Demo account</Badge> : null}
-                  {entry.provisional ? <Badge tone="info">Provisional · no projects</Badge> : null}
-                </div>
-                {p.headline ? <p className="mt-0.5 text-ink-muted">{p.headline}</p> : null}
-              </div>
-              <div className="flex items-baseline gap-1.5 max-sm:w-full max-sm:pl-13 sm:block sm:shrink-0 sm:text-right">
-                <p className="text-3xl leading-none font-bold tabular-nums text-ink">
-                  {formatMatchScore(entry.score)}
-                </p>
-                <p className="text-xs text-ink-muted sm:mt-1">of 100</p>
-              </div>
-            </header>
+        <header className="flex flex-wrap items-start gap-x-4 gap-y-3">
+          <span
+            className="tabular grid size-8 shrink-0 place-items-center rounded-sm border border-line-strong font-mono text-sm font-medium text-ink-muted"
+            aria-label={`Rank ${rank}`}
+          >
+            {rank}
+          </span>
+          <div className="min-w-[12rem] flex-1">
+            <div className="flex flex-wrap items-center gap-2">
+              <h3 className="text-base font-semibold text-ink">{p.displayName}</h3>
+              {p.demoAccount ? <Badge tone="caution">Demo account</Badge> : null}
+              {entry.provisional ? <Badge tone="info">Provisional · no projects</Badge> : null}
+            </div>
+            {p.headline ? <p className="mt-0.5 text-sm text-ink-muted">{p.headline}</p> : null}
+          </div>
+          <div className="flex items-baseline gap-1.5 max-sm:w-full max-sm:pl-12 sm:shrink-0 sm:flex-col sm:items-end sm:gap-1">
+            <p className="tabular font-mono text-3xl leading-none font-medium text-ink sm:text-[2.5rem]">
+              {formatMatchScore(entry.score)}
+            </p>
+            <p className="text-xs text-ink-faint">of 100</p>
+          </div>
+        </header>
 
+        <div className="mt-5 grid gap-6 xl:grid-cols-[minmax(0,1fr)_22rem] xl:gap-8">
+          <div className="flex min-w-0 flex-col gap-4">
             <p className="text-sm text-ink-muted">
               {p.availableHoursPerWeek ?? '—'} h/week · {p.commitmentMonths ?? '—'} months ·{' '}
               {p.skills.map((s) => `${SKILL_LABELS[s.skillId]} ${s.level}`).join(', ')}
@@ -142,7 +148,7 @@ export function CandidateCard({
                         />
                       ) : (
                         <CheckCircle2
-                          className="mt-0.5 size-4 shrink-0 text-brand"
+                          className="mt-0.5 size-4 shrink-0 text-success"
                           aria-hidden="true"
                         />
                       )}
@@ -157,7 +163,7 @@ export function CandidateCard({
             </section>
 
             {gaps.length > 0 ? (
-              <p className="text-sm text-ink-muted">
+              <p className="border-t border-line pt-4 text-sm text-ink-muted">
                 <span className="font-semibold text-ink">Remaining skill gaps: </span>
                 {gaps
                   .map(
@@ -169,7 +175,7 @@ export function CandidateCard({
             ) : null}
           </div>
 
-          <div className="flex flex-col gap-4 rounded-xl bg-canvas p-4">
+          <div className="flex min-w-0 flex-col gap-3 self-start rounded-lg bg-surface-sunk p-4">
             <ScoreBreakdown components={entry.components} weights={entry.weights} />
             {entry.provisional ? (
               <p className="text-xs text-ink-muted">
@@ -180,7 +186,7 @@ export function CandidateCard({
           </div>
         </div>
 
-        <div className="mt-5 flex flex-wrap items-center gap-3 border-t border-line pt-4">
+        <div className="mt-5 flex flex-wrap items-start gap-3 border-t border-line pt-4">
           <Button
             variant="secondary"
             size="sm"
@@ -197,15 +203,17 @@ export function CandidateCard({
           >
             {open ? 'Hide details' : 'View details'}
           </Button>
-          <InviteAction
-            briefId={invite.briefId}
-            batchId={invite.batchId}
-            candidateUserId={entry.candidateUserId}
-            displayName={p.displayName}
-            usable={usable}
-            existing={invite.existing}
-            describedById={`${detailId}-invite`}
-          />
+          <div className="min-w-0">
+            <InviteAction
+              briefId={invite.briefId}
+              batchId={invite.batchId}
+              candidateUserId={entry.candidateUserId}
+              displayName={p.displayName}
+              usable={usable}
+              existing={invite.existing}
+              describedById={`${detailId}-invite`}
+            />
+          </div>
           {/* Recommended contributors can be offered paid work directly (latest search). */}
           <ButtonLink
             to={newOfferHref(entry.candidateUserId, invite.briefId)}
@@ -220,62 +228,69 @@ export function CandidateCard({
 
         {open ? <CandidateDetail id={detailId} entry={entry} /> : null}
       </article>
-    </li>
+    </Card>
   );
 }
 
 function CandidateDetail({ id, entry }: { id: string; entry: RecommendationEntryView }) {
   const p = entry.profile;
   const relevance = new Map(entry.projects.map((r) => [r.projectId, r]));
+  const num = 'tabular px-3 py-2.5 text-right font-mono text-ink';
   return (
-    <div id={id} className="mt-5 flex flex-col gap-6">
+    <div id={id} className="mt-6 flex flex-col gap-8 border-t border-line pt-6">
       {p.bio ? <p className="max-w-prose whitespace-pre-line text-ink">{p.bio}</p> : null}
 
       <section aria-label="Skill match">
         <h4 className="text-sm font-semibold text-ink">Skill match</h4>
-        <div className="mt-2 overflow-x-auto">
+        <div className="mt-3 overflow-x-auto rounded-lg border border-line">
           <table className="w-full min-w-[34rem] text-left text-sm">
-            <thead className="text-ink-muted">
-              <tr className="border-b border-line">
-                <th scope="col" className="py-2 pr-3 font-medium">
+            <thead className="bg-surface-sunk">
+              <tr>
+                <th scope="col" className="px-3 py-2.5">
                   Skill
                 </th>
-                <th scope="col" className="py-2 pr-3 font-medium">
+                <th scope="col" className="px-3 py-2.5 text-right">
                   Needed
                 </th>
-                <th scope="col" className="py-2 pr-3 font-medium">
+                <th scope="col" className="px-3 py-2.5 text-right">
                   Your team
                 </th>
-                <th scope="col" className="py-2 pr-3 font-medium">
+                <th scope="col" className="px-3 py-2.5 text-right">
                   Candidate
                 </th>
-                <th scope="col" className="py-2 pr-3 font-medium">
+                <th scope="col" className="px-3 py-2.5 text-right">
                   Fit
                 </th>
-                <th scope="col" className="py-2 font-medium">
+                <th scope="col" className="px-3 py-2.5 text-right">
                   Share of gap
                 </th>
               </tr>
             </thead>
             <tbody>
               {entry.skills.map((s) => (
-                <tr key={s.skillId} className="border-b border-line last:border-0">
-                  <th scope="row" className="py-2 pr-3 font-medium text-ink">
+                <tr key={s.skillId} className="border-t border-line">
+                  <th scope="row" className="px-3 py-2.5 font-medium text-ink">
                     {SKILL_LABELS[s.skillId]}
                     {s.mandatory ? (
-                      <span className="ml-1.5 text-xs text-ink-muted">(mandatory)</span>
+                      <span className="ml-1.5 text-xs font-normal text-ink-muted">(mandatory)</span>
                     ) : null}
                   </th>
-                  <td className="py-2 pr-3 tabular-nums">{s.requiredLevel}</td>
-                  <td className="py-2 pr-3 tabular-nums">{s.teamLevel}</td>
-                  <td className="py-2 pr-3 tabular-nums">
-                    {s.candidateLevel}{' '}
-                    {s.candidateLevel > 0
-                      ? `(${SKILL_LEVEL_LABELS[s.candidateLevel]})`
-                      : '(not listed)'}
+                  <td className={num}>{s.requiredLevel}</td>
+                  <td className={num}>{s.teamLevel}</td>
+                  <td className="px-3 py-2.5 text-right whitespace-nowrap">
+                    <span className="tabular font-mono text-ink">{s.candidateLevel}</span>{' '}
+                    <span className="text-ink-muted">
+                      {s.candidateLevel > 0
+                        ? `(${SKILL_LEVEL_LABELS[s.candidateLevel]})`
+                        : '(not listed)'}
+                    </span>
                   </td>
-                  <td className="py-2 pr-3 tabular-nums">{Math.round(s.fit * 100)}%</td>
-                  <td className="py-2 tabular-nums">
+                  <td className={num}>{Math.round(s.fit * 100)}%</td>
+                  <td
+                    className={
+                      s.gap === 0 ? 'px-3 py-2.5 text-right whitespace-nowrap text-ink-muted' : num
+                    }
+                  >
                     {s.gap === 0 ? 'No gap' : pct(s.weightShare)}
                   </td>
                 </tr>
@@ -290,21 +305,26 @@ function CandidateDetail({ id, entry }: { id: string; entry: RecommendationEntry
         {p.projects.length === 0 ? (
           <p className="mt-2 text-sm text-ink-muted">No project evidence supplied.</p>
         ) : (
-          <ul className="mt-2 flex flex-col gap-3">
+          <ul className="mt-3 divide-y divide-line border-y border-line">
             {p.projects.map((project) => {
               const r = relevance.get(project.id);
               return (
-                <li key={project.id} className="rounded-xl border border-line p-4">
+                <li key={project.id} className="py-4">
                   <div className="flex flex-wrap items-center gap-2">
                     <h5 className="font-semibold text-ink">{project.title}</h5>
                     {entry.bestProjectId === project.id ? (
-                      <Badge tone="brand">Best match</Badge>
+                      <Badge tone="success">Best match</Badge>
                     ) : null}
-                    <span className="ml-auto text-sm tabular-nums text-ink-muted">
-                      Relevance {r ? formatMatchScore(r.score) : '0.00'}
+                    <span className="ml-auto text-sm text-ink-muted">
+                      Relevance{' '}
+                      <span className="tabular font-mono text-ink">
+                        {r ? formatMatchScore(r.score) : '0.00'}
+                      </span>
                     </span>
                   </div>
-                  <p className="mt-2 text-sm whitespace-pre-line text-ink">{project.description}</p>
+                  <p className="mt-2 max-w-prose text-sm whitespace-pre-line text-ink">
+                    {project.description}
+                  </p>
                   <p className="mt-2 text-xs text-ink-muted">
                     Tags: {project.skillTags.map((t) => SKILL_LABELS[t]).join(', ')}
                     {r && r.matchedGapSkills.length > 0

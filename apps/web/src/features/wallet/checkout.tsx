@@ -2,14 +2,13 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link } from 'react-router';
 import { useQueryClient } from '@tanstack/react-query';
-import { FlaskConical } from 'lucide-react';
 import {
   formatRupees,
   type CheckoutConfirmRequest,
   type CheckoutData,
   type PaymentOrderView,
 } from '@cofoundry/shared';
-import { Alert, Badge, Button, Card, Spinner } from '../../components/ui';
+import { Alert, Badge, Button, Spinner } from '../../components/ui';
 import { ApiError, newIdempotencyKey } from '../../lib/api/client';
 import { invalidatePaymentState, paymentApi, usePaymentOrder } from './api';
 import { DuplicatePayments } from './DuplicatePayments';
@@ -227,19 +226,25 @@ export function CheckoutPanel({
       );
     case 'mock':
       return (
-        <Card as="section" aria-labelledby="test-payment-heading" className="flex flex-col gap-3">
+        // Set off by a hairline, not boxed: it sits inside the purchase panel, and the badge
+        // carries the "test mode" status.
+        <section
+          aria-labelledby="test-payment-heading"
+          className="flex flex-col gap-3 border-t border-line pt-5"
+        >
           <div className="flex flex-wrap items-center gap-2">
-            <Badge tone="caution" icon={<FlaskConical className="size-3" aria-hidden="true" />}>
-              Test mode
-            </Badge>
-            <h3 id="test-payment-heading" className="font-semibold text-ink">
+            <Badge tone="caution">Test mode</Badge>
+            <h3 id="test-payment-heading" className="text-base font-semibold text-ink">
               Test payment (no money moves)
             </h3>
           </div>
           <p className="text-sm text-ink-muted">
             This server uses Razorpay’s test double. Completing it credits {what} exactly like a
-            real payment of {c.checkout ? formatRupees(c.checkout.amountPaise / 100) : ''}, without
-            charging anyone.
+            real payment of{' '}
+            <span className="tabular font-mono text-ink">
+              {c.checkout ? formatRupees(c.checkout.amountPaise / 100) : ''}
+            </span>
+            , without charging anyone.
           </p>
           <div className="flex flex-wrap gap-3">
             <Button onClick={() => void c.completeTestPayment()}>Complete test payment</Button>
@@ -247,7 +252,7 @@ export function CheckoutPanel({
               Cancel
             </Button>
           </div>
-        </Card>
+        </section>
       );
     case 'processing':
       return (

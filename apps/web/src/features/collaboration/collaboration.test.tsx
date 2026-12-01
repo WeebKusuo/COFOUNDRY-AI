@@ -184,6 +184,13 @@ function match(over: Partial<MatchView> = {}): MatchView {
 }
 
 const ok = (data: unknown, status = 200) => ({ status, body: { data, requestId: 'r' } });
+
+/**
+ * Matches the innermost element whose whole text is `text`. A Berry amount renders as the mark,
+ * the figure and the unit in separate spans, so "2,000 Berry" is never one text node.
+ */
+const wholeText = (text: string) => (_content: string, el: Element | null) =>
+  el?.textContent === text && Array.from(el.children).every((c) => c.textContent !== text);
 const list = (data: unknown[]) => ({
   status: 200,
   body: { data, nextCursor: null, requestId: 'r' },
@@ -361,7 +368,7 @@ describe('Phase 12-13 — sprint UI', () => {
     renderRoute(`/candidate/matches/${MID}`);
     const card = await screen.findByRole('region', { name: 'Payment' });
     expect(within(card).getByText('Not funded yet')).toBeInTheDocument();
-    expect(within(card).getByText('🍓 2,000 Berry')).toBeInTheDocument();
+    expect(within(card).getByText(wholeText('2,000 Berry'))).toBeInTheDocument();
     expect(within(card).getByText(/Don’t start yet/)).toBeInTheDocument();
     await userEvent.click(screen.getByLabelText(/I approve version 2/));
     await userEvent.click(screen.getByRole('button', { name: 'Approve and start the sprint' }));
@@ -454,7 +461,7 @@ describe('Phase 12-13 — sprint UI', () => {
     const card = await screen.findByRole('region', { name: 'Payment' });
     // Status badge plus the "paid to the contributor" amount row.
     expect(within(card).getAllByText('Paid to the contributor')).toHaveLength(2);
-    expect(within(card).getAllByText('🍓 2,000 Berry')).toHaveLength(2);
+    expect(within(card).getAllByText(wholeText('2,000 Berry'))).toHaveLength(2);
   });
 
   it('the proposal form offers paid Berry terms only and sends amountMinor = Berry × 100', async () => {

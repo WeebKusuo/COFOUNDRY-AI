@@ -1,7 +1,6 @@
 import { useRef, useState } from 'react';
 import type { FormEvent } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
-import { Landmark } from 'lucide-react';
 import {
   PAYOUT_LIMITS as L,
   formatBerry,
@@ -13,16 +12,8 @@ import {
   type WalletView,
   type WithdrawalView,
 } from '@cofoundry/shared';
-import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  CardHeader,
-  QueryState,
-  TextField,
-  type BadgeTone,
-} from '../../components/ui';
+import { Alert, Badge, Button, QueryState, TextField, type BadgeTone } from '../../components/ui';
+import { BerryAmount } from '../../components/brand/Berry';
 import { ApiError, newIdempotencyKey } from '../../lib/api/client';
 import { cn } from '../../lib/cn';
 import { formatDate } from '../briefs/status';
@@ -37,10 +28,11 @@ import {
   useWithdrawals,
   walletKeys,
 } from './api';
+import { Panel, SectionHeading } from './layout';
 
 const PAYOUT_STATUS: Record<PayoutAccountView['status'], { label: string; tone: BadgeTone }> = {
   pending_verification: { label: 'Being verified', tone: 'caution' },
-  verified: { label: 'Verified', tone: 'brand' },
+  verified: { label: 'Verified', tone: 'success' },
   failed: { label: 'Verification failed', tone: 'danger' },
 };
 
@@ -50,31 +42,33 @@ export function PayoutDetails() {
   const remove = useRemovePayoutAccount();
   const [editing, setEditing] = useState(false);
   return (
-    <Card as="section" aria-labelledby="payout-heading">
-      <CardHeader
-        title={<span id="payout-heading">Payout details</span>}
-        description="Where your earnings go when you withdraw. The details are sent to Razorpay to verify them with your bank. CoFoundry doesn’t store your full account number or UPI id — only a masked version (and the IFSC) — so you’ll only ever see them masked."
-      />
+    <Panel
+      labelledBy="payout-heading"
+      heading={
+        <SectionHeading
+          id="payout-heading"
+          title="Payout details"
+          description="Where your earnings go when you withdraw. The details are sent to Razorpay to verify them with your bank. CoFoundry doesn’t store your full account number or UPI id — only a masked version (and the IFSC) — so you’ll only ever see them masked."
+        />
+      }
+    >
       <QueryState query={query} loadingLabel="Loading payout details">
         {(account) =>
           account && !editing ? (
-            <div className="flex flex-col gap-4">
-              <div className="flex flex-wrap items-center gap-3 rounded-sm border border-line p-3">
-                <Landmark className="size-4 text-ink-muted" aria-hidden="true" />
-                <div>
-                  <p className="flex flex-wrap items-center gap-2 font-medium text-ink">
-                    {account.type === 'vpa' ? 'UPI' : 'Bank account'} · {account.display}
-                    <Badge tone={PAYOUT_STATUS[account.status].tone}>
-                      {PAYOUT_STATUS[account.status].label}
-                    </Badge>
-                  </p>
-                  <p className="text-xs text-ink-muted">
-                    {account.holderName}
-                    {account.ifsc ? ` · IFSC ${account.ifsc}` : ''}
-                    {account.registeredName ? ` · bank name: ${account.registeredName}` : ''} ·
-                    added {formatDate(account.createdAt)}
-                  </p>
-                </div>
+            <div className="flex flex-col gap-5">
+              <div className="border-b border-line pb-4">
+                <p className="flex flex-wrap items-center gap-2 font-medium text-ink">
+                  {account.type === 'vpa' ? 'UPI' : 'Bank account'} · {account.display}
+                  <Badge tone={PAYOUT_STATUS[account.status].tone}>
+                    {PAYOUT_STATUS[account.status].label}
+                  </Badge>
+                </p>
+                <p className="mt-1 text-sm text-ink-muted">
+                  {account.holderName}
+                  {account.ifsc ? ` · IFSC ${account.ifsc}` : ''}
+                  {account.registeredName ? ` · bank name: ${account.registeredName}` : ''} · added{' '}
+                  {formatDate(account.createdAt)}
+                </p>
               </div>
               {account.status === 'pending_verification' ? (
                 <VerificationPending account={account} />
@@ -97,7 +91,7 @@ export function PayoutDetails() {
           )
         }
       </QueryState>
-    </Card>
+    </Panel>
   );
 }
 
@@ -225,10 +219,11 @@ function PayoutForm({ onSaved, onCancel }: { onSaved: () => void; onCancel?: () 
   };
 
   return (
-    <form noValidate onSubmit={onSubmit} className="flex max-w-md flex-col gap-4">
+    <form noValidate onSubmit={onSubmit} className="flex max-w-md flex-col gap-5">
+      {/* One choice, labelled like the text fields below it (as the shared ChipGroup does). */}
       <fieldset className="flex flex-col gap-1.5">
-        <legend className="label-mono mb-1 text-ink-muted">Pay me by</legend>
-        <div className="inline-flex w-fit rounded-sm border border-line-strong bg-surface p-0.5">
+        <legend className="label-mono mb-1.5 text-ink">Pay me by</legend>
+        <div className="inline-flex w-fit rounded-sm border border-line-strong bg-surface-sunk p-0.5">
           {(
             [
               ['vpa', 'UPI'],
@@ -238,9 +233,13 @@ function PayoutForm({ onSaved, onCancel }: { onSaved: () => void; onCancel?: () 
             <label
               key={value}
               className={cn(
-                'cursor-pointer rounded-sm px-3 py-1.5 font-mono text-xs uppercase tracking-[0.08em]',
+                'cursor-pointer rounded-sm px-3 py-1.5 text-sm font-medium transition-colors',
                 'has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-focus',
-                type === value ? 'bg-brand text-on-brand' : 'text-ink-muted hover:bg-surface-sunk',
+                // Selected is a coral tint (as in the shared ChipGroup), not a solid fill that
+                // would compete with the page's one primary button.
+                type === value
+                  ? 'bg-brand-soft text-ink'
+                  : 'text-ink-muted hover:bg-surface-raised hover:text-ink',
               )}
             >
               <input
@@ -317,7 +316,8 @@ function PayoutForm({ onSaved, onCancel }: { onSaved: () => void; onCancel?: () 
       />
       {failure ? <Alert tone="danger" title={failure} live /> : null}
       <div className="flex flex-wrap gap-3">
-        <Button type="submit" loading={busy}>
+        {/* Secondary: "Withdraw" below is the candidate wallet's one primary action. */}
+        <Button type="submit" variant="secondary" loading={busy}>
           Save payout details
         </Button>
         {onCancel ? (
@@ -338,7 +338,7 @@ function PayoutForm({ onSaved, onCancel }: { onSaved: () => void; onCancel?: () 
 
 const WITHDRAWAL_STATUS: Record<WithdrawalView['status'], { label: string; tone: BadgeTone }> = {
   processing: { label: 'Processing', tone: 'info' },
-  processed: { label: 'Paid out', tone: 'brand' },
+  processed: { label: 'Paid out', tone: 'success' },
   failed: { label: 'Failed — Berry returned', tone: 'danger' },
   reversed: { label: 'Returned by the bank — Berry back', tone: 'caution' },
 };
@@ -356,11 +356,16 @@ function isWithdrawalUnavailable(err: unknown): boolean {
 /** Contributor withdrawals; says plainly when they are not available yet. */
 export function Withdrawals({ w }: { w: WalletView }) {
   return (
-    <Card as="section" aria-labelledby="withdraw-heading">
-      <CardHeader
-        title={<span id="withdraw-heading">Withdrawals</span>}
-        description="Move your earnings to your bank account or UPI."
-      />
+    <Panel
+      labelledBy="withdraw-heading"
+      heading={
+        <SectionHeading
+          id="withdraw-heading"
+          title="Withdrawals"
+          description="Move your earnings to your bank account or UPI."
+        />
+      }
+    >
       {w.withdrawalsEnabled ? (
         <WithdrawForm w={w} />
       ) : (
@@ -370,7 +375,7 @@ export function Withdrawals({ w }: { w: WalletView }) {
         </Alert>
       )}
       <WithdrawalList />
-    </Card>
+    </Panel>
   );
 }
 
@@ -422,9 +427,12 @@ function WithdrawForm({ w }: { w: WalletView }) {
   };
 
   return (
-    <form noValidate onSubmit={onSubmit} className="flex max-w-md flex-col gap-4">
-      <p className="text-sm text-ink">
-        Available to withdraw: <strong>{formatBerry(w.withdrawable)}</strong>
+    <form noValidate onSubmit={onSubmit} className="flex max-w-md flex-col gap-5">
+      <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-ink-muted">
+        Available to withdraw:{' '}
+        <strong className="font-medium">
+          <BerryAmount amount={w.withdrawable} className="text-base" />
+        </strong>
       </p>
       <TextField
         label="Berry to withdraw"
@@ -456,7 +464,13 @@ function WithdrawForm({ w }: { w: WalletView }) {
         <MutationError error={error} title="Could not start the withdrawal" />
       ) : null}
       <div>
-        <Button type="submit" loading={busy} disabled={w.withdrawable < 1}>
+        {/* Coral only while there is something to withdraw; a disabled coral button is noise. */}
+        <Button
+          type="submit"
+          variant={w.withdrawable < 1 ? 'secondary' : 'primary'}
+          loading={busy}
+          disabled={w.withdrawable < 1}
+        >
           Withdraw
         </Button>
       </div>
@@ -467,33 +481,37 @@ function WithdrawForm({ w }: { w: WalletView }) {
 function WithdrawalList() {
   const query = useWithdrawals();
   return (
-    <div className="mt-5">
+    <div>
       <QueryState
         query={query}
         loadingLabel="Loading withdrawals"
         isEmpty={(d) => d.length === 0}
-        empty={<p className="text-sm text-ink-muted">No withdrawals yet.</p>}
+        empty={
+          <p className="border-t border-line pt-4 text-sm text-ink-muted">No withdrawals yet.</p>
+        }
       >
         {(items) => (
           <>
-            <ul className="flex flex-col gap-2">
+            <ul className="divide-y divide-line border-y border-line">
               {items.map((d) => (
                 <li
                   key={d.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-line p-3"
+                  className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-3"
                 >
-                  <span className="text-ink">
-                    {formatBerry(d.amountBerry)}
-                    <span className="ml-2 text-xs text-ink-muted">{formatDate(d.createdAt)}</span>
+                  <span className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
+                    <BerryAmount amount={d.amountBerry} />
+                    <span className="tabular font-mono text-xs text-ink-faint">
+                      {formatDate(d.createdAt)}
+                    </span>
                   </span>
-                  <span className="flex items-center gap-2">
+                  <span className="flex min-w-0 flex-wrap items-center gap-2">
                     <Badge tone={WITHDRAWAL_STATUS[d.status].tone}>
                       {WITHDRAWAL_STATUS[d.status].label}
                     </Badge>
                     {d.failureReason ? (
-                      <span className="text-xs text-ink-muted">{d.failureReason}</span>
+                      <span className="text-sm text-ink-muted">{d.failureReason}</span>
                     ) : d.status === 'reversed' ? (
-                      <span className="text-xs text-ink-muted">
+                      <span className="text-sm text-ink-muted">
                         The bank sent it back after it was paid out; the Berry is in your earnings
                         again.
                       </span>
@@ -502,7 +520,7 @@ function WithdrawalList() {
                 </li>
               ))}
             </ul>
-            <p className="mt-2 text-xs text-ink-muted">
+            <p className="mt-3 text-sm text-ink-muted">
               A bank can still return a payout marked “Paid out”. If that happens it shows as
               “Returned by the bank” and the Berry goes back to your earnings.
             </p>

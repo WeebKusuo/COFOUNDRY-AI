@@ -1,7 +1,6 @@
 import { useState } from 'react';
 import type { FormEvent } from 'react';
 import { Navigate } from 'react-router';
-import { MailCheck } from 'lucide-react';
 import type { SelfServiceRole } from '@cofoundry/shared';
 import { ApiError } from '../../lib/api/client';
 import { homePathFor, useAuth } from '../../lib/auth';
@@ -121,11 +120,11 @@ export function SignUpPage() {
       }
     >
       {register.isError ? (
-        <div className="mt-6">
+        <div className="mt-8">
           <Alert tone="danger" title={submitError(register.error)} live />
         </div>
       ) : null}
-      <form noValidate onSubmit={onSubmit} className="mt-6 flex flex-col gap-5">
+      <form noValidate onSubmit={onSubmit} className="mt-8 flex flex-col gap-5">
         <TextField
           label="Email"
           type="email"
@@ -163,16 +162,19 @@ export function SignUpPage() {
           className="flex flex-col gap-2"
           aria-describedby={errors.role ? 'role-error' : undefined}
         >
-          <legend className="label-mono mb-1.5 text-ink-muted">
-            I am joining as <span className="ml-1 text-ink-faint">(required)</span>
+          <legend className="mb-2 text-base font-semibold text-ink">
+            I am joining as{' '}
+            <span className="ml-1 text-sm font-normal text-ink-faint">(required)</span>
           </legend>
           {ROLE_OPTIONS.map((option) => (
             <label
               key={option.value}
               className={cn(
-                'grid cursor-pointer grid-cols-[auto_1fr] gap-x-3 rounded-sm border bg-surface p-3 transition-colors',
+                'grid cursor-pointer grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 rounded-sm border p-3.5 transition-colors',
                 'has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-1 has-[:focus-visible]:outline-focus',
-                role === option.value ? 'border-ink' : 'border-line-strong hover:border-ink-muted',
+                role === option.value
+                  ? 'border-brand/60 bg-brand-soft'
+                  : 'border-line-strong bg-surface-sunk hover:border-ink-faint',
               )}
             >
               <input
@@ -199,7 +201,7 @@ export function SignUpPage() {
           error={errors.acceptTerms}
           onChange={(e) => setAcceptTerms(e.target.checked)}
         />
-        <Button type="submit" size="lg" loading={register.isPending}>
+        <Button type="submit" size="lg" loading={register.isPending} className="mt-1">
           Create account
         </Button>
       </form>
@@ -219,13 +221,12 @@ function CheckEmail({ email }: { email: string }) {
         </p>
       }
     >
-      <div className="mt-6 flex flex-col gap-4">
+      <div className="mt-8 flex flex-col gap-5">
         <Alert tone="success" title={`If ${email} can receive email, a link is on its way.`}>
           Open the link to verify your address and finish setting up your account. It works once and
           expires in 24 hours. If this address already has an account, we sent sign-in help instead.
         </Alert>
         <div className="flex flex-wrap items-center gap-3">
-          <MailCheck className="size-4 text-ink-muted" aria-hidden="true" />
           {resend.isSuccess ? (
             <p role="status" className="text-sm text-ink">
               Sent again. Check your spam folder too.

@@ -22,7 +22,7 @@ test('a founder adds Berry through the test checkout and reads the receipt', asy
 
   // The payment and its receipt are listed; the receipt carries the payment id.
   const payments = page.getByRole('region', { name: 'Payments and receipts' });
-  await expect(payments.getByText(/Berry top-up · 🍓 1,500 Berry/).first()).toBeVisible();
+  await expect(payments.getByText(/Berry top-up · 1,500 Berry/).first()).toBeVisible();
   await receipt.click();
   await expect(page.getByRole('heading', { level: 1, name: /Receipt CF-/ })).toBeVisible();
   await expect(page.getByText('₹1,500', { exact: true })).toBeVisible();

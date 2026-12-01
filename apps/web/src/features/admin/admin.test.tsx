@@ -127,7 +127,7 @@ describe('admin workspace', () => {
     await userEvent.type(within(form).getByLabelText(/Reason/), 'Duplicate credit');
     await userEvent.click(within(form).getByRole('button', { name: 'Post adjustment' }));
     expect(await within(form).findByText('Adjustment posted')).toBeInTheDocument();
-    expect(within(form).getByText(/Removed 🍓 250 Berry/)).toBeInTheDocument();
+    expect(within(form).getByText(/Removed 250 Berry/)).toBeInTheDocument();
     expect(keys[0]).toMatch(/[0-9a-f-]{36}/);
   });
 });

@@ -23,3 +23,4 @@ services/speech/models/
 apps/server/
 # Design references exported from Google Stitch: kept byte-for-byte as delivered
 design/redesign/**/*.html
+design/redesign/design-system/DESIGN_SYSTEM_V1.md

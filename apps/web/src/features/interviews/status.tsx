@@ -1,15 +1,17 @@
 import type { EvaluationStatus, InterviewStatus } from '@cofoundry/shared';
 import { Badge, type BadgeTone } from '../../components/ui';
 
+// Waiting for an answer -> caution; under way -> info; done -> success; turned down -> danger;
+// closed without an outcome -> neutral.
 const LABELS: Record<InterviewStatus, { label: string; tone: BadgeTone }> = {
-  invited: { label: 'Invited', tone: 'info' },
-  accepted: { label: 'Accepted', tone: 'brand' },
-  in_progress: { label: 'Interview in progress', tone: 'brand' },
-  coding: { label: 'Coding task in progress', tone: 'brand' },
-  submitted: { label: 'Submitted', tone: 'neutral' },
-  declined: { label: 'Declined', tone: 'neutral' },
-  expired: { label: 'Expired', tone: 'caution' },
-  cancelled: { label: 'Cancelled', tone: 'caution' },
+  invited: { label: 'Invited', tone: 'caution' },
+  accepted: { label: 'Accepted', tone: 'info' },
+  in_progress: { label: 'Interview in progress', tone: 'info' },
+  coding: { label: 'Coding task in progress', tone: 'info' },
+  submitted: { label: 'Submitted', tone: 'success' },
+  declined: { label: 'Declined', tone: 'danger' },
+  expired: { label: 'Expired', tone: 'neutral' },
+  cancelled: { label: 'Cancelled', tone: 'neutral' },
 };
 
 export function InterviewStatusBadge({ status }: { status: InterviewStatus }) {
@@ -28,7 +30,7 @@ const EVAL: Record<EvaluationStatus, string> = {
 export function EvaluationBadge({ status }: { status: EvaluationStatus }) {
   if (status === 'none') return null;
   return (
-    <Badge tone={status === 'failed' ? 'danger' : status === 'succeeded' ? 'brand' : 'info'}>
+    <Badge tone={status === 'failed' ? 'danger' : status === 'succeeded' ? 'success' : 'info'}>
       {EVAL[status]}
     </Badge>
   );

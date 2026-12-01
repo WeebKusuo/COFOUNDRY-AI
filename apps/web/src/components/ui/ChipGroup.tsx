@@ -62,7 +62,7 @@ export function ChipGroup<T extends string>({
                 'relative inline-flex cursor-pointer items-center gap-1.5 rounded-sm border px-3 py-1.5 text-sm transition-colors',
                 'has-[:focus-visible]:outline has-[:focus-visible]:outline-3 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus',
                 checked
-                  ? 'border-ink bg-brand-soft font-semibold text-ink'
+                  ? 'border-brand/60 bg-brand-soft font-semibold text-ink'
                   : 'border-line bg-surface text-ink-muted hover:border-line-strong hover:text-ink',
                 disabled && 'cursor-not-allowed opacity-50',
               )}
@@ -82,7 +82,7 @@ export function ChipGroup<T extends string>({
                   )
                 }
               />
-              {checked ? <Check className="size-3.5 text-ink" aria-hidden="true" /> : null}
+              {checked ? <Check className="size-3.5 text-brand" aria-hidden="true" /> : null}
               {option.label}
             </label>
           );

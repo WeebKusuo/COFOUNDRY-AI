@@ -1,4 +1,4 @@
-import { AlertTriangle, CircleSlash, ShieldQuestion } from 'lucide-react';
+import { ShieldQuestion } from 'lucide-react';
 import {
   EVIDENCE_STRENGTH_LABELS,
   SKILL_ASSESSMENT_STATUS_LABELS,
@@ -13,8 +13,9 @@ import {
   type SkillBreakdownView,
   type SkillId,
 } from '@cofoundry/shared';
-import { Alert, Badge, Card, CardHeader, type BadgeTone } from '../../components/ui';
+import { Alert, Badge, type BadgeTone } from '../../components/ui';
 import { cn } from '../../lib/cn';
+import { Section, TABLE_WRAP, TD, TH } from './Section';
 
 /**
  * Read-time trust sections of a report, shown to both participants. They describe how much
@@ -62,7 +63,7 @@ export function skillAreaLabel(id: string, skills: SkillBreakdownView | undefine
 }
 
 const STRENGTH_TONE: Record<EvidenceStrength, BadgeTone> = {
-  strong: 'brand',
+  strong: 'success',
   moderate: 'info',
   limited: 'caution',
   insufficient: 'danger',
@@ -94,114 +95,115 @@ export function ReliabilityPanel({ report: r }: { report: InterviewReportView })
   const quarantineNote = r.quarantine && rel.basis.length ? rel.basis[rel.basis.length - 1] : null;
   const basis = quarantineNote ? rel.basis.slice(0, -1) : rel.basis;
   return (
-    <Card as="section" aria-labelledby="reliability-heading">
-      <CardHeader
-        title={
-          <span id="reliability-heading" className="inline-flex flex-wrap items-center gap-2">
-            How much evidence this rests on
-            <EvidenceStrengthBadge strength={rel.evidenceStrength} />
-          </span>
-        }
-        description="AI scores support human judgement; they don’t replace it. Read the quoted answers, the code and the tests, then decide."
-      />
-      <div className="flex flex-col gap-5">
-        <p className="rounded-sm border-l-2 border-l-info bg-surface-sunk p-3 text-sm text-ink">
-          {rel.notice}
-        </p>
+    <Section
+      id="reliability-heading"
+      title={
+        <span className="inline-flex flex-wrap items-center gap-2">
+          How much evidence this rests on
+          <EvidenceStrengthBadge strength={rel.evidenceStrength} />
+        </span>
+      }
+      description="AI scores support human judgement; they don’t replace it. Read the quoted answers, the code and the tests, then decide."
+    >
+      <p className="max-w-3xl border-l-2 border-l-line-strong pl-4 text-sm text-ink">
+        {rel.notice}
+      </p>
 
-        {basis.length || quarantineNote ? (
-          <div>
-            <h3 className="text-sm font-semibold text-ink">Why this evidence level</h3>
-            {basis.length ? (
-              <ul className="mt-1 list-disc pl-5 text-sm text-ink">
-                {basis.map((b) => (
-                  <li key={b}>{b}</li>
-                ))}
-              </ul>
-            ) : null}
-            <p className="mt-2 text-xs text-ink-muted">
-              Counts: {m.evaluatedAnswers} of {m.questionsAsked} answers evaluated
-              {m.skippedQuestions ? `, ${m.skippedQuestions} skipped` : ''}
-              {m.notAssessedAnswers ? `, ${m.notAssessedAnswers} not assessed` : ''} ·{' '}
-              {m.judgmentsWithQuotes} of {m.judgmentsTotal} judgments backed by a verbatim quote ·
-              code {m.codeExecuted ? 'run against the tests' : 'not run against the tests'}.
-            </p>
-          </div>
-        ) : null}
-
-        {/* After the counts: the server's note refers to "the counts above". */}
-        {quarantineNote ? (
-          <Alert tone="caution" title="Quoted evidence hidden during moderator review">
-            {quarantineNote}
-          </Alert>
-        ) : null}
-
-        <div className="grid gap-5 lg:grid-cols-2">
-          <div>
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <CircleSlash className="size-4 text-ink-muted" aria-hidden="true" />
-              Missing evidence
-            </h3>
-            {rel.missingEvidence.length === 0 ? (
-              <p className="mt-1 text-sm text-ink-muted">Nothing listed as not assessed.</p>
-            ) : (
-              <ul aria-label="Missing evidence" className="mt-1 flex flex-col gap-1.5 text-sm">
-                {rel.missingEvidence.map((e, i) => (
-                  <li key={`${e.area}-${e.questionIndex ?? 'none'}-${i}`} className="text-ink">
-                    <span className="text-ink-muted">{areaLabel(e.area, r.skillBreakdown)}: </span>
-                    {e.reason}{' '}
-                    {e.questionIndex !== null ? (
-                      <QuestionLink index={e.questionIndex} numbers={numbers} />
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-          <div>
-            <h3 className="flex items-center gap-2 text-sm font-semibold text-ink">
-              <AlertTriangle className="size-4 text-caution" aria-hidden="true" />
-              Where the AI may be unreliable
-            </h3>
-            {rel.cautions.length === 0 ? (
-              <p className="mt-1 text-sm text-ink-muted">No cautions recorded.</p>
-            ) : (
-              <ul aria-label="Cautions" className="mt-1 flex flex-col gap-1.5 text-sm">
-                {rel.cautions.map((c, i) => (
-                  <li key={`${c.kind}-${c.questionIndex ?? 'none'}-${i}`} className="text-ink">
-                    <Badge tone="caution" className="mr-1.5 align-middle">
-                      {cautionKindLabel(c.kind)}
-                    </Badge>
-                    {c.message}{' '}
-                    {c.questionIndex !== null ? (
-                      <QuestionLink index={c.questionIndex} numbers={numbers} />
-                    ) : null}
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
-        </div>
-
-        {rel.rules.length ? (
-          <details className="text-sm">
-            <summary className="cursor-pointer font-medium text-ink">
-              How the evidence level is decided
-            </summary>
-            <ul className="mt-2 list-disc pl-5 text-ink-muted">
-              {rel.rules.map((rule) => (
-                <li key={rule}>{rule}</li>
+      {basis.length || quarantineNote ? (
+        <div className="max-w-3xl">
+          <h3 className="text-base font-semibold text-ink">Why this evidence level</h3>
+          {basis.length ? (
+            <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-ink marker:text-ink-faint">
+              {basis.map((b) => (
+                <li key={b}>{b}</li>
               ))}
             </ul>
-          </details>
-        ) : null}
+          ) : null}
+          <p className="mt-3 text-xs text-ink-muted">
+            Counts: {m.evaluatedAnswers} of {m.questionsAsked} answers evaluated
+            {m.skippedQuestions ? `, ${m.skippedQuestions} skipped` : ''}
+            {m.notAssessedAnswers ? `, ${m.notAssessedAnswers} not assessed` : ''} ·{' '}
+            {m.judgmentsWithQuotes} of {m.judgmentsTotal} judgments backed by a verbatim quote ·
+            code {m.codeExecuted ? 'run against the tests' : 'not run against the tests'}.
+          </p>
+        </div>
+      ) : null}
+
+      {/* After the counts: the server's note refers to "the counts above". */}
+      {quarantineNote ? (
+        <Alert tone="caution" title="Quoted evidence hidden during moderator review">
+          {quarantineNote}
+        </Alert>
+      ) : null}
+
+      <div className="grid gap-x-10 gap-y-6 border-t border-line pt-5 lg:grid-cols-2">
+        <div>
+          <h3 className="text-base font-semibold text-ink">Missing evidence</h3>
+          {rel.missingEvidence.length === 0 ? (
+            <p className="mt-2 text-sm text-ink-muted">Nothing listed as not assessed.</p>
+          ) : (
+            <ul
+              aria-label="Missing evidence"
+              className="mt-2 flex flex-col divide-y divide-line text-sm"
+            >
+              {rel.missingEvidence.map((e, i) => (
+                <li
+                  key={`${e.area}-${e.questionIndex ?? 'none'}-${i}`}
+                  className="py-2 text-ink first:pt-0"
+                >
+                  <span className="text-ink-muted">{areaLabel(e.area, r.skillBreakdown)}: </span>
+                  {e.reason}{' '}
+                  {e.questionIndex !== null ? (
+                    <QuestionLink index={e.questionIndex} numbers={numbers} />
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+        <div>
+          <h3 className="text-base font-semibold text-ink">Where the AI may be unreliable</h3>
+          {rel.cautions.length === 0 ? (
+            <p className="mt-2 text-sm text-ink-muted">No cautions recorded.</p>
+          ) : (
+            <ul aria-label="Cautions" className="mt-2 flex flex-col divide-y divide-line text-sm">
+              {rel.cautions.map((c, i) => (
+                <li
+                  key={`${c.kind}-${c.questionIndex ?? 'none'}-${i}`}
+                  className="py-2 text-ink first:pt-0"
+                >
+                  <Badge tone="caution" className="mr-1.5 align-middle">
+                    {cautionKindLabel(c.kind)}
+                  </Badge>
+                  {c.message}{' '}
+                  {c.questionIndex !== null ? (
+                    <QuestionLink index={c.questionIndex} numbers={numbers} />
+                  ) : null}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
       </div>
-    </Card>
+
+      {rel.rules.length ? (
+        <details className="max-w-3xl text-sm">
+          <summary className="cursor-pointer rounded-sm font-semibold text-ink">
+            How the evidence level is decided
+          </summary>
+          <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-ink-muted marker:text-ink-faint">
+            {rel.rules.map((rule) => (
+              <li key={rule}>{rule}</li>
+            ))}
+          </ul>
+        </details>
+      ) : null}
+    </Section>
   );
 }
 
 const STATUS_TONE: Record<SkillAssessmentStatus, BadgeTone> = {
-  assessed: 'brand',
+  assessed: 'success',
   partially_assessed: 'caution',
   not_assessed: 'neutral',
 };
@@ -226,16 +228,12 @@ export function SkillBreakdownPanel({ report: r }: { report: InterviewReportView
   // columns are left out instead of showing dashes that read as "none".
   const showLinks = !r.quarantine;
   return (
-    <Card as="section" aria-labelledby="skills-heading">
-      <CardHeader
-        title={<span id="skills-heading">Skill-by-skill evidence</span>}
-        description={breakdown.basis}
-      />
+    <Section id="skills-heading" title="Skill-by-skill evidence" description={breakdown.basis}>
       {missingRequired.length ? (
         <Alert
           tone="danger"
           title={`${missingRequired.length} required skill${missingRequired.length === 1 ? ' was' : 's were'} not assessed`}
-          className="mb-4"
+          className="max-w-3xl"
         >
           {missingRequired.map(skillEntryLabel).join(', ')}: the interview gives no evidence either
           way. Check these yourself before deciding.
@@ -244,32 +242,32 @@ export function SkillBreakdownPanel({ report: r }: { report: InterviewReportView
       {breakdown.skills.length === 0 ? (
         <p className="text-sm text-ink-muted">No skills to break down.</p>
       ) : (
-        <div className="overflow-x-auto">
+        <div className={TABLE_WRAP}>
           <table className="w-full text-left text-sm">
             <caption className="sr-only">Evidence per skill</caption>
-            <thead className="label-mono text-ink-muted">
+            <thead className="bg-surface-sunk">
               <tr>
-                <th scope="col" className="py-2 pr-3">
+                <th scope="col" className={TH}>
                   Skill
                 </th>
-                <th scope="col" className="py-2 pr-3">
+                <th scope="col" className={TH}>
                   Status
                 </th>
-                <th scope="col" className="py-2 pr-3">
+                <th scope="col" className={TH}>
                   Questions
                 </th>
-                <th scope="col" className="py-2 pr-3">
+                <th scope="col" className={cn(TH, 'text-right')}>
                   Mean answer score
                 </th>
-                <th scope="col" className={cn('py-2', showLinks && 'pr-3')}>
+                <th scope="col" className={cn(TH, 'text-right')}>
                   Quotes
                 </th>
                 {showLinks ? (
                   <>
-                    <th scope="col" className="py-2 pr-3">
+                    <th scope="col" className={TH}>
                       Strengths
                     </th>
-                    <th scope="col" className="py-2">
+                    <th scope="col" className={TH}>
                       Gaps
                     </th>
                   </>
@@ -280,18 +278,15 @@ export function SkillBreakdownPanel({ report: r }: { report: InterviewReportView
               {breakdown.skills.map((s) => {
                 const alarm = s.required && s.status === 'not_assessed';
                 return (
-                  <tr
-                    key={s.id}
-                    className={cn('border-t border-line align-top', alarm && 'bg-danger-soft')}
-                  >
-                    <th scope="row" className="py-2 pr-3 font-medium text-ink">
+                  <tr key={s.id} className={cn('border-t border-line', alarm && 'bg-danger-soft')}>
+                    <th scope="row" className={cn(TD, 'min-w-44 font-medium text-ink')}>
                       <span className="flex flex-wrap items-center gap-1.5">
                         {alarm ? (
                           <ShieldQuestion className="size-4 text-danger" aria-hidden="true" />
                         ) : null}
                         {skillEntryLabel(s)}
                         {s.required ? (
-                          <Badge tone={alarm ? 'danger' : 'brand'}>Required</Badge>
+                          <Badge tone={alarm ? 'danger' : 'neutral'}>Required</Badge>
                         ) : null}
                         {s.kind === 'question_type' ? <Badge>Question type</Badge> : null}
                       </span>
@@ -301,30 +296,30 @@ export function SkillBreakdownPanel({ report: r }: { report: InterviewReportView
                         </span>
                       ) : null}
                     </th>
-                    <td className="py-2 pr-3">
+                    <td className={TD}>
                       <Badge tone={alarm ? 'danger' : STATUS_TONE[s.status]}>
                         {SKILL_ASSESSMENT_STATUS_LABELS[s.status]}
                       </Badge>
                     </td>
-                    <td className="tabular py-2 pr-3 text-ink">
+                    <td className={cn(TD, 'whitespace-nowrap text-ink')}>
                       {s.assessedAnswers} of {s.questionsAsked} assessed
                     </td>
-                    <td className="tabular py-2 pr-3 text-ink">
+                    <td className={cn(TD, 'tabular text-right font-mono text-ink')}>
                       {s.meanScore === null ? (
-                        <span className="text-ink-muted">Not assessed</span>
+                        <span className="font-sans text-ink-muted">Not assessed</span>
                       ) : (
                         formatScore(s.meanScore)
                       )}
                     </td>
-                    <td className={cn('tabular py-2 text-ink', showLinks && 'pr-3')}>
+                    <td className={cn(TD, 'tabular text-right font-mono text-ink')}>
                       {s.evidenceQuotes}
                     </td>
                     {showLinks ? (
                       <>
-                        <td className="py-2 pr-3">
+                        <td className={TD}>
                           <IndexLinks indexes={s.strengthQuestionIndexes} numbers={numbers} />
                         </td>
-                        <td className="py-2">
+                        <td className={TD}>
                           <IndexLinks indexes={s.gapQuestionIndexes} numbers={numbers} />
                         </td>
                       </>
@@ -336,6 +331,6 @@ export function SkillBreakdownPanel({ report: r }: { report: InterviewReportView
           </table>
         </div>
       )}
-    </Card>
+    </Section>
   );
 }

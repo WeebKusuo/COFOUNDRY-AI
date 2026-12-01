@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import { ShieldAlert } from 'lucide-react';
 import type { UseQueryResult } from '@tanstack/react-query';
-import { Alert, ButtonLink, QueryState } from '../../components/ui';
+import { Alert, ButtonLink, PageHeader, QueryState } from '../../components/ui';
 import { ApiError } from '../../lib/api/client';
 import { useAuth } from '../../lib/auth';
 import { AccountSecurity } from './SecuritySections';
@@ -9,15 +9,13 @@ import { AccountSecurity } from './SecuritySections';
 /** Standalone account-security screen (moderator and admin workspaces). */
 export function SecurityPage() {
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold text-ink sm:text-3xl">Account security</h1>
-        <p className="mt-1 text-ink-muted">
-          Your password, two-step verification and the devices you’re signed in on.
-        </p>
-      </div>
+    <>
+      <PageHeader
+        title="Account security"
+        description="Your password, two-step verification and the devices you’re signed in on."
+      />
       <AccountSecurity />
-    </div>
+    </>
   );
 }
 
@@ -41,7 +39,7 @@ export function MfaRequiredNotice({ accountPath }: { accountPath: string }) {
       live
       action={
         <ButtonLink to={accountPath} variant="secondary" size="sm">
-          <ShieldAlert className="size-4" aria-hidden="true" /> Go to account security
+          <ShieldAlert className="size-3.5" aria-hidden="true" /> Go to account security
         </ButtonLink>
       }
     >

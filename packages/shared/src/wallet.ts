@@ -6,6 +6,10 @@
  * to the contributor. Berry is credited only after the server verifies the payment.
  */
 
+/**
+ * `symbol` mirrors the API's WalletView.symbol and is kept for parity; the web UI does not render it
+ * (it shows the vector Berry mark instead).
+ */
 export const BERRY = { symbol: '🍓', name: 'Berry', inrPerBerry: 1 } as const;
 
 /** GET /wallet. All amounts are whole Berry. */
@@ -240,9 +244,12 @@ export const PAYOUT_LIMITS = {
   refundReasonMax: 200,
 } as const;
 
-/** "🍓 1,250 Berry" — whole Berry with Indian digit grouping. */
+/**
+ * "1,250 Berry" — whole Berry with Indian digit grouping, as plain text (no symbol). Where an
+ * amount is shown as a figure, the web app renders the Berry mark next to it instead.
+ */
 export function formatBerry(amount: number): string {
-  return `${BERRY.symbol} ${amount.toLocaleString('en-IN')} Berry`;
+  return `${amount.toLocaleString('en-IN')} Berry`;
 }
 
 /** "₹1,250" — whole rupees with Indian digit grouping (formatInr in brief.ts takes paise). */

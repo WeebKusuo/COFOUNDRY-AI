@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { Link, useParams } from 'react-router';
-import { ArrowLeft, Lock } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import {
   OFFER_CLOSED_REASON_LABELS,
   OFFER_LIMITS as L,
@@ -12,20 +12,30 @@ import {
   type OfferAction,
   type OfferView,
 } from '@cofoundry/shared';
+import { BerryAmount } from '../../components/brand/Berry';
 import {
   Alert,
   Button,
   Card,
-  CardHeader,
   ExternalLink,
+  PageHeader,
   QueryState,
   TextAreaField,
   TextField,
 } from '../../components/ui';
 import { ApiError } from '../../lib/api/client';
+import { cn } from '../../lib/cn';
 import { useFocusOnChange } from '../../lib/focus';
 import { formatDate } from '../briefs/status';
-import { MutationError, Row } from '../collaboration/parts';
+import {
+  CreamBerryAmount,
+  Fact,
+  FactList,
+  MoneyRow,
+  MoneySummary,
+  MutationError,
+  SectionTitle,
+} from '../collaboration/parts';
 import { InsufficientBalanceAlert } from '../wallet/WalletPage';
 import { useOffer, useOfferAction } from './api';
 import { OfferStatusBadge, offersBase, type OfferViewer } from './OffersPages';
@@ -42,12 +52,13 @@ export function OfferDetailPage({ viewer }: { viewer: OfferViewer }) {
   const { offerId = '' } = useParams();
   const query = useOffer(offerId);
   return (
-    <div className="flex flex-col gap-6">
+    <div>
+      {/* Outside the query state, so the way back is there while the offer loads or fails. */}
       <Link
         to={offersBase(viewer)}
-        className="flex items-center gap-1 text-sm text-ink-muted hover:underline"
+        className="mb-3 inline-flex items-center gap-1.5 rounded-sm text-sm text-ink-muted transition-colors hover:text-ink"
       >
-        <ArrowLeft className="size-4" aria-hidden="true" /> Offers
+        <ArrowLeft className="size-3.5" aria-hidden="true" /> Offers
       </Link>
       <QueryState query={query} loadingLabel="Loading the offer">
         {(o) => <Body o={o} />}
@@ -76,112 +87,140 @@ function Body({ o }: { o: OfferView }) {
 
   return (
     <>
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold text-ink sm:text-3xl">{o.title}</h1>
-        <div className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
-          <OfferStatusBadge status={o.status} />
-          <span>
+      <PageHeader
+        title={o.title}
+        status={<OfferStatusBadge status={o.status} />}
+        description={
+          <>
             {founder ? 'Offered to' : 'Offered by'} {other.displayName} · started{' '}
             {formatDate(o.createdAt)}
-          </span>
+          </>
+        }
+      />
+
+      <div className="flex flex-col gap-8">
+        <div className="flex flex-col gap-4">
+          <Alert tone="info" title="No unpaid work">
+            {NO_UNPAID_WORK_NOTICE}
+          </Alert>
+
+          {conflict ? (
+            <Alert tone="caution" title="The terms changed" live>
+              {other.displayName} responded while you were looking, so nothing was sent. Review the
+              latest amount and history below, then respond again.
+            </Alert>
+          ) : null}
+        </div>
+
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-12">
+          <div className="flex min-w-0 flex-col gap-10">
+            <section aria-labelledby="terms-heading" className="flex flex-col gap-4">
+              <SectionTitle
+                id="terms-heading"
+                title="Terms"
+                description={
+                  o.agreedAt
+                    ? `Agreed ${formatDate(o.agreedAt)}. These terms are fixed.`
+                    : 'What the founder is asking for. The amount is what you negotiate.'
+                }
+              />
+              {/* The money summary: the amount being negotiated or agreed. */}
+              <MoneySummary>
+                <MoneyRow label={o.agreedAt ? 'Agreed amount' : 'Current amount'}>
+                  <CreamBerryAmount amount={amount} rupees />
+                </MoneyRow>
+              </MoneySummary>
+              <FactList>
+                <Fact label="Due date">{o.dueDate ? formatDate(o.dueDate) : 'No due date'}</Fact>
+                <Fact label="Description">
+                  <span className="whitespace-pre-wrap">{o.description}</span>
+                </Fact>
+                <Fact label="Deliverables">
+                  <ul className="list-disc pl-5">
+                    {o.deliverables.map((d, i) => (
+                      <li key={`${i}-${d}`}>{d}</li>
+                    ))}
+                  </ul>
+                </Fact>
+                {o.termsHash ? (
+                  <Fact label="Terms fingerprint">
+                    <span className="font-mono text-xs break-all">{o.termsHash}</span>
+                  </Fact>
+                ) : null}
+              </FactList>
+            </section>
+
+            <NextStep o={o} run={run} pending={action.isPending} />
+
+            {action.error && !isConflict(action.error) ? (
+              (action.error as ApiError).code === 'INSUFFICIENT_BALANCE' && founder ? (
+                <InsufficientBalanceAlert error={action.error} />
+              ) : (
+                <MutationError error={action.error} />
+              )
+            ) : null}
+
+            {o.submittedAt ? (
+              <section aria-labelledby="work-heading" className="flex flex-col gap-4">
+                <SectionTitle
+                  id="work-heading"
+                  title="Submitted work"
+                  description={`Submitted ${formatDate(o.submittedAt)}`}
+                />
+                <div className="flex flex-col gap-3 border-y border-line py-4">
+                  <p className="max-w-[68ch] whitespace-pre-wrap text-ink">{o.submissionNote}</p>
+                  {o.submissionLink ? (
+                    <div>
+                      <ExternalLink url={o.submissionLink} label="Contributor’s link" />
+                    </div>
+                  ) : null}
+                </div>
+              </section>
+            ) : null}
+          </div>
+
+          <div className="min-w-0 lg:border-l lg:border-line lg:pl-8">
+            <section aria-labelledby="history-heading" className="flex flex-col gap-4">
+              <SectionTitle id="history-heading" title="Negotiation" />
+              <ol className="text-sm">
+                {o.rounds.map((r, i) => (
+                  <li key={r.number} className="relative border-l border-line pb-5 pl-5 last:pb-0">
+                    <span
+                      aria-hidden="true"
+                      className={cn(
+                        'absolute top-[0.45rem] -left-[3.5px] size-1.5 rounded-full',
+                        i === o.rounds.length - 1 ? 'bg-ink' : 'bg-line-strong',
+                      )}
+                    />
+                    <p className="text-ink">
+                      <span className="font-semibold">
+                        {r.by === o.myRole
+                          ? 'You'
+                          : r.by === 'founder'
+                            ? o.founder.displayName
+                            : o.contributor.displayName}
+                      </span>{' '}
+                      {OFFER_ROUND_ACTION_LABELS[r.action].toLowerCase()}
+                      {r.amountBerry !== null ? (
+                        <>
+                          {' '}
+                          <BerryAmount amount={r.amountBerry} size="inline" />
+                        </>
+                      ) : null}
+                    </p>
+                    {r.message ? (
+                      <p className="mt-1 whitespace-pre-wrap text-ink-muted">“{r.message}”</p>
+                    ) : null}
+                    <p className="mt-1 text-xs text-ink-faint">
+                      Round {r.number} · {formatDate(r.at)}
+                    </p>
+                  </li>
+                ))}
+              </ol>
+            </section>
+          </div>
         </div>
       </div>
-
-      <Alert tone="info" title="No unpaid work">
-        {NO_UNPAID_WORK_NOTICE}
-      </Alert>
-
-      {conflict ? (
-        <Alert tone="caution" title="The terms changed" live>
-          {other.displayName} responded while you were looking, so nothing was sent. Review the
-          latest amount and history below, then respond again.
-        </Alert>
-      ) : null}
-
-      <Card as="section" aria-labelledby="terms-heading">
-        <CardHeader
-          title={<span id="terms-heading">Terms</span>}
-          description={
-            o.agreedAt
-              ? `Agreed ${formatDate(o.agreedAt)}. These terms are fixed.`
-              : 'What the founder is asking for. The amount is what you negotiate.'
-          }
-        />
-        <dl className="grid gap-4 text-sm sm:grid-cols-2">
-          <Row label={o.agreedAt ? 'Agreed amount' : 'Current amount'}>
-            <span className="tabular text-lg font-semibold">{formatBerry(amount)}</span>{' '}
-            <span className="text-ink-muted">(₹{amount.toLocaleString('en-IN')})</span>
-          </Row>
-          <Row label="Due date">{o.dueDate ? formatDate(o.dueDate) : 'No due date'}</Row>
-          <Row label="Description" wide>
-            <span className="whitespace-pre-wrap">{o.description}</span>
-          </Row>
-          <Row label="Deliverables" wide>
-            <ul className="list-disc pl-5">
-              {o.deliverables.map((d, i) => (
-                <li key={`${i}-${d}`}>{d}</li>
-              ))}
-            </ul>
-          </Row>
-          {o.termsHash ? (
-            <Row label="Terms fingerprint" wide>
-              <span className="font-mono text-xs break-all">{o.termsHash}</span>
-            </Row>
-          ) : null}
-        </dl>
-      </Card>
-
-      <NextStep o={o} run={run} pending={action.isPending} />
-
-      {action.error && !isConflict(action.error) ? (
-        (action.error as ApiError).code === 'INSUFFICIENT_BALANCE' && founder ? (
-          <InsufficientBalanceAlert error={action.error} />
-        ) : (
-          <MutationError error={action.error} />
-        )
-      ) : null}
-
-      {o.submittedAt ? (
-        <Card as="section" aria-labelledby="work-heading">
-          <CardHeader
-            title={<span id="work-heading">Submitted work</span>}
-            description={`Submitted ${formatDate(o.submittedAt)}`}
-          />
-          <p className="whitespace-pre-wrap text-ink">{o.submissionNote}</p>
-          {o.submissionLink ? (
-            <div className="mt-3">
-              <ExternalLink url={o.submissionLink} label="Contributor’s link" />
-            </div>
-          ) : null}
-        </Card>
-      ) : null}
-
-      <Card as="section" aria-labelledby="history-heading">
-        <CardHeader title={<span id="history-heading">Negotiation</span>} />
-        <ol className="flex flex-col gap-3 border-l border-line pl-4 text-sm">
-          {o.rounds.map((r) => (
-            <li key={r.number}>
-              <p className="text-ink">
-                <span className="font-semibold">
-                  {r.by === o.myRole
-                    ? 'You'
-                    : r.by === 'founder'
-                      ? o.founder.displayName
-                      : o.contributor.displayName}
-                </span>{' '}
-                {OFFER_ROUND_ACTION_LABELS[r.action].toLowerCase()}
-                {r.amountBerry !== null ? ` ${formatBerry(r.amountBerry)}` : ''}
-              </p>
-              {r.message ? (
-                <p className="mt-1 whitespace-pre-wrap text-ink-muted">“{r.message}”</p>
-              ) : null}
-              <p className="text-xs text-ink-muted">
-                Round {r.number} · {formatDate(r.at)}
-              </p>
-            </li>
-          ))}
-        </ol>
-      </Card>
     </>
   );
 }
@@ -191,10 +230,11 @@ type Run = (
   done?: () => void,
 ) => void;
 
+/** What the viewer can do now: the one card on the page, since it holds the next action. */
 function StepCard({ title, children }: { title: ReactNode; children: ReactNode }) {
   return (
     <Card as="section" aria-labelledby="next-heading" className="flex flex-col gap-4">
-      <h2 id="next-heading" className="text-base font-semibold tracking-[-0.01em] text-ink">
+      <h2 id="next-heading" className="text-lg font-semibold text-ink">
         {title}
       </h2>
       {children}
@@ -297,7 +337,6 @@ function NextStep({ o, run, pending }: { o: OfferView; run: Run; pending: boolea
             </>
           ) : (
             <p className="text-sm text-ink">
-              <Lock className="mr-1 inline size-4" aria-hidden="true" />
               Don’t start yet. {o.founder.displayName} needs to hold {formatBerry(amount)} first —
               you’ll see “Berry held” here when you can begin.
             </p>
@@ -385,15 +424,15 @@ function NextStep({ o, run, pending }: { o: OfferView; run: Run; pending: boolea
           ) : null}
           {claimOpen ? (
             <>
-              <ul className="list-disc pl-5 text-sm text-ink">
+              <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm text-ink">
                 <li>
-                  <strong>Accept the cancellation</strong> if there is no work to be paid for: the
-                  Berry goes back to {o.founder.displayName} now.
+                  <strong className="font-semibold">Accept the cancellation</strong> if there is no
+                  work to be paid for: the Berry goes back to {o.founder.displayName} now.
                 </li>
                 <li>
-                  <strong>Claim payment for work done</strong> if you already did some of the work:
-                  a CoFoundry administrator reads both sides and decides how the held Berry is
-                  split.
+                  <strong className="font-semibold">Claim payment for work done</strong> if you
+                  already did some of the work: a CoFoundry administrator reads both sides and
+                  decides how the held Berry is split.
                 </li>
               </ul>
               <p className="text-sm text-ink-muted">
@@ -558,7 +597,11 @@ function Respond({
 
   if (mode === 'counter') {
     return (
-      <form noValidate onSubmit={counter} className="flex max-w-md flex-col gap-4">
+      <form
+        noValidate
+        onSubmit={counter}
+        className="flex max-w-md flex-col gap-5 border-t border-line pt-5"
+      >
         <TextField
           label="Your amount (Berry)"
           inputMode="numeric"
@@ -589,7 +632,7 @@ function Respond({
   }
   if (mode === 'decline') {
     return (
-      <div className="flex max-w-md flex-col gap-4">
+      <div className="flex max-w-md flex-col gap-5 border-t border-line pt-5">
         <TextAreaField
           label="Message (optional)"
           value={message}
@@ -617,7 +660,7 @@ function Respond({
     );
   }
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-4">
       <p className="text-sm text-ink">
         Accepting agrees to {formatBerry(o.currentAmountBerry)} for the terms above.
         {founder
@@ -677,7 +720,7 @@ function SubmitWork({ run, pending }: { run: Run; pending: boolean }) {
     <form
       noValidate
       onSubmit={submit}
-      className="flex max-w-xl flex-col gap-4 border-t border-line pt-4"
+      className="flex max-w-xl flex-col gap-5 border-t border-line pt-5"
     >
       <TextAreaField
         label="What you delivered"
@@ -746,7 +789,7 @@ function ReasonAction({
     );
   }
   return (
-    <div className="flex max-w-xl flex-col gap-3 border-t border-line pt-4">
+    <div className="flex max-w-xl flex-col gap-4 border-t border-line pt-5">
       <p ref={descriptionRef} tabIndex={-1} className="text-sm text-ink focus:outline-none">
         {description}
       </p>

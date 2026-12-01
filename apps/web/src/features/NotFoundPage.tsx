@@ -3,7 +3,7 @@ import { ButtonLink, EmptyState } from '../components/ui';
 
 export function NotFoundPage() {
   return (
-    <div className="mx-auto max-w-3xl px-4 py-20 sm:px-6">
+    <div className="mx-auto max-w-xl px-4 py-16 sm:px-6 sm:py-24">
       <h1 className="sr-only">Page not found</h1>
       <EmptyState
         icon={<SearchX className="size-5" aria-hidden="true" />}

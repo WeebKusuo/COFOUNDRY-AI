@@ -11,6 +11,7 @@ import {
   EmptyState,
   ErrorState,
   LoadingState,
+  PageHeader,
   Tabs,
   TextField,
 } from '../../components/ui';
@@ -31,18 +32,18 @@ export function BriefsListPage() {
   const list = (
     <>
       {visible.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-line-strong p-6 text-center text-sm text-ink-muted">
+        <p className="border-b border-line pb-6 text-[0.9375rem] text-ink-muted">
           {filter === 'all' ? 'No briefs yet.' : `No ${filter} briefs.`}
         </p>
       ) : (
-        <ul className="grid gap-4 lg:grid-cols-2">
+        <ul className="divide-y divide-line border-b border-line">
           {visible.map((b) => (
             <BriefCard key={b.id} brief={b} />
           ))}
         </ul>
       )}
       {briefs.hasNextPage ? (
-        <div className="mt-4">
+        <div className="mt-6">
           <Button
             variant="secondary"
             loading={briefs.isFetchingNextPage}
@@ -56,92 +57,108 @@ export function BriefsListPage() {
   );
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="max-w-2xl">
-          <h1 className="text-2xl font-bold text-ink sm:text-3xl">Briefs</h1>
-          <p className="mt-2 text-ink-muted">
+    <>
+      <PageHeader
+        title="Briefs"
+        description={
+          <>
             Write a draft, publish it with fixed terms, and close it when you stop looking.
             Published terms can’t be edited — clone a brief to change them.
-          </p>
-        </div>
-        {!creating ? (
-          <Button
-            icon={<Plus className="size-4" aria-hidden="true" />}
-            onClick={() => setCreating(true)}
-          >
-            New brief
-          </Button>
-        ) : null}
-      </div>
-
-      {creating ? <NewBriefForm onCancel={() => setCreating(false)} /> : null}
-
-      {briefs.isPending ? (
-        <LoadingState label="Loading your briefs" />
-      ) : briefs.isError ? (
-        <ErrorState
-          error={briefs.error}
-          onRetry={() => void briefs.refetch()}
-          retrying={briefs.isFetching}
-        />
-      ) : all.length === 0 && !creating ? (
-        <EmptyState
-          icon={<FileText className="size-5" aria-hidden="true" />}
-          title="No briefs yet"
-          action={
+          </>
+        }
+        actions={
+          !creating ? (
             <Button
               icon={<Plus className="size-4" aria-hidden="true" />}
               onClick={() => setCreating(true)}
             >
-              Create your first brief
+              New brief
             </Button>
-          }
-        >
-          A brief describes the backend contributor you need, your team’s current skills and the
-          terms of a bounded trial.
-        </EmptyState>
-      ) : (
-        <Tabs
-          label="Filter briefs by status"
-          value={filter}
-          onChange={(id) => setFilter(id as Filter)}
-          items={[
-            { id: 'all', label: 'All', count: all.length, content: list },
-            { id: 'draft', label: 'Drafts', count: count('draft'), content: list },
-            { id: 'open', label: 'Open', count: count('open'), content: list },
-            { id: 'closed', label: 'Closed', count: count('closed'), content: list },
-          ]}
-        />
-      )}
-    </div>
+          ) : null
+        }
+      />
+
+      <div className="flex flex-col gap-8">
+        {creating ? <NewBriefForm onCancel={() => setCreating(false)} /> : null}
+
+        {briefs.isPending ? (
+          <LoadingState label="Loading your briefs" />
+        ) : briefs.isError ? (
+          <ErrorState
+            error={briefs.error}
+            onRetry={() => void briefs.refetch()}
+            retrying={briefs.isFetching}
+          />
+        ) : all.length === 0 && !creating ? (
+          <EmptyState
+            icon={<FileText className="size-5" aria-hidden="true" />}
+            title="No briefs yet"
+            action={
+              // "New brief" in the page header stays the one primary action.
+              <Button
+                variant="secondary"
+                icon={<Plus className="size-4" aria-hidden="true" />}
+                onClick={() => setCreating(true)}
+              >
+                Create your first brief
+              </Button>
+            }
+          >
+            A brief describes the backend contributor you need, your team’s current skills and the
+            terms of a bounded trial.
+          </EmptyState>
+        ) : (
+          // Tighter tab padding on phones so the four filters with counts fit 375px.
+          <div className="max-sm:[&_[role=tab]]:px-2">
+            <Tabs
+              label="Filter briefs by status"
+              value={filter}
+              onChange={(id) => setFilter(id as Filter)}
+              items={[
+                { id: 'all', label: 'All', count: all.length, content: list },
+                { id: 'draft', label: 'Drafts', count: count('draft'), content: list },
+                { id: 'open', label: 'Open', count: count('open'), content: list },
+                { id: 'closed', label: 'Closed', count: count('closed'), content: list },
+              ]}
+            />
+          </div>
+        )}
+      </div>
+    </>
   );
 }
 
+/** One brief as a row: status, title (the whole row is the link target), teaser and last change. */
 function BriefCard({ brief }: { brief: BriefOwnerSummary }) {
+  const [verb, at] =
+    brief.status === 'draft'
+      ? ['Edited', brief.updatedAt]
+      : brief.status === 'open'
+        ? ['Published', brief.publishedAt]
+        : ['Closed', brief.closedAt];
   return (
-    <Card as="li" className="relative flex flex-col gap-3 shadow-none">
-      <div className="flex flex-wrap items-center gap-2">
-        <BriefStatusBadge status={brief.status} version={brief.version} />
-        {brief.clonedFromId ? <Badge>Cloned</Badge> : null}
+    <li className="relative grid gap-x-8 gap-y-2 py-4 sm:grid-cols-[minmax(0,1fr)_auto] sm:items-start">
+      <div className="flex min-w-0 flex-col gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
+          <BriefStatusBadge status={brief.status} version={brief.version} />
+          {brief.clonedFromId ? <Badge>Cloned</Badge> : null}
+        </div>
+        <h2 className="text-base font-semibold text-ink">
+          <Link
+            to={`/founder/briefs/${brief.id}`}
+            className="rounded-sm decoration-line-strong underline-offset-4 after:absolute after:inset-0 hover:underline"
+          >
+            {brief.title}
+          </Link>
+        </h2>
+        <p className="line-clamp-2 max-w-[68ch] text-sm text-ink-muted">
+          {brief.teaser || 'No teaser yet.'}
+        </p>
       </div>
-      <h2 className="font-semibold text-ink">
-        <Link
-          to={`/founder/briefs/${brief.id}`}
-          className="rounded after:absolute after:inset-0 hover:underline"
-        >
-          {brief.title}
-        </Link>
-      </h2>
-      <p className="line-clamp-2 text-sm text-ink-muted">{brief.teaser || 'No teaser yet.'}</p>
-      <p className="mt-auto text-xs text-ink-muted">
-        {brief.status === 'draft'
-          ? `Edited ${formatDate(brief.updatedAt)}`
-          : brief.status === 'open'
-            ? `Published ${formatDate(brief.publishedAt)}`
-            : `Closed ${formatDate(brief.closedAt)}`}
+      <p className="text-sm text-ink-muted sm:pt-0.5 sm:text-right">
+        {verb} <span className="tabular font-mono text-xs text-ink-faint">{formatDate(at)}</span>
       </p>
-    </Card>
+    </li>
   );
 }
 
@@ -172,8 +189,8 @@ function NewBriefForm({ onCancel }: { onCancel: () => void }) {
   };
 
   return (
-    <Card as="section" aria-label="New brief">
-      <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
+    <Card as="section" aria-label="New brief" className="max-w-2xl">
+      <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
         <TextField
           label="Brief title"
           required

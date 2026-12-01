@@ -24,6 +24,7 @@ import {
   Button,
   ButtonLink,
   Card,
+  PageHeader,
   QueryState,
   TextAreaField,
 } from '../../components/ui';
@@ -64,13 +65,19 @@ function useCountdown(deadline: string | null, serverNow: string) {
 
 function Transcript({ turns }: { turns: TurnView[] }) {
   return (
-    <section aria-labelledby="transcript-heading" className="flex flex-col gap-3">
-      <h2 id="transcript-heading" className="text-base font-semibold text-ink">
+    <section
+      aria-labelledby="transcript-heading"
+      className="flex flex-col gap-3 border-t border-line pt-6"
+    >
+      <h2 id="transcript-heading" className="text-lg font-semibold text-ink">
         Transcript
       </h2>
-      <ol className="flex max-h-[28rem] flex-col gap-3 overflow-y-auto pr-1" aria-live="polite">
+      <ol
+        className="flex max-h-[28rem] flex-col divide-y divide-line overflow-y-auto pr-1"
+        aria-live="polite"
+      >
         {turns.map((t) => (
-          <li key={t.index} className="flex flex-col gap-1">
+          <li key={t.index} className="flex flex-col gap-1.5 py-3 first:pt-0">
             <p className="text-sm">
               <span className="font-semibold text-ink">Interviewer: </span>
               <span className="text-ink">{t.prompt}</span>
@@ -348,30 +355,26 @@ function Room({ view }: { view: InterviewSessionView }) {
 
   if (view.activeElsewhere) {
     return (
-      <Card className="flex flex-col items-start gap-3">
-        <h1 className="text-xl font-semibold text-ink">This interview is open in another window</h1>
-        <p className="text-ink-muted">
-          Only one window can run the interview. Continue here to take over; the other window will
-          stop.
-        </p>
-        <Button loading={actions.attach.isPending} onClick={() => actions.attach.mutate()}>
-          Continue here
-        </Button>
-      </Card>
+      <PageHeader
+        title="This interview is open in another window"
+        description="Only one window can run the interview. Continue here to take over; the other window will stop."
+        actions={
+          <Button loading={actions.attach.isPending} onClick={() => actions.attach.mutate()}>
+            Continue here
+          </Button>
+        }
+      />
     );
   }
 
   if (view.status === 'coding') return <CodingRound view={view} clientId={clientId} />;
   if (view.status === 'submitted') {
     return (
-      <Card className="flex flex-col items-start gap-3">
-        <h1 className="text-xl font-semibold text-ink">Interview submitted — thank you</h1>
-        <p className="text-ink-muted">
-          Your answers and code are being evaluated. You can read the same report as the founder
-          once it is ready.
-        </p>
-        <ButtonLink to={`/candidate/inbox/${view.id}`}>View status and report</ButtonLink>
-      </Card>
+      <PageHeader
+        title="Interview submitted — thank you"
+        description="Your answers and code are being evaluated. You can read the same report as the founder once it is ready."
+        actions={<ButtonLink to={`/candidate/inbox/${view.id}`}>View status and report</ButtonLink>}
+      />
     );
   }
   if (view.status !== 'in_progress') {
@@ -386,24 +389,26 @@ function Room({ view }: { view: InterviewSessionView }) {
 
   if (!entered) {
     return (
-      <Card className="flex flex-col items-center gap-4 text-center">
+      <div className="mx-auto flex max-w-xl flex-col items-center gap-6 py-6 text-center">
         <InterviewerAvatar activity="idle" level={() => 0} />
-        <h1 className="text-xl font-semibold text-ink">Your AI interviewer is ready</h1>
-        <p className="max-w-prose text-ink-muted">
-          Turn your sound on: each question is read aloud and shown as text.{' '}
-          {voiceAllowed
-            ? 'Your browser will ask for microphone access.'
-            : 'You will type your answers.'}
-        </p>
+        <div className="flex flex-col items-center gap-3">
+          <h1 className="text-title-sm text-ink sm:text-title">Your AI interviewer is ready</h1>
+          <p className="max-w-prose text-ink-muted">
+            Turn your sound on: each question is read aloud and shown as text.{' '}
+            {voiceAllowed
+              ? 'Your browser will ask for microphone access.'
+              : 'You will type your answers.'}
+          </p>
+        </div>
         {voiceConsent && !voiceAllowed ? (
-          <Alert tone="caution" title="Voice answers are off">
+          <Alert tone="caution" title="Voice answers are off" className="w-full text-left">
             {view.readiness?.speechToText.message}
           </Alert>
         ) : null}
         <Button size="lg" onClick={() => void enter()}>
           Enter the interview room
         </Button>
-      </Card>
+      </div>
     );
   }
 
@@ -420,250 +425,262 @@ function Room({ view }: { view: InterviewSessionView }) {
   const answered = view.progress.questionsAnswered;
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[1fr_20rem]">
-      <div className="flex flex-col gap-5">
-        <div className="flex flex-wrap items-center justify-between gap-3">
-          <div className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
-            <Badge tone="brand">
-              Question {Math.max(1, view.progress.questionsAsked)} of up to{' '}
-              {view.progress.maxQuestions}
-            </Badge>
-            <span aria-live="off">{answered} answered</span>
-          </div>
-          <div className="flex items-center gap-3 text-sm">
-            <span className="flex items-center gap-1 text-ink-muted">
-              {online ? (
-                <Wifi className="size-4" aria-hidden="true" />
-              ) : (
-                <WifiOff className="size-4 text-danger" aria-hidden="true" />
-              )}
-              {online ? 'Connected' : 'Offline — reconnecting'}
-            </span>
-            <span
-              className="font-mono text-lg tabular-nums text-ink"
-              aria-label="Time left in the conversation"
-            >
-              {remaining === null ? '--:--' : formatClock(remaining)}
-            </span>
-          </div>
+    <div className="flex flex-col gap-6">
+      <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 border-b border-line pb-4">
+        <div className="flex flex-wrap items-center gap-3 text-sm text-ink-muted">
+          <Badge>
+            Question {Math.max(1, view.progress.questionsAsked)} of up to{' '}
+            {view.progress.maxQuestions}
+          </Badge>
+          <span aria-live="off">{answered} answered</span>
         </div>
+        <div className="flex items-center gap-5 text-sm">
+          <span className="flex items-center gap-1.5 text-ink-muted">
+            {online ? (
+              <Wifi className="size-4" aria-hidden="true" />
+            ) : (
+              <WifiOff className="size-4 text-danger" aria-hidden="true" />
+            )}
+            {online ? 'Connected' : 'Offline — reconnecting'}
+          </span>
+          <span
+            className="font-mono text-2xl font-medium tabular-nums text-ink"
+            aria-label="Time left in the conversation"
+          >
+            {remaining === null ? '--:--' : formatClock(remaining)}
+          </span>
+        </div>
+      </div>
 
-        {!online ? (
-          <Alert tone="caution" title="You are offline" live>
-            Your progress is saved on the server. The timer keeps running; reconnect to continue.
-          </Alert>
-        ) : null}
+      {!online ? (
+        <Alert tone="caution" title="You are offline" live>
+          Your progress is saved on the server. The timer keeps running; reconnect to continue.
+        </Alert>
+      ) : null}
 
-        <Card className="flex flex-col items-center gap-4">
-          <InterviewerAvatar activity={activity} level={level} />
-          {current ? (
-            <div className="w-full">
-              <div className="mb-2 flex flex-wrap gap-2">
-                {current.questionType ? (
-                  <Badge tone="info">{QUESTION_TYPE_LABELS[current.questionType]}</Badge>
-                ) : null}
-                {current.intent && current.intent !== 'new_topic' ? (
-                  <Badge>{TURN_INTENT_LABELS[current.intent]}</Badge>
-                ) : null}
-              </div>
-              <h1 className="text-lg font-semibold text-ink sm:text-xl">{current.prompt}</h1>
-              <Button
-                variant="ghost"
-                size="sm"
-                className="mt-1"
-                icon={<Volume2 className="size-4" aria-hidden="true" />}
-                disabled={speaking}
-                onClick={() => void speak(current)}
-              >
-                Repeat question
-              </Button>
-            </div>
-          ) : view.generation.status === 'failed' ? (
-            <Alert
-              tone="danger"
-              title="The next question could not be prepared"
-              action={
-                <Button
-                  variant="secondary"
-                  icon={<RefreshCw className="size-4" aria-hidden="true" />}
-                  loading={actions.nextQuestion.isPending}
-                  onClick={() => actions.nextQuestion.mutate()}
-                >
-                  Retry
-                </Button>
-              }
-            >
-              {view.generation.message}
-            </Alert>
-          ) : (
-            <p className="text-ink-muted" role="status">
-              {view.turns.length <= 1
-                ? 'The interviewer is reading your resume and preparing the first question…'
-                : 'Preparing the next question…'}
-            </p>
-          )}
-        </Card>
-
-        {current ? (
-          <Card as="section" aria-labelledby="answer-heading" className="flex flex-col gap-4">
-            <div className="flex flex-wrap items-center justify-between gap-2">
-              <h2 id="answer-heading" className="text-base font-semibold text-ink">
-                Your answer
-              </h2>
-              {voiceAllowed ? (
+      <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem]">
+        <div className="flex min-w-0 flex-col gap-8">
+          <div className="flex flex-col items-center gap-6 py-2 text-center">
+            <InterviewerAvatar activity={activity} level={level} />
+            {current ? (
+              <div className="flex w-full max-w-2xl flex-col items-center gap-3">
+                <div className="flex flex-wrap justify-center gap-2">
+                  {current.questionType ? (
+                    <Badge>{QUESTION_TYPE_LABELS[current.questionType]}</Badge>
+                  ) : null}
+                  {current.intent && current.intent !== 'new_topic' ? (
+                    <Badge>{TURN_INTENT_LABELS[current.intent]}</Badge>
+                  ) : null}
+                </div>
+                <h1 className="text-2xl leading-snug text-ink sm:text-title-sm sm:leading-snug">
+                  {current.prompt}
+                </h1>
                 <Button
                   variant="ghost"
                   size="sm"
-                  icon={
-                    typed ? (
-                      <Mic className="size-4" aria-hidden="true" />
-                    ) : (
-                      <Keyboard className="size-4" aria-hidden="true" />
-                    )
-                  }
-                  onClick={() => setTyped((t) => !t)}
+                  icon={<Volume2 className="size-4" aria-hidden="true" />}
+                  disabled={speaking}
+                  onClick={() => void speak(current)}
                 >
-                  {typed ? 'Answer by voice' : 'Type instead'}
+                  Repeat question
                 </Button>
-              ) : null}
-            </div>
-            {!typed ? (
-              <div className="flex flex-wrap items-center gap-3">
-                {recording ? (
-                  <Button
-                    variant="danger"
-                    icon={<CircleStop className="size-4" aria-hidden="true" />}
-                    onClick={() => recording.stop()}
-                  >
-                    Done answering
-                  </Button>
-                ) : (
-                  <Button
-                    icon={<Mic className="size-4" aria-hidden="true" />}
-                    disabled={speaking || thinking || recordingsLeft === 0}
-                    loading={actions.upload.isPending}
-                    onClick={() => void startRecording()}
-                  >
-                    {current.draft ? 'Record again' : 'Start answering'}
-                  </Button>
-                )}
-                <span className="text-sm text-ink-muted">
-                  {recording
-                    ? 'Recording… it stops after a long pause, or press Done.'
-                    : actions.upload.isPending
-                      ? 'Transcribing…'
-                      : recordingsLeft === 0
-                        ? 'No recordings left for this question. Correct the transcript or type your answer.'
-                        : recordingsUsed > 0
-                          ? `${recordingsLeft} of ${INTERVIEW_LIMITS.maxRecordingsPerTurn} recordings left for this question.`
-                          : `Up to ${INTERVIEW_LIMITS.audioMaxSeconds / 60} minutes per answer.`}
-                </span>
               </div>
-            ) : null}
-            {voiceConsent && !voiceAllowed ? (
-              <p className="text-sm text-ink-muted">{view.readiness?.speechToText.message}</p>
-            ) : null}
-            {mp && voiceConsent ? (
-              <Alert tone="caution" title={mp.title} live>
-                {mp.body}
+            ) : view.generation.status === 'failed' ? (
+              <Alert
+                tone="danger"
+                title="The next question could not be prepared"
+                className="w-full max-w-2xl text-left"
+                action={
+                  <Button
+                    variant="secondary"
+                    icon={<RefreshCw className="size-4" aria-hidden="true" />}
+                    loading={actions.nextQuestion.isPending}
+                    onClick={() => actions.nextQuestion.mutate()}
+                  >
+                    Retry
+                  </Button>
+                }
+              >
+                {view.generation.message}
               </Alert>
-            ) : null}
-            {current.draft?.noSpeech ? (
-              <Alert tone="caution" title="No speech was detected">
-                Record again closer to the microphone, or type your answer.
-              </Alert>
-            ) : null}
-            {current.draft && current.draft.confidence !== 'high' && !current.draft.noSpeech ? (
-              <p className="text-sm text-caution">
-                Some words may have been recognised incorrectly
-                {current.draft.text.includes('[unclear audio]')
-                  ? ' and unclear parts are marked [unclear audio]'
-                  : ''}
-                . Please check and correct the transcript — recognition problems are not counted as
-                mistakes.
+            ) : (
+              <p className="text-ink-muted" role="status">
+                {view.turns.length <= 1
+                  ? 'The interviewer is reading your resume and preparing the first question…'
+                  : 'Preparing the next question…'}
               </p>
-            ) : null}
-            {typed || current.draft ? (
-              <TextAreaField
-                id={answerId}
-                label={typed ? 'Type your answer' : 'Transcript (you can correct it)'}
-                value={text}
-                maxLength={INTERVIEW_LIMITS.answerMaxChars}
-                counter={`${text.length}/${INTERVIEW_LIMITS.answerMaxChars}`}
-                onChange={(e) => setText(e.target.value)}
-              />
-            ) : null}
-            {recordingProblem ? (
-              <RecordingProblemAlert
-                problem={recordingProblem}
-                used={recordingsUsed}
-                hasDraft={!!current.draft}
-                typed={typed}
-                onType={() => {
-                  focusAnswer.current = true;
-                  setTyped(true);
-                }}
-              />
-            ) : null}
-            {error ? (
-              <Alert tone="danger" title="Something went wrong" live>
-                {error}
-              </Alert>
-            ) : null}
-            <div className="flex flex-wrap gap-3">
-              <Button
-                disabled={text.trim().length === 0 || thinking || !!recording}
-                loading={actions.answer.isPending}
-                onClick={() => void submit()}
-              >
-                Submit answer
-              </Button>
-              <Button
-                variant="ghost"
-                icon={<SkipForward className="size-4" aria-hidden="true" />}
-                disabled={thinking || !!recording}
-                onClick={() => void submit(true)}
-              >
-                Skip question
-              </Button>
-            </div>
-          </Card>
-        ) : null}
-      </div>
+            )}
+          </div>
 
-      <aside className="flex flex-col gap-4">
-        <Card as="section" aria-label="Your camera">
-          <CameraSelfView resume compact />
-        </Card>
-        <Card>
+          {current ? (
+            <Card as="section" aria-labelledby="answer-heading" className="flex flex-col gap-5">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <h2 id="answer-heading" className="text-lg font-semibold text-ink">
+                  Your answer
+                </h2>
+                {voiceAllowed ? (
+                  <Button
+                    variant="ghost"
+                    size="sm"
+                    icon={
+                      typed ? (
+                        <Mic className="size-4" aria-hidden="true" />
+                      ) : (
+                        <Keyboard className="size-4" aria-hidden="true" />
+                      )
+                    }
+                    onClick={() => setTyped((t) => !t)}
+                  >
+                    {typed ? 'Answer by voice' : 'Type instead'}
+                  </Button>
+                ) : null}
+              </div>
+              {!typed ? (
+                <div className="flex flex-wrap items-center gap-3">
+                  {recording ? (
+                    <Button
+                      variant="danger"
+                      icon={<CircleStop className="size-4" aria-hidden="true" />}
+                      onClick={() => recording.stop()}
+                    >
+                      Done answering
+                    </Button>
+                  ) : (
+                    <Button
+                      // One coral action at a time: recording leads until a transcript exists.
+                      variant={current.draft ? 'secondary' : 'primary'}
+                      icon={<Mic className="size-4" aria-hidden="true" />}
+                      disabled={speaking || thinking || recordingsLeft === 0}
+                      loading={actions.upload.isPending}
+                      onClick={() => void startRecording()}
+                    >
+                      {current.draft ? 'Record again' : 'Start answering'}
+                    </Button>
+                  )}
+                  <span className="text-sm text-ink-muted">
+                    {recording
+                      ? 'Recording… it stops after a long pause, or press Done.'
+                      : actions.upload.isPending
+                        ? 'Transcribing…'
+                        : recordingsLeft === 0
+                          ? 'No recordings left for this question. Correct the transcript or type your answer.'
+                          : recordingsUsed > 0
+                            ? `${recordingsLeft} of ${INTERVIEW_LIMITS.maxRecordingsPerTurn} recordings left for this question.`
+                            : `Up to ${INTERVIEW_LIMITS.audioMaxSeconds / 60} minutes per answer.`}
+                  </span>
+                </div>
+              ) : null}
+              {voiceConsent && !voiceAllowed ? (
+                <p className="text-sm text-ink-muted">{view.readiness?.speechToText.message}</p>
+              ) : null}
+              {mp && voiceConsent ? (
+                <Alert tone="caution" title={mp.title} live>
+                  {mp.body}
+                </Alert>
+              ) : null}
+              {current.draft?.noSpeech ? (
+                <Alert tone="caution" title="No speech was detected">
+                  Record again closer to the microphone, or type your answer.
+                </Alert>
+              ) : null}
+              {current.draft && current.draft.confidence !== 'high' && !current.draft.noSpeech ? (
+                <p className="max-w-[70ch] text-sm text-caution">
+                  Some words may have been recognised incorrectly
+                  {current.draft.text.includes('[unclear audio]')
+                    ? ' and unclear parts are marked [unclear audio]'
+                    : ''}
+                  . Please check and correct the transcript — recognition problems are not counted
+                  as mistakes.
+                </p>
+              ) : null}
+              {typed || current.draft ? (
+                <TextAreaField
+                  id={answerId}
+                  label={typed ? 'Type your answer' : 'Transcript (you can correct it)'}
+                  value={text}
+                  maxLength={INTERVIEW_LIMITS.answerMaxChars}
+                  counter={`${text.length}/${INTERVIEW_LIMITS.answerMaxChars}`}
+                  onChange={(e) => setText(e.target.value)}
+                />
+              ) : null}
+              {recordingProblem ? (
+                <RecordingProblemAlert
+                  problem={recordingProblem}
+                  used={recordingsUsed}
+                  hasDraft={!!current.draft}
+                  typed={typed}
+                  onType={() => {
+                    focusAnswer.current = true;
+                    setTyped(true);
+                  }}
+                />
+              ) : null}
+              {error ? (
+                <Alert tone="danger" title="Something went wrong" live>
+                  {error}
+                </Alert>
+              ) : null}
+              <div className="flex flex-wrap gap-3 border-t border-line pt-5">
+                <Button
+                  // In voice mode the coral action is recording until a transcript exists.
+                  variant={!typed && !current.draft ? 'secondary' : 'primary'}
+                  disabled={text.trim().length === 0 || thinking || !!recording}
+                  loading={actions.answer.isPending}
+                  onClick={() => void submit()}
+                >
+                  Submit answer
+                </Button>
+                <Button
+                  variant="ghost"
+                  icon={<SkipForward className="size-4" aria-hidden="true" />}
+                  disabled={thinking || !!recording}
+                  onClick={() => void submit(true)}
+                >
+                  Skip question
+                </Button>
+              </div>
+            </Card>
+          ) : null}
+        </div>
+
+        <aside className="flex min-w-0 flex-col gap-6 lg:border-l lg:border-line lg:pl-8">
+          <section aria-label="Your camera">
+            <CameraSelfView resume compact />
+          </section>
           <Transcript turns={view.turns} />
-        </Card>
-        {view.allowedActions.includes('finish_conversation') ? (
-          <Card className="flex flex-col gap-2">
-            <p className="text-sm text-ink-muted">
-              Finished early? Move on to the coding task. Any open question is marked skipped.
-            </p>
-            {confirmFinish ? (
-              <div className="flex gap-2">
+          {view.allowedActions.includes('finish_conversation') ? (
+            <div className="flex flex-col gap-3 border-t border-line pt-6">
+              <p className="text-sm text-ink-muted">
+                Finished early? Move on to the coding task. Any open question is marked skipped.
+              </p>
+              {confirmFinish ? (
+                <div className="flex flex-wrap gap-2">
+                  <Button
+                    size="sm"
+                    variant="secondary"
+                    loading={actions.finish.isPending}
+                    onClick={() => actions.finish.mutate()}
+                  >
+                    Yes, go to coding
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => setConfirmFinish(false)}>
+                    Keep talking
+                  </Button>
+                </div>
+              ) : (
                 <Button
                   size="sm"
-                  loading={actions.finish.isPending}
-                  onClick={() => actions.finish.mutate()}
+                  variant="secondary"
+                  className="self-start"
+                  onClick={() => setConfirmFinish(true)}
                 >
-                  Yes, go to coding
+                  Finish conversation
                 </Button>
-                <Button size="sm" variant="ghost" onClick={() => setConfirmFinish(false)}>
-                  Keep talking
-                </Button>
-              </div>
-            ) : (
-              <Button size="sm" variant="secondary" onClick={() => setConfirmFinish(true)}>
-                Finish conversation
-              </Button>
-            )}
-          </Card>
-        ) : null}
-      </aside>
+              )}
+            </div>
+          ) : null}
+        </aside>
+      </div>
     </div>
   );
 }

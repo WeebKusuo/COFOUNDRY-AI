@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
-import { ArrowLeft, Handshake, MessagesSquare } from 'lucide-react';
+import { MessagesSquare } from 'lucide-react';
 import {
   COLLABORATION_LIMITS,
   EVIDENCE_LEVEL_LABELS,
@@ -14,8 +14,8 @@ import {
   Button,
   ButtonLink,
   Card,
-  CardHeader,
   EmptyState,
+  PageHeader,
   QueryState,
   TextAreaField,
   TextField,
@@ -30,9 +30,11 @@ import {
   useSendRequest,
 } from './api';
 import {
+  Fact,
+  FactList,
   MutationError,
   RequestStatusBadge,
-  Row,
+  SectionTitle,
   TermsList,
   Timeline,
   UnavailableNotice,
@@ -51,7 +53,7 @@ export function RequestList({ box }: { box: 'inbox' | 'sent' }) {
       isEmpty={(d) => d.length === 0}
       empty={
         <EmptyState
-          icon={<MessagesSquare className="size-6" aria-hidden="true" />}
+          icon={<MessagesSquare className="size-5" aria-hidden="true" />}
           title="No collaboration requests yet"
         >
           {box === 'sent'
@@ -61,24 +63,28 @@ export function RequestList({ box }: { box: 'inbox' | 'sent' }) {
       }
     >
       {(items) => (
-        <ul className="flex flex-col gap-3">
+        <ul className="divide-y divide-line border-b border-line">
           {items.map((r) => (
-            <li key={r.id}>
-              <Card className="flex flex-wrap items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <h2 className="text-base font-semibold text-ink">
-                    <Link to={`${base(role)}/requests/${r.id}`} className="hover:underline">
-                      {role === 'founder' ? r.candidate.displayName : r.briefTitle}
-                    </Link>
-                  </h2>
-                  <p className="text-sm text-ink-muted">
-                    {role === 'founder' ? r.briefTitle : `From ${r.founder.displayName}`} · sent{' '}
-                    {formatDate(r.createdAt)}
-                    {r.status === 'pending' ? ` · expires ${formatDate(r.expiresAt)}` : ''}
-                  </p>
-                </div>
-                <RequestStatusBadge status={r.status} />
-              </Card>
+            <li
+              key={r.id}
+              className="group relative flex flex-col items-start gap-2 py-4 first:pt-0 sm:flex-row sm:items-center sm:justify-between sm:gap-6"
+            >
+              <div className="min-w-0">
+                <h2 className="text-base font-semibold text-ink">
+                  <Link
+                    to={`${base(role)}/requests/${r.id}`}
+                    className="rounded-sm after:absolute after:inset-0 group-hover:underline"
+                  >
+                    {role === 'founder' ? r.candidate.displayName : r.briefTitle}
+                  </Link>
+                </h2>
+                <p className="mt-0.5 text-sm text-ink-muted">
+                  {role === 'founder' ? r.briefTitle : `From ${r.founder.displayName}`} · sent{' '}
+                  {formatDate(r.createdAt)}
+                  {r.status === 'pending' ? ` · expires ${formatDate(r.expiresAt)}` : ''}
+                </p>
+              </div>
+              <RequestStatusBadge status={r.status} />
             </li>
           ))}
         </ul>
@@ -89,37 +95,38 @@ export function RequestList({ box }: { box: 'inbox' | 'sent' }) {
 
 export function SentRequestsPage() {
   return (
-    <div className="flex flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold text-ink sm:text-3xl">Collaboration requests</h1>
-        <p className="mt-1 text-ink-muted">
-          Requests you sent after reviewing interview reports. Each expires 7 days after it was
-          sent; you can withdraw it while it is pending.
-        </p>
-      </div>
+    <>
+      <PageHeader
+        title="Collaboration requests"
+        description="Requests you sent after reviewing interview reports. Each expires 7 days after it was sent; you can withdraw it while it is pending."
+      />
       <RequestList box="sent" />
-    </div>
+    </>
   );
 }
 
 function ReportFacts({ r }: { r: MatchRequestView }) {
   return (
-    <dl className="grid gap-3 text-sm sm:grid-cols-3">
-      <Row label="Overall technical assessment">{formatScore(r.report.overallScore)}</Row>
-      <Row label="AI score band">
+    <FactList>
+      <Fact label="Overall technical assessment" mono>
+        {formatScore(r.report.overallScore)}
+      </Fact>
+      <Fact label="AI score band">
         {r.report.evidenceLevel
           ? (EVIDENCE_LEVEL_LABELS[r.report.evidenceLevel as EvidenceLevel] ??
             r.report.evidenceLevel)
           : '—'}
-      </Row>
-      <Row label="Report version">{r.report.reportVersion}</Row>
+      </Fact>
+      <Fact label="Report version" mono>
+        {r.report.reportVersion}
+      </Fact>
       {r.report.openCorrections > 0 ? (
-        <Row label="Open corrections" wide>
+        <Fact label="Open corrections">
           {r.report.openCorrections} correction request(s) are open. They do not change scores or
           decide anything; read them with the report.
-        </Row>
+        </Fact>
       ) : null}
-    </dl>
+    </FactList>
   );
 }
 
@@ -134,134 +141,148 @@ function RequestBody({ r }: { r: MatchRequestView }) {
     ? `/founder/interviews/${r.interviewId}`
     : `/candidate/inbox/${r.interviewId}`;
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <Link
-          to={founder ? '/founder/requests' : '/candidate/inbox?tab=requests'}
-          className="flex items-center gap-1 text-sm text-ink-muted hover:underline"
-        >
-          <ArrowLeft className="size-4" aria-hidden="true" /> {founder ? 'Requests' : 'Inbox'}
-        </Link>
-        <h1 className="text-2xl font-bold text-ink sm:text-3xl">
-          {founder ? `${r.candidate.displayName} · ` : ''}
-          {r.briefTitle}
-        </h1>
-        <div className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
-          <RequestStatusBadge status={r.status} />
-          <span>
+    <>
+      <PageHeader
+        back={{
+          to: founder ? '/founder/requests' : '/candidate/inbox?tab=requests',
+          label: founder ? 'Requests' : 'Inbox',
+        }}
+        title={
+          <>
+            {founder ? `${r.candidate.displayName} · ` : ''}
+            {r.briefTitle}
+          </>
+        }
+        status={<RequestStatusBadge status={r.status} />}
+        description={
+          <>
             {founder ? 'Sent' : `From ${r.founder.displayName}`} {formatDate(r.createdAt)}
-          </span>
-          {r.status === 'pending' ? <span>· expires {formatDate(r.expiresAt)}</span> : null}
-        </div>
-      </div>
-      {r.unavailable ? <UnavailableNotice /> : null}
-      {r.status === 'accepted' && r.matchId ? (
-        <Alert
-          tone="success"
-          title="Matched"
-          action={
-            <ButtonLink to={`${base(r.viewerRole)}/matches/${r.matchId}`} size="sm">
-              Open the match
-            </ButtonLink>
-          }
-        >
-          {MATCH_NOT_EMPLOYMENT_NOTICE}
-        </Alert>
-      ) : null}
-      <Card as="section" aria-labelledby="req-msg">
-        <CardHeader title={<span id="req-msg">Message</span>} />
-        <p className="whitespace-pre-wrap text-ink">{r.message || 'No message.'}</p>
-        {r.responseReason ? (
-          <p className="mt-3 text-sm text-ink-muted">
-            {r.status === 'declined' ? 'Decline' : 'Withdrawal'} note: {r.responseReason}
-          </p>
-        ) : null}
-      </Card>
-      <Card as="section" aria-labelledby="req-terms">
-        <CardHeader
-          title={<span id="req-terms">Terms</span>}
-          description="Frozen from the brief when the request was sent. Accepting means agreeing to collaborate on these terms."
-        />
-        <TermsList terms={r.terms} />
-      </Card>
-      <Card as="section" aria-labelledby="req-report">
-        <CardHeader
-          title={<span id="req-report">Interview report</span>}
-          description="The request is based on this report version."
-          action={
-            <ButtonLink to={reportLink} variant="secondary" size="sm">
-              Open report
-            </ButtonLink>
-          }
-        />
-        <ReportFacts r={r} />
-      </Card>
-      {can('accept') || can('decline') || can('withdraw') ? (
-        <Card as="section" aria-labelledby="req-actions" className="flex flex-col gap-3">
-          <CardHeader title={<span id="req-actions">Your decision</span>} />
-          {can('accept') ? (
-            <p className="text-sm text-ink-muted">
-              Accepting creates a match with {r.founder.displayName}. {MATCH_NOT_EMPLOYMENT_NOTICE}
-            </p>
-          ) : null}
-          <TextField
-            label={
-              can('withdraw')
-                ? 'Reason for withdrawing (optional)'
-                : 'Reason for declining (optional)'
+            {r.status === 'pending' ? ` · expires ${formatDate(r.expiresAt)}` : null}
+          </>
+        }
+      />
+      <div className="flex flex-col gap-8">
+        {r.unavailable ? <UnavailableNotice /> : null}
+        {r.status === 'accepted' && r.matchId ? (
+          <Alert
+            tone="success"
+            title="Matched"
+            action={
+              <ButtonLink to={`${base(r.viewerRole)}/matches/${r.matchId}`} size="sm">
+                Open the match
+              </ButtonLink>
             }
-            value={reason}
-            maxLength={COLLABORATION_LIMITS.reasonMax}
-            error={fieldError(error, 'reason')}
-            onChange={(e) => setReason(e.target.value)}
-          />
-          <div className="flex flex-wrap gap-2">
-            {can('accept') ? (
-              <Button
-                icon={<Handshake className="size-4" aria-hidden="true" />}
-                loading={actions.accept.isPending}
-                onClick={() => actions.accept.mutate()}
-              >
-                Accept and match
-              </Button>
-            ) : null}
-            {can('decline') ? (
-              <Button
-                variant="secondary"
-                loading={actions.decline.isPending}
-                onClick={() => actions.decline.mutate(reason.trim())}
-              >
-                Decline
-              </Button>
-            ) : null}
-            {can('withdraw') ? (
-              <Button
-                variant="danger"
-                loading={actions.withdraw.isPending}
-                onClick={() => actions.withdraw.mutate(reason.trim())}
-              >
-                Withdraw request
-              </Button>
+          >
+            {MATCH_NOT_EMPLOYMENT_NOTICE}
+          </Alert>
+        ) : null}
+        <div className="grid gap-10 lg:grid-cols-[minmax(0,1fr)_18rem] lg:gap-12">
+          <div className="flex min-w-0 flex-col gap-10">
+            <section aria-labelledby="req-msg" className="flex flex-col gap-3">
+              <SectionTitle id="req-msg" title="Message" />
+              <p className="max-w-[68ch] whitespace-pre-wrap text-ink">
+                {r.message || 'No message.'}
+              </p>
+              {r.responseReason ? (
+                <p className="text-sm text-ink-muted">
+                  {r.status === 'declined' ? 'Decline' : 'Withdrawal'} note: {r.responseReason}
+                </p>
+              ) : null}
+            </section>
+            <section aria-labelledby="req-terms" className="flex flex-col gap-4">
+              <SectionTitle
+                id="req-terms"
+                title="Terms"
+                description="Frozen from the brief when the request was sent. Accepting means agreeing to collaborate on these terms."
+              />
+              <TermsList terms={r.terms} />
+            </section>
+            <section aria-labelledby="req-report" className="flex flex-col gap-4">
+              <SectionTitle
+                id="req-report"
+                title="Interview report"
+                description="The request is based on this report version."
+                action={
+                  <ButtonLink to={reportLink} variant="secondary" size="sm">
+                    Open report
+                  </ButtonLink>
+                }
+              />
+              <ReportFacts r={r} />
+            </section>
+            {can('accept') || can('decline') || can('withdraw') ? (
+              <Card as="section" aria-labelledby="req-actions" className="flex flex-col gap-5">
+                <SectionTitle
+                  id="req-actions"
+                  title="Your decision"
+                  description={
+                    can('accept')
+                      ? `Accepting creates a match with ${r.founder.displayName}. ${MATCH_NOT_EMPLOYMENT_NOTICE}`
+                      : undefined
+                  }
+                />
+                <TextField
+                  label={
+                    can('withdraw')
+                      ? 'Reason for withdrawing (optional)'
+                      : 'Reason for declining (optional)'
+                  }
+                  value={reason}
+                  maxLength={COLLABORATION_LIMITS.reasonMax}
+                  error={fieldError(error, 'reason')}
+                  onChange={(e) => setReason(e.target.value)}
+                />
+                <div className="flex flex-wrap gap-3">
+                  {can('accept') ? (
+                    <Button
+                      loading={actions.accept.isPending}
+                      onClick={() => actions.accept.mutate()}
+                    >
+                      Accept and match
+                    </Button>
+                  ) : null}
+                  {can('decline') ? (
+                    <Button
+                      variant="secondary"
+                      loading={actions.decline.isPending}
+                      onClick={() => actions.decline.mutate(reason.trim())}
+                    >
+                      Decline
+                    </Button>
+                  ) : null}
+                  {can('withdraw') ? (
+                    <Button
+                      variant="danger"
+                      loading={actions.withdraw.isPending}
+                      onClick={() => actions.withdraw.mutate(reason.trim())}
+                    >
+                      Withdraw request
+                    </Button>
+                  ) : null}
+                </div>
+                <MutationError error={error} />
+              </Card>
             ) : null}
           </div>
-          <MutationError error={error} />
-        </Card>
-      ) : null}
-      <Card as="section" aria-labelledby="req-timeline">
-        <CardHeader title={<span id="req-timeline">Timeline</span>} />
-        <Timeline entries={r.timeline} />
-      </Card>
-      {!r.unavailable ? (
-        <div className="flex flex-wrap gap-3">
-          <ReportControl
-            targetType="user"
-            targetId={other.userId}
-            label={`Report ${other.displayName}`}
-          />
-          <BlockControl userId={other.userId} name={other.displayName} />
+          <div className="flex min-w-0 flex-col gap-8 lg:border-l lg:border-line lg:pl-8">
+            <section aria-labelledby="req-timeline" className="flex flex-col gap-4">
+              <SectionTitle id="req-timeline" title="Timeline" />
+              <Timeline entries={r.timeline} />
+            </section>
+            {!r.unavailable ? (
+              <div className="flex flex-wrap gap-3 border-t border-line pt-6">
+                <ReportControl
+                  targetType="user"
+                  targetId={other.userId}
+                  label={`Report ${other.displayName}`}
+                />
+                <BlockControl userId={other.userId} name={other.displayName} />
+              </div>
+            ) : null}
+          </div>
         </div>
-      ) : null}
-    </div>
+      </div>
+    </>
   );
 }
 
@@ -313,9 +334,10 @@ export function SendRequestPanel({
     );
   }
   return (
-    <Card as="section" aria-labelledby="send-req" className="flex flex-col gap-3">
-      <CardHeader
-        title={<span id="send-req">Invite {candidateName} to collaborate</span>}
+    <Card as="section" aria-labelledby="send-req" className="flex flex-col gap-5">
+      <SectionTitle
+        id="send-req"
+        title={`Invite ${candidateName} to collaborate`}
         description="The candidate sees the brief terms, your message and this report version. The request expires after 7 days."
       />
       <TextAreaField
@@ -328,7 +350,6 @@ export function SendRequestPanel({
       />
       <Button
         className="self-start"
-        icon={<Handshake className="size-4" aria-hidden="true" />}
         loading={send.isPending}
         onClick={() =>
           send.mutate({ briefId, interviewId, candidateUserId, message: message.trim() })

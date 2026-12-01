@@ -64,7 +64,7 @@ describe('overall score bands', () => {
 
 describe('money and plan helpers', () => {
   it('formats Berry and rupees with Indian grouping', () => {
-    expect(formatBerry(125000)).toBe('🍓 1,25,000 Berry');
+    expect(formatBerry(125000)).toBe('1,25,000 Berry');
     expect(formatRupees(499)).toBe('₹499');
   });
 

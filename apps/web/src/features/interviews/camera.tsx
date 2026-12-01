@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { Video, VideoOff } from 'lucide-react';
 import { Alert, Button } from '../../components/ui';
+import { cn } from '../../lib/cn';
 import { isSecureForMedia, mediaErrorState } from './audio';
 
 /**
@@ -148,7 +149,7 @@ function SelfVideo({ stream, label }: { stream: MediaStream; label: string }) {
       autoPlay
       muted
       playsInline
-      className="aspect-[4/3] w-full -scale-x-100 rounded-xl bg-black object-cover"
+      className="aspect-[4/3] w-full -scale-x-100 rounded-lg border border-line bg-surface-sunk object-cover"
     />
   );
 }
@@ -164,14 +165,17 @@ export function CameraSelfView({
   const camera = useCamera({ resume });
   const problem = cameraProblem(camera.state);
   return (
-    <div className="flex flex-col gap-2">
+    <div className="flex flex-col gap-3">
       {camera.stream ? (
         <SelfVideo stream={camera.stream} label="Your camera (only visible to you)" />
       ) : (
         <div
-          className={`flex ${compact ? 'aspect-[4/3]' : 'aspect-video'} w-full items-center justify-center rounded-xl bg-surface-sunk text-ink-muted`}
+          className={cn(
+            'flex w-full items-center justify-center rounded-lg border border-line bg-surface-sunk text-ink-faint',
+            compact ? 'aspect-[4/3]' : 'aspect-video',
+          )}
         >
-          <VideoOff className="size-8" aria-hidden="true" />
+          <VideoOff className="size-6" aria-hidden="true" />
           <span className="sr-only">Camera off</span>
         </div>
       )}

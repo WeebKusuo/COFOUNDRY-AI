@@ -1,13 +1,5 @@
-// Applies the saved or system colour theme before React renders, avoiding a flash.
+// The application is dark-only (design/redesign/REDESIGN_AUDIT.md §0, decision 5). Set the theme
+// before React renders, so there is no flash of another palette.
 (function () {
-  var pref = 'system';
-  try {
-    pref = window.localStorage.getItem('cofoundry-theme') || 'system';
-  } catch {
-    /* storage unavailable: fall back to the system preference */
-  }
-  var dark =
-    pref === 'dark' ||
-    (pref === 'system' && window.matchMedia('(prefers-color-scheme: dark)').matches);
-  document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+  document.documentElement.setAttribute('data-theme', 'dark');
 })();

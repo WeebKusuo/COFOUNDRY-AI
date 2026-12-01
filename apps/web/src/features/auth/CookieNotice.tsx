@@ -23,14 +23,17 @@ const COOKIES = [
 export function CookieList() {
   return (
     <div className="flex flex-col gap-3 text-sm">
-      <ul aria-label="Cookies we use" className="flex flex-col gap-3">
+      <ul aria-label="Cookies we use" className="divide-y divide-line border-y border-line">
         {COOKIES.map((c) => (
-          <li key={c.name} className="rounded-sm border border-line p-3">
+          <li key={c.name} className="py-3">
             <p className="font-medium text-ink">
-              {c.title} cookie: <code className="font-mono text-xs break-all">{c.name}</code>
+              {c.title} cookie:{' '}
+              <code className="font-mono text-xs font-normal break-all text-ink-muted">
+                {c.name}
+              </code>
             </p>
             <p className="mt-1 text-ink-muted">{c.body}</p>
-            <p className="mt-1 text-xs text-ink-muted">
+            <p className="mt-1.5 text-xs text-ink-faint">
               Strictly necessary · HttpOnly, so page scripts can’t read it · called{' '}
               <code className="font-mono break-all">{c.devName}</code> on development servers
             </p>
@@ -39,8 +42,7 @@ export function CookieList() {
       </ul>
       <p className="text-ink-muted">
         Both are needed to sign in, so there is no setting to turn them off. We don’t use
-        advertising or analytics cookies. Your light or dark theme choice is kept in this browser’s
-        local storage, not in a cookie.
+        advertising or analytics cookies.
       </p>
     </div>
   );
@@ -50,7 +52,7 @@ export function CookieList() {
 export function CookieNotice() {
   return (
     <details>
-      <summary className="cursor-pointer rounded-sm font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink">
+      <summary className="w-fit cursor-pointer rounded-sm font-medium text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-ink">
         Cookies we use
       </summary>
       <div className="mt-3">

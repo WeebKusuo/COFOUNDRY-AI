@@ -3,10 +3,11 @@ import type { FormEvent } from 'react';
 import { ADMIN_LIMITS as L, type AdminUserView } from '@cofoundry/shared';
 import { Alert, Button, CheckboxField, TextAreaField, TextField } from '../../components/ui';
 import { ApiError } from '../../lib/api/client';
+import { cn } from '../../lib/cn';
 import { useAuth } from '../../lib/auth';
 import { useFocusOnChange } from '../../lib/focus';
 import { fieldError } from '../collaboration/parts';
-import { AdminError, SUPPORT_REFERENCE } from './common';
+import { AdminError, PANEL, SUPPORT_REFERENCE } from './common';
 import { useMfaReset } from './api';
 
 interface Errors {
@@ -31,8 +32,8 @@ export function MfaResetControl({ user: u, q }: { user: AdminUserView; q: string
 
   if (reset.isSuccess) {
     return (
-      <div className="flex flex-col gap-3 border-t border-line pt-4">
-        <h3 className="font-semibold text-ink">Two-step verification</h3>
+      <div className="flex flex-col gap-3">
+        <h3 className="text-base font-semibold text-ink">Two-step verification</h3>
         <Alert tone="success" title="Two-step verification was reset" live>
           {u.displayName} was signed out on every device and emailed a security notice. They sign in
           with their password and can turn two-step verification on again.
@@ -44,8 +45,8 @@ export function MfaResetControl({ user: u, q }: { user: AdminUserView; q: string
     // Re-read after a 409: two-step verification was already off (say so instead of vanishing).
     if (!alreadyOff) return null;
     return (
-      <div className="flex flex-col gap-3 border-t border-line pt-4">
-        <h3 className="font-semibold text-ink">Two-step verification</h3>
+      <div className="flex flex-col gap-3">
+        <h3 className="text-base font-semibold text-ink">Two-step verification</h3>
         <Alert tone="caution" title="Two-step verification is already off" live>
           {alreadyOff.message} Nothing was changed.
         </Alert>
@@ -54,8 +55,8 @@ export function MfaResetControl({ user: u, q }: { user: AdminUserView; q: string
   }
   if (own) {
     return (
-      <div className="flex flex-col gap-2 border-t border-line pt-4">
-        <h3 className="font-semibold text-ink">Two-step verification</h3>
+      <div className="flex flex-col gap-2">
+        <h3 className="text-base font-semibold text-ink">Two-step verification</h3>
         <p className="text-sm text-ink-muted">
           You can’t reset two-step verification on your own account. Ask another administrator.
         </p>
@@ -63,12 +64,14 @@ export function MfaResetControl({ user: u, q }: { user: AdminUserView; q: string
     );
   }
   return (
-    <div className="flex flex-col gap-3 border-t border-line pt-4">
-      <h3 className="font-semibold text-ink">Two-step verification</h3>
-      <p className="text-sm text-ink-muted">
-        For someone who lost both their authenticator and every recovery code. Use it only after the
-        identity check of the support procedure.
-      </p>
+    <div className="flex flex-col gap-4">
+      <div>
+        <h3 className="text-base font-semibold text-ink">Two-step verification</h3>
+        <p className="mt-1 text-sm text-ink-muted">
+          For someone who lost both their authenticator and every recovery code. Use it only after
+          the identity check of the support procedure.
+        </p>
+      </div>
       {open ? (
         <MfaResetForm
           user={u}
@@ -140,21 +143,23 @@ function MfaResetForm({
       noValidate
       onSubmit={onSubmit}
       aria-labelledby={`mfa-reset-${u.id}`}
-      className="flex max-w-xl flex-col gap-4 rounded-sm border border-line-strong bg-surface-sunk p-4"
+      className={cn(PANEL, 'flex max-w-2xl flex-col gap-5')}
     >
-      <h4
-        id={`mfa-reset-${u.id}`}
-        ref={headingRef}
-        tabIndex={-1}
-        className="font-semibold text-ink"
-      >
-        Reset two-step verification for {u.displayName}?
-      </h4>
-      <p className="text-sm text-ink">
-        This turns two-step verification off, removes the authenticator and recovery codes, signs{' '}
-        {u.displayName} out on every device and emails them a security notice. Neither the reason
-        nor the ticket is in that email.
-      </p>
+      <div>
+        <h4
+          id={`mfa-reset-${u.id}`}
+          ref={headingRef}
+          tabIndex={-1}
+          className="font-semibold text-ink"
+        >
+          Reset two-step verification for {u.displayName}?
+        </h4>
+        <p className="mt-1 text-sm text-ink">
+          This turns two-step verification off, removes the authenticator and recovery codes, signs{' '}
+          {u.displayName} out on every device and emails them a security notice. Neither the reason
+          nor the ticket is in that email.
+        </p>
+      </div>
       <CheckboxField
         label="I completed the identity check of the support procedure for this request."
         checked={identityChecked}

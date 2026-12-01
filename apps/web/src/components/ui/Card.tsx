@@ -8,7 +8,7 @@ export function Card({
 }: HTMLAttributes<HTMLElement> & { as?: 'div' | 'section' | 'article' | 'li' }) {
   return (
     <Tag
-      className={cn('rounded-sm border border-line bg-surface p-5 sm:p-6', className)}
+      className={cn('rounded-lg border border-line bg-surface p-5 sm:p-6', className)}
       {...rest}
     />
   );
@@ -29,7 +29,11 @@ export function CardHeader({
   return (
     <div className="mb-5 flex flex-wrap items-start justify-between gap-3">
       <div className="min-w-0">
-        <Heading className="text-base font-semibold tracking-[-0.01em] text-ink">{title}</Heading>
+        <Heading
+          className={cn('font-semibold text-ink', headingLevel === 2 ? 'text-lg' : 'text-base')}
+        >
+          {title}
+        </Heading>
         {description ? (
           <p className="mt-1 max-w-[70ch] text-sm text-ink-muted">{description}</p>
         ) : null}

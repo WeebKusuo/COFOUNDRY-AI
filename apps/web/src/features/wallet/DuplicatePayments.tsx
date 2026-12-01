@@ -57,13 +57,13 @@ export function DuplicatePayments({
   return (
     <section
       aria-labelledby="duplicate-payments-heading"
-      className={cn('flex flex-col gap-2 border-t border-line pt-4', className)}
+      className={cn('flex flex-col gap-2', className)}
     >
-      <h2 id="duplicate-payments-heading" className="font-semibold text-ink">
+      <h2 id="duplicate-payments-heading" className="text-lg font-semibold text-ink">
         Extra payments on this order
       </h2>
       {items}
-      <p className="text-xs text-ink-muted">
+      <p className="text-sm text-ink-muted">
         Only one payment counts for an order. Extra payments are never credited; they go back to the
         original payment method.
       </p>

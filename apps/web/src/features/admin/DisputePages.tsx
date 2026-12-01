@@ -15,19 +15,21 @@ import {
   Badge,
   Button,
   Card,
-  CardHeader,
   EmptyState,
   ExternalLink,
+  PageHeader,
   Tabs,
   TextAreaField,
   TextField,
 } from '../../components/ui';
+import { BerryAmount } from '../../components/brand/Berry';
+import { cn } from '../../lib/cn';
 import { formatDate } from '../briefs/status';
-import { Row, fieldError } from '../collaboration/parts';
+import { fieldError } from '../collaboration/parts';
 import { PrivilegedQueryState } from '../account/SecurityPage';
 import { OfferStatusBadge } from '../offers/OffersPages';
 import { ApiError } from '../../lib/api/client';
-import { ACCOUNT_PATH, AdminError, PageHeader } from './common';
+import { ACCOUNT_PATH, AdminError, AdminSection, Detail, DetailList, PANEL } from './common';
 import { SprintSettlementDetails } from './SprintDetails';
 import {
   useAdminOffer,
@@ -122,27 +124,33 @@ export function DisputesPage() {
       {(offers) => (
         <ul className="grid gap-4 lg:grid-cols-2">
           {offers.map((o) => (
-            <Card as="li" key={o.id} className="relative flex flex-col gap-2 shadow-none">
+            <Card
+              as="li"
+              key={o.id}
+              className="relative flex min-w-0 flex-col gap-3 transition-colors hover:border-line-strong"
+            >
               <div className="flex flex-wrap items-center gap-2">
                 <OfferStatusBadge status={o.status} />
                 {o.status === 'disputed' && o.disputedBy === 'system' ? (
                   <Badge tone="caution">Held by CoFoundry</Badge>
                 ) : null}
               </div>
-              <h2 className="font-semibold text-ink">
-                <Link
-                  to={`/admin/disputes/${o.id}`}
-                  className="rounded after:absolute after:inset-0 hover:underline"
-                >
-                  {o.title}
-                </Link>
-              </h2>
-              <p className="text-sm text-ink-muted">
-                {o.founder.displayName} → {o.contributor.displayName} · held{' '}
-                {formatBerry(o.heldBerry)}
-              </p>
+              <div className="flex flex-col gap-1">
+                <h2 className="text-lg font-semibold wrap-anywhere text-ink">
+                  <Link
+                    to={`/admin/disputes/${o.id}`}
+                    className="rounded-sm after:absolute after:inset-0 hover:underline hover:underline-offset-4"
+                  >
+                    {o.title}
+                  </Link>
+                </h2>
+                <p className="text-sm text-ink-muted">
+                  {o.founder.displayName} → {o.contributor.displayName} · held{' '}
+                  {formatBerry(o.heldBerry)}
+                </p>
+              </div>
               {o.status === 'disputed' ? (
-                <p className="text-xs text-ink-muted">
+                <p className="text-[0.8125rem] text-ink-muted">
                   {o.disputedBy === 'system'
                     ? 'Nobody disputed: CoFoundry holds the payment for review'
                     : `Disputed by ${disputedByText(o)}`}{' '}
@@ -151,20 +159,26 @@ export function DisputesPage() {
               ) : null}
               {o.status === 'cancellation_pending' ? (
                 <>
-                  <p className="text-xs text-ink-muted">
+                  <p className="text-[0.8125rem] text-ink-muted">
                     {cancelledByText(o)}
                     {o.cancelRequestedAt ? ` on ${formatDate(o.cancelRequestedAt)}` : ''} ·{' '}
                     {claimWindowText(o)}
                   </p>
                   {o.cancelReason ? (
-                    <p className="line-clamp-2 text-sm text-ink">“{o.cancelReason}”</p>
+                    <p className="line-clamp-2 border-l-2 border-line-strong pl-3 text-sm text-ink">
+                      “{o.cancelReason}”
+                    </p>
                   ) : null}
                 </>
               ) : null}
               {o.disputeReason ? (
-                <p className="line-clamp-2 text-sm text-ink">“{o.disputeReason}”</p>
+                <p className="line-clamp-2 border-l-2 border-line-strong pl-3 text-sm text-ink">
+                  “{o.disputeReason}”
+                </p>
               ) : null}
-              <p className="mt-auto text-xs text-ink-muted">Updated {formatDate(o.updatedAt)}</p>
+              <p className="mt-auto border-t border-line pt-3 text-xs text-ink-faint">
+                Updated {formatDate(o.updatedAt)}
+              </p>
             </Card>
           ))}
         </ul>
@@ -172,19 +186,24 @@ export function DisputesPage() {
     </PrivilegedQueryState>
   );
   return (
-    <div className="flex flex-col gap-6">
-      <PageHeader title="Disputes">
-        Read both sides — terms, negotiation, the submitted work and the dispute reason — then
-        decide how the held Berry is split. Both people see your resolution.
-      </PageHeader>
-      <Tabs
-        label="Agreements by status"
-        value={status}
-        onChange={(id) => setStatus(id as AdminOfferStatusFilter)}
-        items={FILTERS.map((f) => ({ id: f.id, label: f.label, content: list }))}
+    <>
+      <PageHeader
+        title="Disputes"
+        description="Read both sides — terms, negotiation, the submitted work and the dispute reason — then decide how the held Berry is split. Both people see your resolution."
       />
-      <SprintPaymentResolve />
-    </div>
+      <div className="flex flex-col gap-12">
+        {/* The four status tabs wrap onto a second line on narrow screens instead of overflowing. */}
+        <div className="min-w-0 [&_[role=tablist]]:flex-wrap">
+          <Tabs
+            label="Agreements by status"
+            value={status}
+            onChange={(id) => setStatus(id as AdminOfferStatusFilter)}
+            items={FILTERS.map((f) => ({ id: f.id, label: f.label, content: list }))}
+          />
+        </div>
+        <SprintPaymentResolve />
+      </div>
+    </>
   );
 }
 
@@ -197,30 +216,37 @@ function SprintPaymentResolve() {
   const query = useHeldSprints();
   const [selected, setSelected] = useState<string | null>(null);
   return (
-    <Card as="section" aria-labelledby="sprint-resolve-heading">
-      <CardHeader
-        title={<span id="sprint-resolve-heading">Trial sprint payments</span>}
-        description="Sprints with Berry still held, oldest hold first. Ended sprints wait for you to split the held Berry; running ones settle themselves when they end."
-      />
+    <AdminSection
+      id="sprint-resolve-heading"
+      title="Trial sprint payments"
+      description="Sprints with Berry still held, oldest hold first. Ended sprints wait for you to split the held Berry; running ones settle themselves when they end."
+    >
       <PrivilegedQueryState
         query={query}
         accountPath={ACCOUNT_PATH}
         loadingLabel="Loading held sprint payments"
         isEmpty={(d) => d.length === 0}
-        empty={<p className="text-sm text-ink-muted">No trial sprint has Berry held.</p>}
+        empty={
+          <p className="border-y border-line py-4 text-sm text-ink-muted">
+            No trial sprint has Berry held.
+          </p>
+        }
       >
         {(sprints) => (
-          <div className="flex flex-col gap-5">
-            <ul aria-label="Sprints with Berry held" className="flex flex-col gap-2">
+          <div className="flex flex-col gap-8">
+            <ul
+              aria-label="Sprints with Berry held"
+              className="divide-y divide-line border-y border-line"
+            >
               {sprints.map((sp) => (
                 <li
                   key={sp.id}
-                  className="flex flex-wrap items-center justify-between gap-3 rounded-sm border border-line p-3"
+                  className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3 py-4"
                 >
-                  <div className="min-w-0 text-sm">
-                    <p className="flex flex-wrap items-center gap-2 font-medium text-ink">
+                  <div className="flex min-w-0 flex-col gap-1 text-sm">
+                    <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-ink">
                       {sp.founder.displayName} → {sp.contributor.displayName} ·{' '}
-                      {formatBerry(sp.payment.amountBerry)} held
+                      <BerryAmount amount={sp.payment.amountBerry} /> held
                       <Badge tone={sp.ended ? 'caution' : 'info'}>
                         {sp.ended ? 'Ended — needs a decision' : 'Running'}
                       </Badge>
@@ -229,7 +255,7 @@ function SprintPaymentResolve() {
                       {sp.title ? `${sp.title} — ` : ''}
                       {sp.scope ?? ''}
                     </p>
-                    <p className="text-xs text-ink-muted">
+                    <p className="text-[0.8125rem] text-ink-faint">
                       Held {formatDate(sp.payment.heldAt)}
                       {sp.submittedAt
                         ? ` · work submitted ${formatDate(sp.submittedAt)}`
@@ -248,7 +274,9 @@ function SprintPaymentResolve() {
                       <span className="sr-only"> the sprint of {sp.contributor.displayName}</span>
                     </Button>
                   ) : (
-                    <span className="text-xs text-ink-muted">Settles itself when it ends</span>
+                    <span className="text-[0.8125rem] text-ink-muted">
+                      Settles itself when it ends
+                    </span>
                   )}
                 </li>
               ))}
@@ -263,7 +291,50 @@ function SprintPaymentResolve() {
           </div>
         )}
       </PrivilegedQueryState>
-    </Card>
+    </AdminSection>
+  );
+}
+
+/** Live preview of a split of held Berry (dispute and sprint settlement forms). */
+function SplitPreview({
+  contributor,
+  founder,
+  held,
+  value,
+  valid,
+}: {
+  contributor: string;
+  founder: string;
+  held: number;
+  value: number | null;
+  valid: boolean;
+}) {
+  return (
+    <div
+      aria-live="polite"
+      className="flex flex-col gap-1.5 border-y border-line py-3 text-sm text-ink"
+    >
+      {valid && value !== null ? (
+        <>
+          <p>
+            {contributor} (contributor) gets{' '}
+            <strong className="font-medium">
+              <BerryAmount amount={value} />
+            </strong>
+          </p>
+          <p>
+            {founder} (founder) gets back{' '}
+            <strong className="font-medium">
+              <BerryAmount amount={held - value} />
+            </strong>
+          </p>
+        </>
+      ) : (
+        <p className="text-ink-muted">
+          Enter an amount from 0 to {held.toLocaleString('en-IN')} to preview the split.
+        </p>
+      )}
+    </div>
   );
 }
 
@@ -312,8 +383,8 @@ function SprintResolveForm({ sprintId, onDone }: { sprintId: string; onDone: () 
             ? resolve.error
             : null;
         return (
-          <div className="flex flex-col gap-5 border-t border-line pt-4">
-            <h3 className="font-semibold text-ink">
+          <div className="flex flex-col gap-6">
+            <h3 className="text-base font-semibold wrap-anywhere text-ink">
               {sp.title ?? 'Trial sprint'}: {sp.founder.displayName} → {sp.contributor.displayName}
             </h3>
             <SprintSettlementDetails sp={sp} />
@@ -321,15 +392,17 @@ function SprintResolveForm({ sprintId, onDone }: { sprintId: string; onDone: () 
               noValidate
               onSubmit={onSubmit}
               aria-label={`Settle the sprint of ${sp.contributor.displayName}`}
-              className="flex max-w-xl flex-col gap-4 border-t border-line pt-4"
+              className={cn(PANEL, 'flex max-w-xl flex-col gap-5')}
             >
-              <dl className="grid gap-3 text-sm sm:grid-cols-2">
-                <Row label="Founder">{sp.founder.displayName}</Row>
-                <Row label="Contributor">{sp.contributor.displayName}</Row>
-                <Row label="Held">{formatBerry(held)}</Row>
-                <Row label="Work submitted">{formatDate(sp.submittedAt)}</Row>
-              </dl>
-              <p className="text-xs text-ink-muted">{sp.payment.notice}</p>
+              <DetailList columns={2}>
+                <Detail label="Founder">{sp.founder.displayName}</Detail>
+                <Detail label="Contributor">{sp.contributor.displayName}</Detail>
+                <Detail label="Held">
+                  <BerryAmount amount={held} />
+                </Detail>
+                <Detail label="Work submitted">{formatDate(sp.submittedAt)}</Detail>
+              </DetailList>
+              <p className="text-sm text-ink-muted">{sp.payment.notice}</p>
               <div className="flex flex-wrap gap-2" role="group" aria-label="Quick splits">
                 <Button size="sm" variant="secondary" onClick={() => setRelease(String(held))}>
                   All to contributor
@@ -354,27 +427,13 @@ function SprintResolveForm({ sprintId, onDone }: { sprintId: string; onDone: () 
                 hint={`0 to ${held.toLocaleString('en-IN')}`}
                 onChange={(e) => setRelease(e.target.value.trim())}
               />
-              <div
-                aria-live="polite"
-                className="rounded-sm border border-line bg-surface-sunk p-3 text-sm text-ink"
-              >
-                {valid && value !== null ? (
-                  <>
-                    <p>
-                      {sp.contributor.displayName} (contributor) gets{' '}
-                      <strong>{formatBerry(value)}</strong>
-                    </p>
-                    <p>
-                      {sp.founder.displayName} (founder) gets back{' '}
-                      <strong>{formatBerry(held - value)}</strong>
-                    </p>
-                  </>
-                ) : (
-                  <p className="text-ink-muted">
-                    Enter an amount from 0 to {held.toLocaleString('en-IN')} to preview the split.
-                  </p>
-                )}
-              </div>
+              <SplitPreview
+                contributor={sp.contributor.displayName}
+                founder={sp.founder.displayName}
+                held={held}
+                value={value}
+                valid={valid}
+              />
               <TextAreaField
                 label="Resolution (shared with both people)"
                 required
@@ -419,12 +478,13 @@ export function DisputeDetailPage() {
   const { offerId = '' } = useParams();
   const query = useAdminOffer(offerId);
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col">
+      {/* Outside the query state so the way back stays while the agreement loads or fails. */}
       <Link
         to="/admin/disputes"
-        className="flex items-center gap-1 text-sm text-ink-muted hover:underline"
+        className="mb-3 inline-flex items-center gap-1.5 self-start rounded-sm text-sm text-ink-muted transition-colors hover:text-ink"
       >
-        <ArrowLeft className="size-4" aria-hidden="true" /> Disputes
+        <ArrowLeft className="size-3.5" aria-hidden="true" /> Disputes
       </Link>
       <PrivilegedQueryState
         query={query}
@@ -441,125 +501,131 @@ function DisputeBody({ o }: { o: AdminOfferView }) {
   const amount = o.agreedAmountBerry ?? o.currentAmountBerry;
   return (
     <>
-      <div className="flex flex-col gap-2">
-        <h1 className="text-2xl font-bold text-ink sm:text-3xl">{o.title}</h1>
-        <div className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
-          <OfferStatusBadge status={o.status} />
-          <span>
+      <PageHeader
+        title={o.title}
+        status={<OfferStatusBadge status={o.status} />}
+        description={
+          <>
             Founder {o.founder.displayName} · contributor {o.contributor.displayName}
-          </span>
-        </div>
-      </div>
+          </>
+        }
+      />
 
-      <Card as="section" aria-labelledby="dispute-terms">
-        <CardHeader title={<span id="dispute-terms">Agreed terms</span>} />
-        <dl className="grid gap-4 text-sm sm:grid-cols-2">
-          <Row label="Agreed amount">{formatBerry(amount)}</Row>
-          <Row label="Held in escrow now">
-            <strong>{formatBerry(o.heldBerry)}</strong>
-          </Row>
-          <Row label="Agreed">{formatDate(o.agreedAt)}</Row>
-          <Row label="Due date">{o.dueDate ? formatDate(o.dueDate) : 'No due date'}</Row>
-          <Row label="Description" wide>
-            <span className="whitespace-pre-wrap">{o.description}</span>
-          </Row>
-          <Row label="Deliverables" wide>
-            <ul className="list-disc pl-5">
-              {o.deliverables.map((d, i) => (
-                <li key={`${i}-${d}`}>{d}</li>
-              ))}
-            </ul>
-          </Row>
-          {o.termsHash ? (
-            <Row label="Terms fingerprint" wide>
-              <span className="font-mono text-xs break-all">{o.termsHash}</span>
-            </Row>
-          ) : null}
-        </dl>
-      </Card>
+      <div className="flex max-w-3xl flex-col gap-12">
+        <AdminSection id="dispute-terms" title="Agreed terms">
+          <DetailList columns={2}>
+            <Detail label="Agreed amount">
+              <BerryAmount amount={amount} className="text-lg" />
+            </Detail>
+            <Detail label="Held in escrow now">
+              <BerryAmount amount={o.heldBerry} className="text-lg" />
+            </Detail>
+            <Detail label="Agreed">{formatDate(o.agreedAt)}</Detail>
+            <Detail label="Due date">{o.dueDate ? formatDate(o.dueDate) : 'No due date'}</Detail>
+            <Detail label="Description" wide>
+              <span className="whitespace-pre-wrap">{o.description}</span>
+            </Detail>
+            <Detail label="Deliverables" wide>
+              <ul className="list-disc space-y-1 pl-5 marker:text-ink-faint">
+                {o.deliverables.map((d, i) => (
+                  <li key={`${i}-${d}`}>{d}</li>
+                ))}
+              </ul>
+            </Detail>
+            {o.termsHash ? (
+              <Detail label="Terms fingerprint" wide>
+                <span className="font-mono text-xs break-all">{o.termsHash}</span>
+              </Detail>
+            ) : null}
+          </DetailList>
+        </AdminSection>
 
-      <Card as="section" aria-labelledby="dispute-work">
-        <CardHeader
-          title={<span id="dispute-work">Submitted work and dispute</span>}
+        <AdminSection
+          id="dispute-work"
+          title="Submitted work and dispute"
           description={o.submittedAt ? `Submitted ${formatDate(o.submittedAt)}` : 'Not submitted'}
-        />
-        <dl className="grid gap-4 text-sm">
-          <Row label="Contributor’s note">
-            <span className="whitespace-pre-wrap">{o.submissionNote ?? '—'}</span>
-          </Row>
-          {o.submissionLink ? (
-            <Row label="Link">
-              <ExternalLink url={o.submissionLink} label="Contributor’s link" />
-            </Row>
-          ) : null}
-          {o.disputedBy ? (
-            <>
-              <Row label="Raised by">{disputedByText(o)}</Row>
-              <Row label="Stage">{STAGE_LABELS[disputeStageOf(o)]}</Row>
-              <Row label="Disputed">{formatDate(o.disputedAt)}</Row>
-            </>
-          ) : null}
-          {o.cancelRequestedAt ? (
-            <Row label="Cancellation">
-              {o.cancelledBy === 'founder'
-                ? `${o.founder.displayName} (founder) cancelled`
-                : o.cancelledBy === 'contributor'
-                  ? `${o.contributor.displayName} (contributor) cancelled`
-                  : 'Ended by CoFoundry'}{' '}
-              on {formatDate(o.cancelRequestedAt)}
-              {o.claimDeadline ? ` · claim window until ${formatDate(o.claimDeadline)}` : ''}
-              {o.cancelReason ? (
-                <span className="block whitespace-pre-wrap text-ink-muted">“{o.cancelReason}”</span>
-              ) : null}
-            </Row>
-          ) : null}
-          {o.closedReason ? <Row label="Closed reason (internal)">{o.closedReason}</Row> : null}
-          <Row label="Dispute reason">
-            <span className="whitespace-pre-wrap">{o.disputeReason ?? '—'}</span>
-          </Row>
-          {o.resolution ? (
-            <Row label="Resolution">
-              <span className="whitespace-pre-wrap">{o.resolution}</span>
-            </Row>
-          ) : null}
-        </dl>
-      </Card>
+        >
+          <DetailList columns={1}>
+            <Detail label="Contributor’s note">
+              <span className="whitespace-pre-wrap">{o.submissionNote ?? '—'}</span>
+            </Detail>
+            {o.submissionLink ? (
+              <Detail label="Link">
+                <ExternalLink url={o.submissionLink} label="Contributor’s link" />
+              </Detail>
+            ) : null}
+            {o.disputedBy ? (
+              <>
+                <Detail label="Raised by">{disputedByText(o)}</Detail>
+                <Detail label="Stage">{STAGE_LABELS[disputeStageOf(o)]}</Detail>
+                <Detail label="Disputed">{formatDate(o.disputedAt)}</Detail>
+              </>
+            ) : null}
+            {o.cancelRequestedAt ? (
+              <Detail label="Cancellation">
+                {o.cancelledBy === 'founder'
+                  ? `${o.founder.displayName} (founder) cancelled`
+                  : o.cancelledBy === 'contributor'
+                    ? `${o.contributor.displayName} (contributor) cancelled`
+                    : 'Ended by CoFoundry'}{' '}
+                on {formatDate(o.cancelRequestedAt)}
+                {o.claimDeadline ? ` · claim window until ${formatDate(o.claimDeadline)}` : ''}
+                {o.cancelReason ? (
+                  <span className="mt-1 block whitespace-pre-wrap text-ink-muted">
+                    “{o.cancelReason}”
+                  </span>
+                ) : null}
+              </Detail>
+            ) : null}
+            {o.closedReason ? (
+              <Detail label="Closed reason (internal)">{o.closedReason}</Detail>
+            ) : null}
+            <Detail label="Dispute reason">
+              <span className="whitespace-pre-wrap">{o.disputeReason ?? '—'}</span>
+            </Detail>
+            {o.resolution ? (
+              <Detail label="Resolution">
+                <span className="whitespace-pre-wrap">{o.resolution}</span>
+              </Detail>
+            ) : null}
+          </DetailList>
+        </AdminSection>
 
-      <Card as="section" aria-labelledby="dispute-rounds">
-        <CardHeader title={<span id="dispute-rounds">Negotiation</span>} />
-        <ol className="flex flex-col gap-2 border-l border-line pl-4 text-sm">
-          {o.rounds.map((r) => (
-            <li key={r.number}>
-              <p className="text-ink">
-                {r.by === 'founder' ? o.founder.displayName : o.contributor.displayName}{' '}
-                {OFFER_ROUND_ACTION_LABELS[r.action].toLowerCase()}
-                {r.amountBerry !== null ? ` ${formatBerry(r.amountBerry)}` : ''}
-              </p>
-              {r.message ? <p className="text-ink-muted">“{r.message}”</p> : null}
-              <p className="text-xs text-ink-muted">
-                Round {r.number} · {formatDate(r.at)}
-              </p>
-            </li>
-          ))}
-        </ol>
-      </Card>
+        <AdminSection id="dispute-rounds" title="Negotiation">
+          <ol className="flex flex-col gap-4 border-l border-line pl-5 text-sm">
+            {o.rounds.map((r) => (
+              <li key={r.number}>
+                <p className="text-ink">
+                  {r.by === 'founder' ? o.founder.displayName : o.contributor.displayName}{' '}
+                  {OFFER_ROUND_ACTION_LABELS[r.action].toLowerCase()}
+                  {r.amountBerry !== null ? ` ${formatBerry(r.amountBerry)}` : ''}
+                </p>
+                {r.message ? <p className="mt-0.5 text-ink-muted">“{r.message}”</p> : null}
+                <p className="mt-0.5 text-xs text-ink-faint">
+                  Round {r.number} · {formatDate(r.at)}
+                </p>
+              </li>
+            ))}
+          </ol>
+        </AdminSection>
 
-      {o.status === 'disputed' && o.disputedBy === 'system' ? (
-        <Alert tone="caution" title="CoFoundry is holding this payment">
-          Neither person opened a dispute: the collaboration ended after the work was submitted (a
-          block or a suspension), so the held Berry waits for your decision. Your resolution is
-          shared with both people.
-        </Alert>
-      ) : null}
-      {o.status === 'cancellation_pending' ? (
-        <Alert tone="info" title="Waiting for the contributor">
-          {cancelledByText(o)} after the work was funded, so {formatBerry(o.heldBerry)} stays held.{' '}
-          {claimWindowText(o)}. If {o.contributor.displayName} accepts the cancellation, or does not
-          claim in time, the Berry goes back to the founder. A claim for the work done opens a
-          dispute that you resolve here.
-        </Alert>
-      ) : null}
-      {o.status === 'disputed' ? <ResolveForm o={o} /> : null}
+        {o.status === 'disputed' && o.disputedBy === 'system' ? (
+          <Alert tone="caution" title="CoFoundry is holding this payment">
+            Neither person opened a dispute: the collaboration ended after the work was submitted (a
+            block or a suspension), so the held Berry waits for your decision. Your resolution is
+            shared with both people.
+          </Alert>
+        ) : null}
+        {o.status === 'cancellation_pending' ? (
+          <Alert tone="info" title="Waiting for the contributor">
+            {cancelledByText(o)} after the work was funded, so {formatBerry(o.heldBerry)} stays
+            held. {claimWindowText(o)}. If {o.contributor.displayName} accepts the cancellation, or
+            does not claim in time, the Berry goes back to the founder. A claim for the work done
+            opens a dispute that you resolve here.
+          </Alert>
+        ) : null}
+        {o.status === 'disputed' ? <ResolveForm o={o} /> : null}
+      </div>
     </>
   );
 }
@@ -598,17 +664,17 @@ function ResolveForm({ o }: { o: AdminOfferView }) {
   };
 
   return (
-    <Card as="section" aria-labelledby="resolve-heading">
-      <CardHeader
-        title={<span id="resolve-heading">Resolve the dispute</span>}
-        description={`${formatBerry(held)} is held. Whatever you don’t release to the contributor goes back to the founder.`}
-      />
+    <AdminSection
+      id="resolve-heading"
+      title="Resolve the dispute"
+      description={`${formatBerry(held)} is held. Whatever you don’t release to the contributor goes back to the founder.`}
+    >
       {held === 0 ? (
-        <Alert tone="caution" title="Nothing is held for this agreement" className="mb-4">
+        <Alert tone="caution" title="Nothing is held for this agreement">
           Releasing anything above 0 will fail. Check the ledger before resolving.
         </Alert>
       ) : null}
-      <form noValidate onSubmit={onSubmit} className="flex max-w-xl flex-col gap-4">
+      <form noValidate onSubmit={onSubmit} className={cn(PANEL, 'flex max-w-xl flex-col gap-5')}>
         <div className="flex flex-wrap gap-2" role="group" aria-label="Quick splits">
           <Button size="sm" variant="secondary" onClick={() => setRelease(String(held))}>
             All to contributor
@@ -633,26 +699,13 @@ function ResolveForm({ o }: { o: AdminOfferView }) {
           hint={`0 to ${held.toLocaleString('en-IN')}`}
           onChange={(e) => setRelease(e.target.value.trim())}
         />
-        <div
-          aria-live="polite"
-          className="rounded-sm border border-line bg-surface-sunk p-3 text-sm text-ink"
-        >
-          {valid && value !== null ? (
-            <>
-              <p>
-                {o.contributor.displayName} (contributor) gets <strong>{formatBerry(value)}</strong>
-              </p>
-              <p>
-                {o.founder.displayName} (founder) gets back{' '}
-                <strong>{formatBerry(held - value)}</strong>
-              </p>
-            </>
-          ) : (
-            <p className="text-ink-muted">
-              Enter an amount from 0 to {held.toLocaleString('en-IN')} to preview the split.
-            </p>
-          )}
-        </div>
+        <SplitPreview
+          contributor={o.contributor.displayName}
+          founder={o.founder.displayName}
+          held={held}
+          value={value}
+          valid={valid}
+        />
         <TextAreaField
           label="Resolution (shared with both people)"
           required
@@ -676,6 +729,6 @@ function ResolveForm({ o }: { o: AdminOfferView }) {
           <AdminError error={resolve.error} title="Could not resolve" />
         ) : null}
       </form>
-    </Card>
+    </AdminSection>
   );
 }

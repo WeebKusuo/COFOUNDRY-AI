@@ -126,10 +126,10 @@ export function InviteAction({
   }
   const error = invite.error instanceof ApiError ? invite.error : null;
   return (
-    <span className="flex flex-col gap-2">
+    <span className="flex flex-col items-start gap-2">
       {confirming ? (
-        <span className="flex flex-wrap items-center gap-2">
-          <span className="text-sm text-ink">
+        <span className="flex flex-wrap items-center gap-2 border-l-2 border-l-line-strong pl-3">
+          <span className="w-full max-w-[60ch] text-sm text-ink">
             Invite {displayName}? They get 7 days to accept. One interview per candidate and brief.
             {refundsUnstarted
               ? ' If they decline, or the invitation expires or is cancelled before the interview starts, the request is given back.'
@@ -156,6 +156,9 @@ export function InviteAction({
       ) : (
         <Button
           size="sm"
+          // Every result row has this button; coral is kept for "Send invitation" in the
+          // confirmation, the one action that actually sends.
+          variant="secondary"
           disabled={!usable || unavailable}
           icon={<Send className="size-4" aria-hidden="true" />}
           aria-describedby={describedById}

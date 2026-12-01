@@ -40,7 +40,7 @@ export function CorrectionControl({
   }
   return (
     <form
-      className="flex flex-col gap-3 rounded-lg border border-line p-4"
+      className="flex w-full max-w-xl flex-col gap-5 rounded-lg border border-line p-4"
       onSubmit={(e) => {
         e.preventDefault();
         correction.mutate({ targetType, targetId, text: text.trim() });

@@ -26,10 +26,11 @@ export function InterviewAllowance({ withLink = false }: { withLink?: boolean })
   if (!plan.data) return null;
   const p = plan.data;
   const periodUsedUp = planBlockedReason(p) === 'period_quota_used';
+  // Out of requests is a needs-action state (subscribe or wait), not a failure.
   const tone = !p.canRequestInterview
-    ? 'danger'
+    ? 'caution'
     : p.plan === 'subscribed'
-      ? 'brand'
+      ? 'success'
       : p.freeRemaining <= 1
         ? 'caution'
         : 'neutral';

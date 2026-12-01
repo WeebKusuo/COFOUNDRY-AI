@@ -46,10 +46,11 @@ describe('offers on the workspace overview', () => {
       'href',
       '/founder/offers',
     );
-    // The Offers area card carries the same count as the navigation badge.
-    const main = screen.getByRole('main');
-    const area = within(main).getByRole('link', { name: 'Offers' }).closest('li')!;
-    expect(within(area).getByText(/offers need you/).parentElement).toHaveTextContent(
+    // The sidebar badge carries the same count as the overview.
+    const nav = screen
+      .getAllByRole('navigation')
+      .find((n) => within(n).queryByRole('link', { name: /Offers/ }))!;
+    expect(within(nav).getByText(/offers need you/).parentElement).toHaveTextContent(
       '3 offers need you',
     );
 
@@ -82,6 +83,39 @@ describe('offers on the workspace overview', () => {
       '1 offer needs you',
     );
   });
+
+  it('the founder overview does not repeat the sidebar and offers one primary next step', async () => {
+    installFakeApi({ user: demoUser(['founder']), routes: backend(summary()).routes });
+    renderRoute('/founder');
+    await screen.findByRole('region', { name: 'Offers' });
+    const main = screen.getByRole('main');
+    expect(within(main).queryByText('Areas in this workspace')).not.toBeInTheDocument();
+    expect(within(main).queryByRole('link', { name: 'Wallet' })).not.toBeInTheDocument();
+    // With no open brief, the next step is to create one.
+    expect(await within(main).findAllByRole('link', { name: 'Create a brief' })).not.toHaveLength(
+      0,
+    );
+  });
+
+  it.each(['moderator', 'admin'] as const)(
+    'the %s overview lists each area with its link and purpose',
+    async (role) => {
+      installFakeApi({ user: demoUser([role]) });
+      const def = WORKSPACES[role];
+      renderRoute(def.basePath);
+      const main = await screen.findByRole('main');
+      expect(
+        await within(main).findByRole('heading', { level: 2, name: 'Areas in this workspace' }),
+      ).toBeInTheDocument();
+      for (const item of def.nav.filter((n) => n.path !== '')) {
+        expect(within(main).getByRole('link', { name: item.label })).toHaveAttribute(
+          'href',
+          `${def.basePath}/${item.path}`,
+        );
+        expect(within(main).getByText(item.purpose)).toBeInTheDocument();
+      }
+    },
+  );
 
   it('marks the founder and contributor Offers navigation items for the badge', () => {
     for (const role of ['founder', 'candidate'] as const) {

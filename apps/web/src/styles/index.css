@@ -9,7 +9,12 @@
 
 @custom-variant dark (&:where([data-theme='dark'], [data-theme='dark'] *));
 
-:root {
+/*
+ * The application is dark-only (redesign decision, design/redesign/REDESIGN_AUDIT.md §0). The
+ * light palette below is kept for reference but only applies to html[data-theme='light'], which
+ * the app no longer sets.
+ */
+:root[data-theme='light'] {
   color-scheme: light;
   /* Paper and ink: warm off-white canvas, near-white panels, hairline rules, charcoal ink. */
   --c-canvas: #f3f1ec;
@@ -35,22 +40,35 @@
   --c-info: #2c46c4;
   --c-info-soft: #e8eaf7;
   --c-focus: #2c46c4;
+  --c-violet: #4f37c9;
+  --c-violet-soft: #ebe7fb;
+  --c-cream: #1c1b18;
+  --c-on-cream: #f3f1ec;
   --shadow-raised: none;
+  --shadow-overlay: none;
 }
 
+/*
+ * Application Design System v1 (dark editorial). Values follow the approved spec, with two
+ * accessibility exceptions: ink-faint stays #97948b (the spec's #6E6C65 is 3.2:1 on surface, below
+ * the 4.5:1 text minimum) and line-strong is #716e66 so control borders keep 3:1 on every surface.
+ */
+:root,
 :root[data-theme='dark'] {
   color-scheme: dark;
   --c-canvas: #121211;
-  --c-surface: #1a1a18;
-  --c-surface-sunk: #0c0c0b;
-  --c-line: #2e2d29;
-  --c-line-strong: #66635c;
-  --c-ink: #ecebe6;
+  --c-surface: #1e1e1b;
+  --c-surface-sunk: #181816;
+  --c-surface-raised: #252522;
+  --c-line: #3b3b36;
+  --c-line-strong: #716e66;
+  --c-ink: #f3f0e9;
   --c-ink-muted: #aaa79f;
   --c-ink-faint: #97948b;
-  --c-brand: #ecebe6;
-  --c-brand-strong: #ffffff;
-  --c-brand-soft: #262521;
+  /* Coral is the single action colour: one primary action and the active navigation item. */
+  --c-brand: #f2834c;
+  --c-brand-strong: #ff9b66;
+  --c-brand-soft: #2e1f18;
   --c-on-brand: #121211;
   --c-signal: #f2834c;
   --c-caution: #e3b25e;
@@ -61,19 +79,64 @@
   --c-success-soft: #18261d;
   --c-info: #9aabf2;
   --c-info-soft: #1b1f33;
-  --c-focus: #9aabf2;
+  --c-focus: #f2834c;
+  /* Violet marks what both sides see (shared reports, mutual decisions); text uses the light tint. */
+  --c-violet: #b3a3ff;
+  --c-violet-soft: #211b33;
+  /* Cream: a light card reserved for money confirmations; its text is canvas-dark. */
+  --c-cream: #f3f1ec;
+  --c-on-cream: #121211;
   --shadow-raised: none;
+  --shadow-overlay: 0 8px 24px rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.3);
+}
+
+/*
+ * Print (receipts): paper is white, so printed pages use dark ink on white whatever the screen
+ * shows. Accent and status colours are the darker paper variants so they keep their contrast.
+ */
+@media print {
+  :root,
+  :root[data-theme='dark'] {
+    color-scheme: light;
+    --c-canvas: #ffffff;
+    --c-surface: #ffffff;
+    --c-surface-sunk: #f3f1ec;
+    --c-surface-raised: #ffffff;
+    --c-line: #dcd8cf;
+    --c-line-strong: #948f85;
+    --c-ink: #1c1b18;
+    --c-ink-muted: #5d5a53;
+    --c-ink-faint: #67635b;
+    --c-brand: #b4501c;
+    --c-brand-strong: #8f3f16;
+    --c-brand-soft: #f7e6dc;
+    --c-on-brand: #ffffff;
+    --c-signal: #b4501c;
+    --c-caution: #8a5300;
+    --c-caution-soft: #f5ecda;
+    --c-danger: #b0301c;
+    --c-danger-soft: #f7e6e1;
+    --c-success: #2d6a4a;
+    --c-success-soft: #e4eee7;
+    --c-info: #2c46c4;
+    --c-info-soft: #e8eaf7;
+    --c-violet: #4f37c9;
+    --c-violet-soft: #ebe7fb;
+    --c-cream: #f3f1ec;
+    --c-on-cream: #121211;
+    --shadow-overlay: none;
+  }
 }
 
 @theme inline {
   --font-sans: 'Schibsted Grotesk Variable', ui-sans-serif, system-ui, sans-serif;
-  --font-mono:
-    ui-monospace, 'SFMono-Regular', 'SF Mono', 'JetBrains Mono', Menlo, Consolas, 'Liberation Mono',
-    monospace;
+  --font-serif: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+  --font-mono: 'IBM Plex Mono', ui-monospace, 'SFMono-Regular', Menlo, Consolas, monospace;
 
   --color-canvas: var(--c-canvas);
   --color-surface: var(--c-surface);
   --color-surface-sunk: var(--c-surface-sunk);
+  --color-surface-raised: var(--c-surface-raised);
   --color-line: var(--c-line);
   --color-line-strong: var(--c-line-strong);
   --color-ink: var(--c-ink);
@@ -93,7 +156,12 @@
   --color-info: var(--c-info);
   --color-info-soft: var(--c-info-soft);
   --color-focus: var(--c-focus);
+  --color-violet: var(--c-violet);
+  --color-violet-soft: var(--c-violet-soft);
+  --color-cream: var(--c-cream);
+  --color-on-cream: var(--c-on-cream);
   --shadow-raised: var(--shadow-raised);
+  --shadow-overlay: var(--shadow-overlay);
 
   /* Type scale: compact editorial text (16px body), large tight display sizes. */
   --text-xs: 0.75rem;
@@ -104,17 +172,27 @@
   --text-2xl: 1.75rem;
   --text-3xl: 2.25rem;
   --text-4xl: clamp(2.4rem, 1.6rem + 3.6vw, 4rem);
+  /* Serif display steps: one page title per screen, section titles inside long documents. */
+  --text-title: 2.5rem;
+  --text-title--line-height: 1.15;
+  --text-title-sm: 2rem;
+  --text-title-sm--line-height: 1.15;
+  --text-section: 1.75rem;
+  --text-section--line-height: 1.25;
 }
 
-/* Near-square corners everywhere; rounded-full stays for dots, meters and the voice orb. */
+/*
+ * Corners: 4px for controls (buttons, inputs, badges, tabs) as rounded-sm, 8px for panels
+ * (cards, dialogs, tables) as rounded-lg. rounded-full stays for dots, meters and the voice orb.
+ */
 @theme {
-  --radius-xs: 1px;
-  --radius-sm: 2px;
-  --radius-md: 2px;
-  --radius-lg: 2px;
-  --radius-xl: 3px;
-  --radius-2xl: 3px;
-  --radius-3xl: 4px;
+  --radius-xs: 2px;
+  --radius-sm: 4px;
+  --radius-md: 6px;
+  --radius-lg: 8px;
+  --radius-xl: 8px;
+  --radius-2xl: 8px;
+  --radius-3xl: 8px;
 }
 
 /*
@@ -227,19 +305,26 @@
   h2,
   h3 {
     text-wrap: balance;
-    letter-spacing: -0.02em;
+    letter-spacing: -0.01em;
   }
+  /*
+   * The page title is the one serif line on a screen (Instrument Serif has a single 400 weight;
+   * font-synthesis stops browsers from faking bold where a page still asks for font-bold).
+   */
   h1 {
-    letter-spacing: -0.03em;
+    font-family: var(--font-serif);
+    font-weight: 400;
+    font-synthesis: none;
+    letter-spacing: -0.015em;
   }
-  /* Table headers read as small monospace captions, like section labels. */
+  /* Table headers: small monospace captions over tabular data. */
   thead th {
     font-family: var(--font-mono);
     font-size: 0.6875rem;
     font-weight: 500;
-    letter-spacing: 0.08em;
+    letter-spacing: 0.06em;
     text-transform: uppercase;
-    color: var(--c-ink-muted);
+    color: var(--c-ink-faint);
   }
   hr {
     border-color: var(--c-line);
@@ -253,14 +338,28 @@
   .tabular {
     font-variant-numeric: tabular-nums;
   }
-  /* Small monospace caption: section labels, field labels, badges, buttons, meta text. */
+  /*
+   * Small label: field labels, section captions and meta text. Sentence case in the UI face;
+   * monospace is kept for numbers, ids, timestamps and amounts (font-mono). Badges use .label-tag.
+   * The class keeps its historical name so every screen picks up the change.
+   */
   .label-mono {
-    font-family: var(--font-mono);
-    font-size: 0.6875rem;
-    line-height: 1.4;
+    font-family: var(--font-sans);
+    font-size: 0.8125rem;
+    line-height: 1.35;
     font-weight: 500;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
+    letter-spacing: 0;
+  }
+  /*
+   * Compact status tag (badges, the role tag): small sentence-case label on a tinted chip. Long
+   * statuses ("3 of 3 free interview requests left") stay readable; only table headers use caps.
+   */
+  .label-tag {
+    font-family: var(--font-sans);
+    font-size: 0.75rem;
+    line-height: 1.3;
+    font-weight: 500;
+    letter-spacing: 0;
   }
 }
 

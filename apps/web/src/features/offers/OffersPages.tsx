@@ -1,20 +1,21 @@
 import { useState } from 'react';
 import { Link } from 'react-router';
-import { HandCoins, Plus } from 'lucide-react';
+import { HandCoins } from 'lucide-react';
 import {
   OFFER_CLOSED_REASON_LABELS,
   OFFER_NEGOTIATING,
   OFFER_STATUS_LABELS,
-  formatBerry,
   type OfferClosedReason,
   type OfferStatus,
   type OfferView,
 } from '@cofoundry/shared';
+import { BerryAmount } from '../../components/brand/Berry';
 import {
   Badge,
   ButtonLink,
   Card,
   EmptyState,
+  PageHeader,
   QueryState,
   Tabs,
   type BadgeTone,
@@ -27,20 +28,22 @@ export type OfferViewer = 'founder' | 'candidate';
 export const offersBase = (viewer: OfferViewer) =>
   viewer === 'founder' ? '/founder/offers' : '/candidate/offers';
 
+// Waiting or needs action -> caution, work under way or in review -> info, paid or settled ->
+// success, declined or disputed -> danger, closed -> neutral.
 const TONE: Record<OfferStatus, BadgeTone> = {
-  awaiting_contributor: 'info',
-  awaiting_founder: 'info',
-  rejected: 'neutral',
+  awaiting_contributor: 'caution',
+  awaiting_founder: 'caution',
+  rejected: 'danger',
   withdrawn: 'neutral',
   expired: 'neutral',
   agreed: 'caution',
-  funded: 'brand',
+  funded: 'info',
   cancellation_pending: 'caution',
   submitted: 'info',
-  completed: 'brand',
+  completed: 'success',
   cancelled: 'neutral',
   disputed: 'danger',
-  resolved: 'neutral',
+  resolved: 'success',
 };
 
 export function OfferStatusBadge({ status }: { status: OfferStatus }) {
@@ -70,22 +73,22 @@ export function OffersListPage({ viewer }: { viewer: OfferViewer }) {
   const [tab, setTab] = useState<'open' | 'closed'>('open');
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="max-w-2xl">
-          <h1 className="text-2xl font-bold text-ink sm:text-3xl">Offers</h1>
-          <p className="mt-2 text-ink-muted">
-            {founder
-              ? 'Paid work you offered to contributors. Agree an amount together, then hold the Berry — work starts only once it is held.'
-              : 'Paid work founders offered you. Accept, counter or decline. Don’t start until the Berry is held — there is no unpaid trial work here.'}
-          </p>
-        </div>
-        {founder ? (
-          <ButtonLink to="/founder/offers/new" variant="primary">
-            <Plus className="size-4" aria-hidden="true" /> Make an offer
-          </ButtonLink>
-        ) : null}
-      </div>
+    <>
+      <PageHeader
+        title="Offers"
+        description={
+          founder
+            ? 'Paid work you offered to contributors. Agree an amount together, then hold the Berry — work starts only once it is held.'
+            : 'Paid work founders offered you. Accept, counter or decline. Don’t start until the Berry is held — there is no unpaid trial work here.'
+        }
+        actions={
+          founder ? (
+            <ButtonLink to="/founder/offers/new" variant="primary">
+              Make an offer
+            </ButtonLink>
+          ) : null
+        }
+      />
       <QueryState
         query={query}
         loadingLabel="Loading offers"
@@ -106,9 +109,7 @@ export function OffersListPage({ viewer }: { viewer: OfferViewer }) {
           const closed = offers.filter((o) => CLOSED.includes(o.status));
           const list = (items: OfferView[]) =>
             items.length === 0 ? (
-              <p className="rounded-sm border border-dashed border-line-strong p-6 text-center text-sm text-ink-muted">
-                Nothing here.
-              </p>
+              <p className="border-y border-line py-6 text-sm text-ink-muted">Nothing here.</p>
             ) : (
               <ul className="grid gap-4 lg:grid-cols-2">
                 {items.map((o) => (
@@ -129,7 +130,7 @@ export function OffersListPage({ viewer }: { viewer: OfferViewer }) {
           );
         }}
       </QueryState>
-    </div>
+    </>
   );
 }
 
@@ -137,7 +138,10 @@ function OfferCard({ offer: o, viewer }: { offer: OfferView; viewer: OfferViewer
   const other = o.myRole === 'founder' ? o.contributor : o.founder;
   const closed = CLOSED.includes(o.status) ? closedReasonLabel(o.closedReason) : null;
   return (
-    <Card as="li" className="relative flex flex-col gap-2 shadow-none">
+    <Card
+      as="li"
+      className="group relative flex flex-col gap-3 transition-colors hover:border-line-strong"
+    >
       <div className="flex flex-wrap items-center gap-2">
         <OfferStatusBadge status={o.status} />
         {o.yourTurn && OFFER_NEGOTIATING.includes(o.status) ? (
@@ -147,19 +151,19 @@ function OfferCard({ offer: o, viewer }: { offer: OfferView; viewer: OfferViewer
           <Badge tone="caution">Your decision</Badge>
         ) : null}
       </div>
-      <h2 className="font-semibold text-ink">
+      <h2 className="text-base font-semibold text-ink">
         <Link
           to={`${offersBase(viewer)}/${o.id}`}
-          className="rounded after:absolute after:inset-0 hover:underline"
+          className="rounded-sm after:absolute after:inset-0 group-hover:underline"
         >
           {o.title}
         </Link>
       </h2>
       <p className="text-sm text-ink-muted">
         {o.myRole === 'founder' ? 'To' : 'From'} {other.displayName} ·{' '}
-        {formatBerry(o.agreedAmountBerry ?? o.currentAmountBerry)}
+        <BerryAmount amount={o.agreedAmountBerry ?? o.currentAmountBerry} size="inline" />
       </p>
-      <p className="mt-auto text-xs text-ink-muted">
+      <p className="mt-auto border-t border-line pt-3 text-xs text-ink-faint">
         {OFFER_NEGOTIATING.includes(o.status) && o.respondBy
           ? `Respond by ${formatDate(o.respondBy)}`
           : o.status === 'cancellation_pending' && o.claimDeadline

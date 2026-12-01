@@ -70,8 +70,8 @@ export async function createVerifiedAccount(
   return { email, password };
 }
 
-/** "🍓 1,500 Berry", as the UI formats it. */
-export const berry = (n: number) => `🍓 ${n.toLocaleString('en-IN')} Berry`;
+/** "1,500 Berry", as the UI formats it (the Berry mark next to it is an SVG, not text). */
+export const berry = (n: number) => `${n.toLocaleString('en-IN')} Berry`;
 
 /** The signed-in user's wallet as the API reports it. */
 export async function wallet(page: Page): Promise<{ funds: number; earnings: number }> {

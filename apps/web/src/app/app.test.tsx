@@ -135,24 +135,23 @@ describe('workspace layouts (signed in)', () => {
 });
 
 describe('theme', () => {
-  it('applies and persists the chosen theme', async () => {
+  // The application is dark-only (redesign decision 5): no theme control, no stored preference.
+  it('renders dark without a theme control, ignoring a preference saved by an earlier version', async () => {
     apiOnline();
-    renderRoute('/design-system'); // the landing page is dark-only, without a toggle
-    await userEvent.click(screen.getByRole('radio', { name: 'Dark theme' }));
-    expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
-    expect(window.localStorage.getItem('cofoundry-theme')).toBe('dark');
-    await userEvent.click(screen.getByRole('radio', { name: 'Match system theme' }));
-    expect(document.documentElement).toHaveAttribute('data-theme', 'light');
+    window.localStorage.setItem('cofoundry-theme', 'light');
+    document.documentElement.setAttribute('data-theme', 'light');
+    renderRoute('/design-system');
+    await waitFor(() => expect(document.documentElement).toHaveAttribute('data-theme', 'dark'));
+    expect(screen.queryByRole('radiogroup', { name: 'Colour theme' })).not.toBeInTheDocument();
+    // The old value is removed, so nothing stays in local storage (as the cookie notice says).
     expect(window.localStorage.getItem('cofoundry-theme')).toBeNull();
   });
 
-  it('still works when storage throws', async () => {
-    apiOnline();
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
-      throw new Error('blocked');
-    });
-    renderRoute('/design-system'); // the landing page is dark-only, without a toggle
-    await userEvent.click(screen.getByRole('radio', { name: 'Dark theme' }));
+  it('has no theme control in a signed-in workspace either', async () => {
+    installFakeApi({ user: demoUser(['founder']) });
+    renderRoute('/founder');
+    await screen.findByRole('heading', { level: 1, name: WORKSPACES.founder.title });
+    expect(screen.queryByRole('radio', { name: 'Dark theme' })).not.toBeInTheDocument();
     expect(document.documentElement).toHaveAttribute('data-theme', 'dark');
   });
 });

@@ -5,15 +5,15 @@ import { ApiError } from '../../lib/api/client';
 import {
   Alert,
   Button,
-  Card,
-  CardHeader,
   ErrorState,
   ExternalLink,
   LoadingState,
+  PageHeader,
   TextAreaField,
   TextField,
 } from '../../components/ui';
 import { useFounderProfile, useSaveFounderProfile } from './api';
+import { FormSection } from './FormLayout';
 
 export function FounderProfilePage() {
   const [generation, setGeneration] = useState(0);
@@ -85,33 +85,36 @@ function FounderProfileEditor({
   };
 
   return (
-    <form noValidate onSubmit={onSubmit} className="flex max-w-3xl flex-col gap-6">
-      <div>
-        <h1 className="text-2xl font-bold text-ink sm:text-3xl">Founder profile</h1>
-        <p className="mt-2 text-ink-muted">
-          Candidates see this next to your briefs. Links are labelled self-reported; CoFoundry does
-          not verify founders.
-        </p>
+    <form noValidate onSubmit={onSubmit}>
+      <PageHeader
+        title="Founder profile"
+        description={
+          <>
+            Candidates see this next to your briefs. Links are labelled self-reported; CoFoundry
+            does not verify founders.
+          </>
+        }
+      />
+
+      <div className="flex flex-col gap-3 [&:not(:empty)]:mb-8">
+        {status === 'saved' ? <Alert tone="success" title="Profile saved" live /> : null}
+        {status === 'failed' ? <Alert tone="danger" title={failure} live /> : null}
+        {status === 'conflict' ? (
+          <Alert
+            tone="caution"
+            title="Your profile changed somewhere else"
+            live
+            action={
+              <Button variant="secondary" size="sm" onClick={onReload}>
+                Load the latest version
+              </Button>
+            }
+          />
+        ) : null}
       </div>
 
-      {status === 'saved' ? <Alert tone="success" title="Profile saved" live /> : null}
-      {status === 'failed' ? <Alert tone="danger" title={failure} live /> : null}
-      {status === 'conflict' ? (
-        <Alert
-          tone="caution"
-          title="Your profile changed somewhere else"
-          live
-          action={
-            <Button variant="secondary" size="sm" onClick={onReload}>
-              Load the latest version
-            </Button>
-          }
-        />
-      ) : null}
-
-      <Card as="section" aria-label="About you">
-        <CardHeader title="About you" description="Who you are and what you are building." />
-        <div className="flex flex-col gap-5">
+      <div className="divide-y divide-line border-b border-line">
+        <FormSection label="About you" description="Who you are and what you are building.">
           <TextAreaField
             label="Bio"
             value={bio}
@@ -141,27 +144,26 @@ function FounderProfileEditor({
               <ExternalLink url={profile.companyUrl} />
             </div>
           ) : null}
-        </div>
-      </Card>
+        </FormSection>
 
-      <Card as="section" aria-label="Shown to candidates">
-        <CardHeader
-          title="Shown to candidates"
+        <FormSection
+          label="Shown to candidates"
           description="Calculated by CoFoundry from your briefs and trials. You can’t edit these."
-        />
-        <dl className="grid gap-4 sm:grid-cols-2">
-          <div>
-            <dt className="text-sm font-semibold text-ink">Brief terms completeness</dt>
-            <dd className="text-ink-muted">Shown once you publish a brief.</dd>
-          </div>
-          <div>
-            <dt className="text-sm font-semibold text-ink">Completed trials</dt>
-            <dd className="text-ink-muted">Counted once trial sprints are available.</dd>
-          </div>
-        </dl>
-      </Card>
+        >
+          <dl className="divide-y divide-line border-y border-line">
+            <div className="flex flex-col gap-1 py-3.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+              <dt className="text-[0.9375rem] text-ink">Brief terms completeness</dt>
+              <dd className="text-sm text-ink-muted">Shown once you publish a brief.</dd>
+            </div>
+            <div className="flex flex-col gap-1 py-3.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-6">
+              <dt className="text-[0.9375rem] text-ink">Completed trials</dt>
+              <dd className="text-sm text-ink-muted">Counted once trial sprints are available.</dd>
+            </div>
+          </dl>
+        </FormSection>
+      </div>
 
-      <div className="flex flex-wrap items-center gap-3">
+      <div className="flex flex-wrap items-center gap-3 pt-6 xl:pl-[18rem]">
         <Button type="submit" loading={save.isPending} disabled={!dirty && profile.revision > 0}>
           Save profile
         </Button>

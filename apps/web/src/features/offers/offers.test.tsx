@@ -153,7 +153,7 @@ describe('contributor negotiation', () => {
     });
     const history = screen.getByRole('region', { name: 'Negotiation' });
     expect(within(history).getAllByRole('listitem')[1]).toHaveTextContent(
-      'You countered 🍓 6,000 Berry',
+      'You countered 6,000 Berry',
     );
   });
 
@@ -181,7 +181,7 @@ describe('contributor negotiation', () => {
       },
     });
     renderRoute(`/candidate/offers/${OID}`);
-    await screen.findByRole('button', { name: 'Accept 🍓 5,000 Berry' });
+    await screen.findByRole('button', { name: 'Accept 5,000 Berry' });
     // Meanwhile the founder revised the amount (the server now has round 3).
     current = offer({
       currentAmountBerry: 5500,
@@ -191,10 +191,10 @@ describe('contributor negotiation', () => {
         round(3, 'founder', 'counter', 5500, 'Meet in the middle?'),
       ],
     });
-    await userEvent.click(screen.getByRole('button', { name: 'Accept 🍓 5,000 Berry' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Accept 5,000 Berry' }));
 
     expect(await screen.findByText('The terms changed')).toBeInTheDocument();
-    const accept = await screen.findByRole('button', { name: 'Accept 🍓 5,500 Berry' });
+    const accept = await screen.findByRole('button', { name: 'Accept 5,500 Berry' });
     expect(bodies[0]).toEqual({ action: 'accept', expectedRound: 1, message: '' });
 
     await userEvent.click(accept);
@@ -290,7 +290,7 @@ describe('founder after agreement', () => {
       ),
     ).toBeInTheDocument();
     expect(screen.getByText('Worker merged with tests.')).toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: 'Accept work & pay 🍓 5,000 Berry' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Accept work & pay 5,000 Berry' }));
     expect(await screen.findByRole('heading', { name: 'Paid' })).toBeInTheDocument();
   });
 
@@ -374,12 +374,12 @@ describe('allowedActions drive the buttons', () => {
           : undefined,
     });
     renderRoute(`/candidate/offers/${OID}`);
-    expect(await screen.findByRole('button', { name: 'Accept 🍓 5,000 Berry' })).toBeEnabled();
+    expect(await screen.findByRole('button', { name: 'Accept 5,000 Berry' })).toBeEnabled();
     expect(screen.queryByRole('button', { name: 'Counter' })).not.toBeInTheDocument();
     expect(screen.getByRole('button', { name: 'Decline' })).toBeInTheDocument();
     expect(
       screen.getByText(/reached its limit of 12 rounds, so you can’t counter any more/),
-    ).toHaveTextContent('accept 🍓 5,000 Berry or decline.');
+    ).toHaveTextContent('accept 5,000 Berry or decline.');
   });
 
   it('asks the founder to confirm before withdrawing, and sends an empty body', async () => {

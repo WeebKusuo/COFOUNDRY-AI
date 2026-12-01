@@ -60,7 +60,7 @@ function EmailRequestForm({
     }
   };
   return (
-    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
+    <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
       <TextField
         label="Email"
         type="email"
@@ -85,7 +85,7 @@ function EmailRequestForm({
           live
         />
       ) : null}
-      <Button type="submit" loading={send.isPending}>
+      <Button type="submit" size="lg" loading={send.isPending}>
         {submitLabel}
       </Button>
     </form>
@@ -160,7 +160,7 @@ export function VerifyEmailPage() {
         <Alert tone="danger" title="Verification failed" live>
           {verify.error instanceof ApiError ? verify.error.message : 'Try again in a moment.'}
         </Alert>
-        <Button variant="secondary" onClick={() => verify.mutate({ token })}>
+        <Button variant="secondary" className="self-start" onClick={() => verify.mutate({ token })}>
           Try again
         </Button>
       </>
@@ -178,7 +178,7 @@ export function VerifyEmailPage() {
         </p>
       }
     >
-      <div className="mt-6 flex flex-col gap-4">{body}</div>
+      <div className="mt-8 flex flex-col gap-5">{body}</div>
     </AuthLayout>
   );
 }
@@ -198,7 +198,7 @@ export function ForgotPasswordPage() {
         </>
       }
     >
-      <div className="mt-6">
+      <div className="mt-8">
         <EmailRequestForm
           submitLabel="Send reset link"
           sentText="The link works once and expires in 30 minutes. Check your spam folder too."
@@ -250,7 +250,7 @@ export function ResetPasswordPage() {
         </p>
       }
     >
-      <div className="mt-6 flex flex-col gap-4">
+      <div className="mt-8 flex flex-col gap-5">
         {linkUnusable ? (
           <>
             <Alert
@@ -260,7 +260,7 @@ export function ResetPasswordPage() {
             >
               Reset links work once and expire after 30 minutes.
             </Alert>
-            <ButtonLink to="/forgot-password" variant="secondary">
+            <ButtonLink to="/forgot-password" variant="secondary" className="self-start">
               Request a new link
             </ButtonLink>
           </>

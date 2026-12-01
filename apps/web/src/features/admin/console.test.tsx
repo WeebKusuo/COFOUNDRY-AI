@@ -351,7 +351,7 @@ describe('admin payments console', () => {
     expect(
       within(reconCard).getByText('Refund failed — needs an administrator'),
     ).toBeInTheDocument();
-    expect(reconCard).toHaveTextContent('largest adjustment 🍓 10,000 Berry');
+    expect(reconCard).toHaveTextContent('largest adjustment 10,000 Berry');
     await userEvent.click(
       within(reconCard).getByRole('button', { name: 'Run reconciliation now' }),
     );
@@ -359,7 +359,7 @@ describe('admin payments console', () => {
 
     const form = screen.getByRole('region', { name: 'Adjust Berry' });
     expect(form).toHaveTextContent('The user is emailed about every adjustment');
-    expect(within(form).getByText(/At most 🍓 10,000 Berry per adjustment/)).toBeInTheDocument();
+    expect(within(form).getByText(/At most 10,000 Berry per adjustment/)).toBeInTheDocument();
     await userEvent.type(within(form).getByLabelText(/User id/), USER);
     await userEvent.type(within(form).getByLabelText(/Amount/), '20000');
     await userEvent.type(within(form).getByLabelText(/Reason/), 'Goodwill credit');
@@ -397,12 +397,12 @@ describe('admin payments console', () => {
     const reconCard = await screen.findByRole('region', { name: 'Reconciliation' });
     expect(await within(reconCard).findByText('Review recent adjustments')).toBeInTheDocument();
     expect(within(reconCard).getByText('Last 24 hours').parentElement).toHaveTextContent(
-      '2 · 🍓 1,500 Berry',
+      '2 · 1,500 Berry',
     );
     expect(within(reconCard).getByText('Last 7 days').parentElement).toHaveTextContent(
-      '5 · 🍓 4,200 Berry',
+      '5 · 4,200 Berry',
     );
-    expect(reconCard).toHaveTextContent('🍓 25,000 Berry');
+    expect(reconCard).toHaveTextContent('25,000 Berry');
   });
 
   it('shows no review flag when nothing was adjusted in the last day', async () => {

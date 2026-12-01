@@ -15,15 +15,8 @@ import {
   type InterviewReportView,
   type QuestionEvaluationView,
 } from '@cofoundry/shared';
-import {
-  Alert,
-  Badge,
-  Button,
-  Card,
-  CardHeader,
-  LoadingState,
-  ErrorState,
-} from '../../components/ui';
+import { Alert, Badge, Button, LoadingState, ErrorState } from '../../components/ui';
+import { cn } from '../../lib/cn';
 import { useReport, useRetryEvaluation } from './api';
 import {
   EvidenceStrengthBadge,
@@ -39,7 +32,9 @@ import {
   ReviewProvider,
   ReviewShortcut,
 } from './HumanReview';
+import { Section, TABLE_WRAP, TD, TH } from './Section';
 
+/** A score figure under a hairline: label, the number in tabular mono, then its note. */
 function ScoreTile({
   label,
   score,
@@ -52,11 +47,9 @@ function ScoreTile({
   children?: ReactNode;
 }) {
   return (
-    <div className="rounded-sm border border-line bg-surface p-4">
+    <div className="flex min-w-0 flex-col border-t border-line pt-4">
       <p className="label-mono text-ink-muted">{label}</p>
-      <p className="mt-2 text-3xl font-semibold tracking-[-0.03em] tabular-nums text-ink">
-        {formatScore(score)}
-      </p>
+      <p className="tabular mt-2 font-mono text-3xl font-medium text-ink">{formatScore(score)}</p>
       {note ? <p className="mt-1 text-xs text-ink-muted">{note}</p> : null}
       {children}
     </div>
@@ -75,6 +68,7 @@ function OriginalTranscript({ original }: { original: string }) {
       <Button
         variant="ghost"
         size="sm"
+        className="-ml-3"
         aria-expanded={open}
         aria-controls={id}
         onClick={() => setOpen((o) => !o)}
@@ -90,7 +84,7 @@ function OriginalTranscript({ original }: { original: string }) {
             </p>
             <blockquote
               aria-label="Original transcript"
-              className="mt-1 whitespace-pre-line border-l-2 border-dashed border-line pl-3 text-sm text-ink-muted"
+              className="mt-2 whitespace-pre-line border-l-2 border-dashed border-line-strong pl-4 text-sm text-ink-muted"
             >
               {original}
             </blockquote>
@@ -105,8 +99,8 @@ function TextList({ title, items }: { title: string; items: string[] }) {
   if (items.length === 0) return null;
   return (
     <div>
-      <p className="text-sm font-medium text-ink">{title}</p>
-      <ul className="mt-1 list-disc pl-5 text-sm text-ink-muted">
+      <p className="text-sm font-semibold text-ink">{title}</p>
+      <ul className="mt-1.5 flex list-disc flex-col gap-1 pl-5 text-sm text-ink-muted marker:text-ink-faint">
         {items.map((s) => (
           <li key={s}>{s}</li>
         ))}
@@ -124,48 +118,50 @@ function Dimensions({
 }) {
   if (!dims) return null;
   return (
-    <table className="w-full text-left text-sm">
-      <thead>
-        <tr className="text-ink-muted">
-          <th scope="col" className="py-1 pr-3 font-medium">
-            Dimension
-          </th>
-          <th scope="col" className="py-1 pr-3 font-medium">
-            Level (0–4)
-          </th>
-          <th scope="col" className="py-1 font-medium">
-            Evidence and rationale
-          </th>
-        </tr>
-      </thead>
-      <tbody>
-        {Object.entries(rubric).map(([key, def]) => {
-          const j = dims[key];
-          return (
-            <tr key={key} className="border-t border-line align-top">
-              <th scope="row" className="py-2 pr-3 font-medium text-ink">
-                {def.label}
-              </th>
-              <td className="py-2 pr-3 tabular-nums">
-                {j?.level === null || j === undefined ? (
-                  <span className="text-ink-muted">Insufficient evidence</span>
-                ) : (
-                  j.level
-                )}
-              </td>
-              <td className="py-2 text-ink-muted">
-                {j?.evidence.map((e) => (
-                  <q key={e} className="block text-ink">
-                    {e}
-                  </q>
-                ))}
-                {j?.rationale ? <span className="block">{j.rationale}</span> : null}
-              </td>
-            </tr>
-          );
-        })}
-      </tbody>
-    </table>
+    <div className={TABLE_WRAP}>
+      <table className="w-full text-left text-sm">
+        <thead className="bg-surface-sunk">
+          <tr>
+            <th scope="col" className={TH}>
+              Dimension
+            </th>
+            <th scope="col" className={cn(TH, 'text-right whitespace-nowrap')}>
+              Level (0–4)
+            </th>
+            <th scope="col" className={TH}>
+              Evidence and rationale
+            </th>
+          </tr>
+        </thead>
+        <tbody>
+          {Object.entries(rubric).map(([key, def]) => {
+            const j = dims[key];
+            return (
+              <tr key={key} className="border-t border-line">
+                <th scope="row" className={cn(TD, 'font-medium text-ink')}>
+                  {def.label}
+                </th>
+                <td className={cn(TD, 'tabular text-right font-mono text-ink')}>
+                  {j?.level === null || j === undefined ? (
+                    <span className="font-sans text-ink-muted">Insufficient evidence</span>
+                  ) : (
+                    j.level
+                  )}
+                </td>
+                <td className={cn(TD, 'text-ink-muted')}>
+                  {j?.evidence.map((e) => (
+                    <q key={e} className="block text-ink">
+                      {e}
+                    </q>
+                  ))}
+                  {j?.rationale ? <span className="mt-1 block">{j.rationale}</span> : null}
+                </td>
+              </tr>
+            );
+          })}
+        </tbody>
+      </table>
+    </div>
   );
 }
 
@@ -192,29 +188,29 @@ function AnswerFindings({ q }: { q: QuestionEvaluationView }) {
   if (q.strengths.length === 0 && q.gaps.length === 0) return null;
   const excluded = q.status === 'not_assessed';
   return (
-    <div className="mt-3 flex flex-col gap-2">
+    <div className="mt-4 flex flex-col gap-2">
       {excluded ? (
         <p className="text-sm text-ink-muted">
           Findings for reference only — this answer is not counted in any score.
         </p>
       ) : null}
-      <div className="grid gap-3 md:grid-cols-2">
+      <div className="grid gap-4 md:grid-cols-2">
         {q.strengths.length ? (
           <div>
-            <p className="text-sm font-medium text-ink">Strengths in this answer</p>
-            <ul className="mt-1 flex flex-col gap-1.5 text-sm">
+            <p className="text-sm font-semibold text-ink">Strengths in this answer</p>
+            <ul className="mt-1.5 flex flex-col gap-1.5 text-sm">
               {q.strengths.map((s, i) => (
                 <li key={`${s.point}-${i}`} className="flex gap-2">
                   <CheckCircle2
                     className="mt-0.5 size-4 shrink-0 text-success"
                     aria-hidden="true"
                   />
-                  <span>
+                  <span className="text-ink">
                     {s.point}
                     {s.evidence ? (
                       <>
                         {' '}
-                        — <q>{s.evidence}</q>
+                        — <q className="text-ink-muted">{s.evidence}</q>
                       </>
                     ) : null}
                   </span>
@@ -225,12 +221,12 @@ function AnswerFindings({ q }: { q: QuestionEvaluationView }) {
         ) : null}
         {q.gaps.length ? (
           <div>
-            <p className="text-sm font-medium text-ink">Gaps in this answer</p>
-            <ul className="mt-1 flex flex-col gap-1.5 text-sm">
+            <p className="text-sm font-semibold text-ink">Gaps in this answer</p>
+            <ul className="mt-1.5 flex flex-col gap-1.5 text-sm">
               {q.gaps.map((g, i) => (
                 <li key={`${g.point}-${i}`} className="flex gap-2">
                   <GapIcon kind={g.kind} />
-                  <span>
+                  <span className="text-ink">
                     {g.point} <span className="text-ink-muted">({gapKindText(g.kind)})</span>
                   </span>
                 </li>
@@ -247,8 +243,8 @@ function ConceptList({ title, items }: { title: string; items: string[] }) {
   if (items.length === 0) return null;
   return (
     <div>
-      <p className="text-sm font-medium text-ink">{title}</p>
-      <ul className="mt-1 flex flex-wrap gap-1.5" aria-label={title}>
+      <p className="text-sm font-semibold text-ink">{title}</p>
+      <ul className="mt-1.5 flex flex-wrap gap-1.5" aria-label={title}>
         {items.map((c) => (
           <li key={c}>
             <Badge>{c}</Badge>
@@ -262,14 +258,12 @@ function ConceptList({ title, items }: { title: string; items: string[] }) {
 function QuestionCard({ q, n }: { q: QuestionEvaluationView; n: number }) {
   const [open, setOpen] = useState(false);
   return (
-    <li id={questionAnchor(q.index)} className="scroll-mt-24">
-      <Card as="article" aria-label={`Question ${n}`}>
-        <div className="flex flex-wrap items-start justify-between gap-3">
+    <li id={questionAnchor(q.index)} className="scroll-mt-24 py-6">
+      <article aria-label={`Question ${n}`}>
+        <div className="flex items-start justify-between gap-4">
           <div className="min-w-0">
             <div className="flex flex-wrap gap-2">
-              {q.questionType ? (
-                <Badge tone="info">{QUESTION_TYPE_LABELS[q.questionType]}</Badge>
-              ) : null}
+              {q.questionType ? <Badge>{QUESTION_TYPE_LABELS[q.questionType]}</Badge> : null}
               {q.intent && q.intent !== 'new_topic' ? (
                 <Badge>{TURN_INTENT_LABELS[q.intent]}</Badge>
               ) : null}
@@ -287,7 +281,7 @@ function QuestionCard({ q, n }: { q: QuestionEvaluationView; n: number }) {
                 <Badge tone="caution">High evaluator uncertainty</Badge>
               ) : null}
             </div>
-            <h3 className="mt-2 font-semibold text-ink">
+            <h3 className="mt-3 text-base font-semibold text-ink">
               {n}. {q.prompt}
             </h3>
             {q.resumeEvidence ? (
@@ -297,14 +291,14 @@ function QuestionCard({ q, n }: { q: QuestionEvaluationView; n: number }) {
             ) : null}
           </div>
           <p
-            className="text-xl font-bold tabular-nums text-ink"
+            className="tabular shrink-0 font-mono text-xl font-medium text-ink"
             aria-label={`Score ${formatScore(q.score)}`}
           >
             {q.status === 'skipped' ? 'Skipped · 0' : formatScore(q.score)}
           </p>
         </div>
         {q.answer && !q.answer.skipped ? (
-          <blockquote className="mt-3 whitespace-pre-line border-l-2 border-line-strong pl-3 text-sm text-ink">
+          <blockquote className="mt-4 whitespace-pre-line border-l-2 border-line-strong pl-4 text-[0.9375rem] text-ink">
             {q.answer.text}
           </blockquote>
         ) : null}
@@ -315,11 +309,11 @@ function QuestionCard({ q, n }: { q: QuestionEvaluationView; n: number }) {
           <OriginalTranscript original={q.answer.transcriptOriginal} />
         ) : null}
         {q.status === 'not_assessed' ? (
-          <p className="mt-2 text-sm text-caution">Not assessed: {q.notAssessedReason}</p>
+          <p className="mt-3 text-sm text-caution">Not assessed: {q.notAssessedReason}</p>
         ) : null}
         {q.status === 'evaluated' || q.status === 'not_assessed' ? <AnswerFindings q={q} /> : null}
         {q.status === 'not_assessed' ? (
-          <div className="mt-2 flex flex-col gap-2">
+          <div className="mt-3 flex flex-col gap-3">
             <ConceptList title="Concepts demonstrated" items={q.conceptsDemonstrated} />
             <ConceptList title="Concepts missing" items={q.conceptsMissing} />
           </div>
@@ -329,21 +323,21 @@ function QuestionCard({ q, n }: { q: QuestionEvaluationView; n: number }) {
             <Button
               variant="ghost"
               size="sm"
-              className="mt-2"
+              className="mt-3 -ml-3"
               aria-expanded={open}
               onClick={() => setOpen((o) => !o)}
             >
               {open ? 'Hide evaluation' : 'Show evaluation'}
             </Button>
             {open ? (
-              <div className="mt-3 flex flex-col gap-3">
+              <div className="mt-3 flex flex-col gap-4">
                 <Dimensions dims={q.dimensions} rubric={TECHNICAL_RUBRIC} />
                 <ConceptList title="Concepts demonstrated" items={q.conceptsDemonstrated} />
                 <ConceptList title="Concepts missing" items={q.conceptsMissing} />
                 {q.incorrectStatements.length ? (
                   <div>
-                    <p className="text-sm font-medium text-ink">Incorrect statements</p>
-                    <ul className="list-disc pl-5 text-sm text-ink-muted">
+                    <p className="text-sm font-semibold text-ink">Incorrect statements</p>
+                    <ul className="mt-1.5 flex list-disc flex-col gap-1 pl-5 text-sm text-ink-muted marker:text-ink-faint">
                       {q.incorrectStatements.map((s) => (
                         <li key={s.quote}>
                           <q>{s.quote}</q> — {s.issue}
@@ -358,7 +352,7 @@ function QuestionCard({ q, n }: { q: QuestionEvaluationView; n: number }) {
                   </p>
                 ) : null}
                 {q.provenance ? (
-                  <p className="text-xs text-ink-faint">
+                  <p className="font-mono text-xs text-ink-faint">
                     {q.provenance.provider} · {q.provenance.model} · {q.provenance.promptVersion}
                   </p>
                 ) : null}
@@ -367,7 +361,7 @@ function QuestionCard({ q, n }: { q: QuestionEvaluationView; n: number }) {
           </>
         ) : null}
         <QuestionFlagControl questionIndex={q.index} />
-      </Card>
+      </article>
     </li>
   );
 }
@@ -394,50 +388,61 @@ export function ReportView({
   );
 }
 
+/** Label/value rows of a small two-column table (competency breakdown). */
+const ROW = 'border-t border-line last:border-b';
+
 function ReportBody({ r }: { r: InterviewReportView }) {
   const numbers = questionNumbers(r);
   return (
-    <div className="flex flex-col gap-6">
-      <Alert tone="info" title="Supports human review — not a hiring decision">
-        {r.notice}
-      </Alert>
-      <ReviewShortcut />
-      {r.quarantine ? (
-        <Alert tone="caution" title="Under moderator review">
-          {r.quarantine.notice}
+    <div className="flex min-w-0 flex-col gap-10">
+      <div className="flex max-w-3xl flex-col gap-4">
+        {/* Shared context both participants read: violet, not a status colour. */}
+        <Alert tone="violet" title="Supports human review — not a hiring decision">
+          {r.notice}
         </Alert>
-      ) : null}
-      {r.openCorrections ? (
-        <Alert tone="caution" title="Correction requested">
-          The candidate has an open correction request about this report. It has not been reviewed
-          yet and does not change any score; consider it before deciding.
-        </Alert>
-      ) : null}
+        <ReviewShortcut />
+        {r.quarantine ? (
+          <Alert tone="caution" title="Under moderator review">
+            {r.quarantine.notice}
+          </Alert>
+        ) : null}
+        {r.openCorrections ? (
+          <Alert tone="caution" title="Correction requested">
+            The candidate has an open correction request about this report. It has not been reviewed
+            yet and does not change any score; consider it before deciding.
+          </Alert>
+        ) : null}
+      </div>
       {r.corrections && r.corrections.length > 0 ? (
-        <Card as="section" aria-labelledby="corrections-heading">
-          <CardHeader
-            title={<span id="corrections-heading">Moderator corrections</span>}
-            description="Attributed display corrections. The original answers and scores are unchanged."
-          />
-          <ul className="flex flex-col gap-2 text-sm">
+        <Section
+          id="corrections-heading"
+          title="Moderator corrections"
+          description="Attributed display corrections. The original answers and scores are unchanged."
+        >
+          <ul className="flex max-w-3xl flex-col divide-y divide-line border-y border-line text-sm">
             {r.corrections.map((c) => (
-              <li key={c.caseId} className="rounded-lg bg-surface-sunk p-3 text-ink">
+              <li key={c.caseId} className="py-3 text-ink">
                 <p>{c.text}</p>
                 <p className="mt-1 text-xs text-ink-muted">
-                  {c.by} · {new Date(c.at).toLocaleDateString()}
+                  {c.by} ·{' '}
+                  <span className="tabular font-mono">{new Date(c.at).toLocaleDateString()}</span>
                 </p>
               </li>
             ))}
           </ul>
-        </Card>
+        </Section>
       ) : null}
-      <Card as="section" aria-labelledby="summary-heading">
-        <CardHeader
-          title={<span id="summary-heading">Summary</span>}
-          description={`Rubric ${r.rubricVersion} · report version ${r.reportVersion}`}
-        />
-        <p className="text-ink">{r.summary}</p>
-        <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+      <Section
+        id="summary-heading"
+        title="Summary"
+        description={
+          <span className="tabular font-mono text-xs text-ink-faint">
+            {`Rubric ${r.rubricVersion} · report version ${r.reportVersion}`}
+          </span>
+        }
+      >
+        <p className="max-w-3xl text-[0.9375rem] leading-relaxed text-ink">{r.summary}</p>
+        <div className="grid gap-x-8 gap-y-6 sm:grid-cols-2 lg:grid-cols-4">
           <ScoreTile
             label="Overall technical assessment"
             score={r.overall.score}
@@ -470,37 +475,41 @@ function ReportBody({ r }: { r: InterviewReportView }) {
             note="Never part of the technical assessment"
           />
         </div>
-      </Card>
+      </Section>
 
       <ReliabilityPanel report={r} />
 
-      <Card as="section" aria-labelledby="competency-heading">
-        <CardHeader title={<span id="competency-heading">Technical competency breakdown</span>} />
-        <div className="grid gap-6 md:grid-cols-2">
-          <table className="text-sm">
-            <caption className="mb-2 text-left font-medium text-ink">By question type</caption>
+      <Section id="competency-heading" title="Technical competency breakdown">
+        <div className="grid gap-x-10 gap-y-8 md:grid-cols-2">
+          <table className="w-full self-start text-sm">
+            <caption className="mb-2 text-left text-sm font-semibold text-ink">
+              By question type
+            </caption>
             <tbody>
               {r.technical.byType.map((t) => (
-                <tr key={t.questionType} className="border-t border-line">
-                  <th scope="row" className="py-1.5 pr-3 text-left font-normal text-ink">
-                    {QUESTION_TYPE_LABELS[t.questionType]} ({t.count})
+                <tr key={t.questionType} className={ROW}>
+                  <th scope="row" className="py-2.5 pr-3 text-left font-normal text-ink">
+                    {QUESTION_TYPE_LABELS[t.questionType]}{' '}
+                    <span className="tabular font-mono text-ink-faint">({t.count})</span>
                   </th>
-                  <td className="py-1.5 text-right tabular-nums">{formatScore(t.score)}</td>
+                  <td className="tabular py-2.5 text-right font-mono text-ink">
+                    {formatScore(t.score)}
+                  </td>
                 </tr>
               ))}
             </tbody>
           </table>
-          <table className="text-sm">
-            <caption className="mb-2 text-left font-medium text-ink">
+          <table className="w-full self-start text-sm">
+            <caption className="mb-2 text-left text-sm font-semibold text-ink">
               Mean level by dimension (0–4)
             </caption>
             <tbody>
               {r.technical.byDimension.map((d) => (
-                <tr key={d.dimension} className="border-t border-line">
-                  <th scope="row" className="py-1.5 pr-3 text-left font-normal text-ink">
+                <tr key={d.dimension} className={ROW}>
+                  <th scope="row" className="py-2.5 pr-3 text-left font-normal text-ink">
                     {TECHNICAL_RUBRIC[d.dimension].label}
                   </th>
-                  <td className="py-1.5 text-right tabular-nums">
+                  <td className="tabular py-2.5 text-right font-mono text-ink">
                     {d.meanLevel === null ? '—' : d.meanLevel.toFixed(2)}
                   </td>
                 </tr>
@@ -508,46 +517,44 @@ function ReportBody({ r }: { r: InterviewReportView }) {
             </tbody>
           </table>
         </div>
-        <p className="mt-4 text-sm text-ink-muted">
+        <p className="max-w-3xl text-sm text-ink-muted">
           Resume and project understanding: {r.resumeUnderstanding.projectQuestions} project
           question(s), mean {formatScore(r.resumeUnderstanding.meanScore)}.
         </p>
-      </Card>
+      </Section>
 
       <SkillBreakdownPanel report={r} />
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <Card as="section" aria-labelledby="strengths-heading">
-          <CardHeader title={<span id="strengths-heading">Evidence-backed strengths</span>} />
+      <div className="grid gap-x-10 gap-y-10 border-t border-line pt-8 md:grid-cols-2">
+        <Section id="strengths-heading" rule={false} title="Evidence-backed strengths">
           {r.strengths.length === 0 ? (
             <p className="text-sm text-ink-muted">No strengths with quoted evidence.</p>
           ) : (
-            <ul className="flex flex-col gap-2 text-sm">
+            <ul className="flex flex-col gap-3 text-sm">
               {r.strengths.map((s, i) => (
                 <li key={i} className="flex gap-2">
                   <CheckCircle2
                     className="mt-0.5 size-4 shrink-0 text-success"
                     aria-hidden="true"
                   />
-                  <span>
-                    {s.point} — <q>{s.evidence}</q>{' '}
+                  <span className="text-ink">
+                    {s.point} — <q className="text-ink-muted">{s.evidence}</q>{' '}
                     <QuestionLink index={s.questionIndex} numbers={numbers} />
                   </span>
                 </li>
               ))}
             </ul>
           )}
-        </Card>
-        <Card as="section" aria-labelledby="gaps-heading">
-          <CardHeader title={<span id="gaps-heading">Knowledge gaps</span>} />
+        </Section>
+        <Section id="gaps-heading" rule={false} title="Knowledge gaps">
           {r.knowledgeGaps.length === 0 ? (
             <p className="text-sm text-ink-muted">None recorded.</p>
           ) : (
-            <ul className="flex flex-col gap-2 text-sm">
+            <ul className="flex flex-col gap-3 text-sm">
               {r.knowledgeGaps.map((g, i) => (
                 <li key={i} className="flex gap-2">
                   <GapIcon kind={g.kind} />
-                  <span>
+                  <span className="text-ink">
                     {g.point} <span className="text-ink-muted">({gapKindText(g.kind)})</span>{' '}
                     <QuestionLink index={g.questionIndex} numbers={numbers} />
                   </span>
@@ -555,14 +562,17 @@ function ReportBody({ r }: { r: InterviewReportView }) {
               ))}
             </ul>
           )}
-        </Card>
+        </Section>
       </div>
 
-      <section aria-labelledby="questions-heading" className="flex flex-col gap-3">
-        <h2 id="questions-heading" className="label-mono border-b border-line pb-2 text-ink">
+      <section
+        aria-labelledby="questions-heading"
+        className="flex flex-col gap-2 border-t border-line pt-8"
+      >
+        <h2 id="questions-heading" className="text-lg font-semibold text-ink">
           Question-by-question evaluation
         </h2>
-        <ol className="flex flex-col gap-3">
+        <ol className="flex max-w-3xl flex-col divide-y divide-line">
           {r.questions.map((q, i) => (
             <QuestionCard key={q.index} q={q} n={i + 1} />
           ))}
@@ -571,14 +581,16 @@ function ReportBody({ r }: { r: InterviewReportView }) {
 
       <HumanReviewPanel />
 
-      <Card as="section" aria-labelledby="comm-heading">
-        <CardHeader
-          title={<span id="comm-heading">English communication feedback</span>}
-          description={r.communication.notice}
-        />
+      <Section
+        id="comm-heading"
+        title="English communication feedback"
+        description={r.communication.notice}
+      >
         {r.communication.status === 'evaluated' ? (
-          <div className="flex flex-col gap-3">
-            <p className="text-ink">{r.communication.overallFeedback}</p>
+          <div className="flex max-w-3xl flex-col gap-4">
+            <p className="text-[0.9375rem] leading-relaxed text-ink">
+              {r.communication.overallFeedback}
+            </p>
             <Dimensions dims={r.communication.dimensions} rubric={COMMUNICATION_RUBRIC} />
             <TextList title="What worked well" items={r.communication.strengths} />
             <TextList title="Suggestions" items={r.communication.suggestions} />
@@ -586,134 +598,144 @@ function ReportBody({ r }: { r: InterviewReportView }) {
         ) : (
           <p className="text-sm text-ink-muted">{r.communication.notAssessedReason}</p>
         )}
-      </Card>
+      </Section>
 
       {r.coding ? (
-        <Card as="section" aria-labelledby="coding-heading">
-          <CardHeader
-            title={<span id="coding-heading">Coding task: {r.coding.task.title}</span>}
-            description={`${CODING_TASK_KIND_LABELS[r.coding.task.kind]} · ${r.coding.task.selectionReason}`}
-          />
-          <p className="text-sm text-ink">{r.coding.task.prompt}</p>
-          {r.coding.execution.status !== 'executed' ? (
-            <Alert tone="caution" title="Tests did not run" className="mt-3">
-              {r.coding.execution.message ?? 'No solution was executed.'}
-            </Alert>
-          ) : null}
-          {r.coding.execution.diagnostics ? (
-            <details className="mt-3" open={r.coding.execution.compileError}>
-              <summary className="cursor-pointer text-sm font-medium text-ink">
-                {r.coding.execution.compileError
-                  ? 'Compiler output'
-                  : 'Execution diagnostics (from the test runner)'}
-              </summary>
-              <pre className="mt-2 max-h-64 overflow-auto rounded-lg bg-surface-sunk p-3 text-xs whitespace-pre-wrap">
-                <code>{r.coding.execution.diagnostics}</code>
-              </pre>
-            </details>
-          ) : null}
-          {r.coding.tests.length ? (
-            <ul className="mt-3 grid gap-1 text-sm sm:grid-cols-2">
-              {r.coding.tests.map((t) => (
-                <li key={`${t.category}-${t.name}`} className="flex items-center gap-2">
-                  {t.outcome === 'passed' ? (
-                    <CheckCircle2 className="size-4 text-success" aria-hidden="true" />
-                  ) : (
-                    <AlertTriangle className="size-4 text-danger" aria-hidden="true" />
-                  )}
-                  <span>
-                    {t.name}{' '}
-                    <span className="text-ink-muted">
-                      ({t.category}, {t.outcome})
+        <Section
+          id="coding-heading"
+          title={<>Coding task: {r.coding.task.title}</>}
+          description={`${CODING_TASK_KIND_LABELS[r.coding.task.kind]} · ${r.coding.task.selectionReason}`}
+        >
+          <div className="flex max-w-3xl flex-col gap-5">
+            <p className="text-sm text-ink">{r.coding.task.prompt}</p>
+            {r.coding.execution.status !== 'executed' ? (
+              <Alert tone="caution" title="Tests did not run">
+                {r.coding.execution.message ?? 'No solution was executed.'}
+              </Alert>
+            ) : null}
+            {r.coding.execution.diagnostics ? (
+              <details open={r.coding.execution.compileError}>
+                <summary className="cursor-pointer rounded-sm text-sm font-semibold text-ink">
+                  {r.coding.execution.compileError
+                    ? 'Compiler output'
+                    : 'Execution diagnostics (from the test runner)'}
+                </summary>
+                <pre className="mt-2 max-h-64 overflow-auto rounded-lg border border-line bg-surface-sunk p-3 font-mono text-xs whitespace-pre-wrap text-ink">
+                  <code>{r.coding.execution.diagnostics}</code>
+                </pre>
+              </details>
+            ) : null}
+            {r.coding.tests.length ? (
+              <ul className="grid gap-x-6 gap-y-1.5 text-sm sm:grid-cols-2">
+                {r.coding.tests.map((t) => (
+                  <li key={`${t.category}-${t.name}`} className="flex items-start gap-2">
+                    {t.outcome === 'passed' ? (
+                      <CheckCircle2
+                        className="mt-0.5 size-4 shrink-0 text-success"
+                        aria-hidden="true"
+                      />
+                    ) : (
+                      <AlertTriangle
+                        className="mt-0.5 size-4 shrink-0 text-danger"
+                        aria-hidden="true"
+                      />
+                    )}
+                    <span className="min-w-0 text-ink">
+                      {t.name}{' '}
+                      <span className="text-ink-muted">
+                        ({t.category}, {t.outcome})
+                      </span>
                     </span>
-                  </span>
-                </li>
-              ))}
-            </ul>
-          ) : null}
-          <div className="mt-3 grid gap-3 sm:grid-cols-3">
-            <ScoreTile label="Functional tests" score={r.coding.functionalScore} />
-            <ScoreTile label="Performance check" score={r.coding.efficiencyScore} />
-            <ScoreTile label="Code review (AI)" score={r.coding.qualityScore} />
-          </div>
-          {r.coding.submission ? (
-            <details className="mt-4">
-              <summary className="cursor-pointer text-sm font-medium text-ink">
-                Submitted solution ({CODE_LANGUAGE_LABELS[r.coding.submission.language]}
-                {r.coding.submission.autoSubmitted ? ', auto-submitted at the deadline' : ''})
-              </summary>
-              <pre className="mt-2 max-h-96 overflow-auto rounded-lg bg-surface-sunk p-3 text-xs">
-                <code>{r.coding.submission.code}</code>
-              </pre>
-              {r.coding.submission.explanation ? (
-                <p className="mt-2 text-sm text-ink">
-                  Explanation: {r.coding.submission.explanation}
-                </p>
-              ) : null}
-            </details>
-          ) : null}
-          {r.coding.review.status === 'evaluated' ? (
-            <div className="mt-4 flex flex-col gap-3">
-              <p className="text-ink">{r.coding.review.summary}</p>
-              <Dimensions dims={r.coding.review.dimensions} rubric={CODE_REVIEW_RUBRIC} />
-              {r.coding.review.issues.length ? (
-                <div>
-                  <p className="text-sm font-medium text-ink">Code review comments</p>
-                  <ul className="mt-1 list-disc pl-5 text-sm text-ink-muted">
-                    {r.coding.review.issues.map((issue, i) => (
-                      <li key={`${issue.line ?? 'none'}-${i}`}>
-                        {issue.line !== null ? (
-                          <span className="font-medium text-ink">Line {issue.line}: </span>
-                        ) : null}
-                        {issue.comment}
-                      </li>
-                    ))}
-                  </ul>
-                </div>
-              ) : null}
-              {r.coding.review.explanationFeedback ? (
-                <div>
-                  <p className="text-sm font-medium text-ink">Feedback on the explanation</p>
-                  <p className="mt-1 text-sm text-ink">{r.coding.review.explanationFeedback}</p>
-                </div>
-              ) : null}
-              <TextList title="Suggested improvements" items={r.coding.review.improvements} />
+                  </li>
+                ))}
+              </ul>
+            ) : null}
+            <div className="grid gap-x-8 gap-y-6 sm:grid-cols-3">
+              <ScoreTile label="Functional tests" score={r.coding.functionalScore} />
+              <ScoreTile label="Performance check" score={r.coding.efficiencyScore} />
+              <ScoreTile label="Code review (AI)" score={r.coding.qualityScore} />
             </div>
-          ) : r.coding.review.notAssessedReason ? (
-            <p className="mt-4 text-sm text-ink-muted">
-              Code review not assessed: {r.coding.review.notAssessedReason}
-            </p>
-          ) : null}
-        </Card>
+            {r.coding.submission ? (
+              <details>
+                <summary className="cursor-pointer rounded-sm text-sm font-semibold text-ink">
+                  Submitted solution ({CODE_LANGUAGE_LABELS[r.coding.submission.language]}
+                  {r.coding.submission.autoSubmitted ? ', auto-submitted at the deadline' : ''})
+                </summary>
+                <pre className="mt-2 max-h-96 overflow-auto rounded-lg border border-line bg-surface-sunk p-3 font-mono text-xs text-ink">
+                  <code>{r.coding.submission.code}</code>
+                </pre>
+                {r.coding.submission.explanation ? (
+                  <p className="mt-3 text-sm text-ink">
+                    Explanation: {r.coding.submission.explanation}
+                  </p>
+                ) : null}
+              </details>
+            ) : null}
+            {r.coding.review.status === 'evaluated' ? (
+              <div className="flex flex-col gap-4">
+                <p className="text-[0.9375rem] leading-relaxed text-ink">
+                  {r.coding.review.summary}
+                </p>
+                <Dimensions dims={r.coding.review.dimensions} rubric={CODE_REVIEW_RUBRIC} />
+                {r.coding.review.issues.length ? (
+                  <div>
+                    <p className="text-sm font-semibold text-ink">Code review comments</p>
+                    <ul className="mt-1.5 flex list-disc flex-col gap-1 pl-5 text-sm text-ink-muted marker:text-ink-faint">
+                      {r.coding.review.issues.map((issue, i) => (
+                        <li key={`${issue.line ?? 'none'}-${i}`}>
+                          {issue.line !== null ? (
+                            <span className="font-medium text-ink">
+                              Line <span className="tabular font-mono">{issue.line}</span>:{' '}
+                            </span>
+                          ) : null}
+                          {issue.comment}
+                        </li>
+                      ))}
+                    </ul>
+                  </div>
+                ) : null}
+                {r.coding.review.explanationFeedback ? (
+                  <div>
+                    <p className="text-sm font-semibold text-ink">Feedback on the explanation</p>
+                    <p className="mt-1.5 text-sm text-ink">{r.coding.review.explanationFeedback}</p>
+                  </div>
+                ) : null}
+                <TextList title="Suggested improvements" items={r.coding.review.improvements} />
+              </div>
+            ) : r.coding.review.notAssessedReason ? (
+              <p className="text-sm text-ink-muted">
+                Code review not assessed: {r.coding.review.notAssessedReason}
+              </p>
+            ) : null}
+          </div>
+        </Section>
       ) : null}
 
-      <Card as="section" aria-labelledby="method-heading">
-        <CardHeader title={<span id="method-heading">Scoring methodology</span>} />
-        <ul className="list-disc pl-5 text-sm text-ink-muted">
+      <Section id="method-heading" title="Scoring methodology">
+        <ul className="flex max-w-3xl list-disc flex-col gap-1.5 pl-5 text-sm text-ink-muted marker:text-ink-faint">
           {r.methodology.explanation.map((e) => (
             <li key={e}>{e}</li>
           ))}
         </ul>
-      </Card>
+      </Section>
 
-      <Card as="section" aria-labelledby="limits-heading">
-        <CardHeader
-          title={
-            <span id="limits-heading">Limitations, uncertainty and review recommendations</span>
-          }
-        />
-        <ul className="list-disc pl-5 text-sm text-ink">
-          {r.limitations.map((l) => (
-            <li key={l}>{l}</li>
-          ))}
-        </ul>
-        <h3 className="mt-4 font-medium text-ink">Recommended review</h3>
-        <ul className="list-disc pl-5 text-sm text-ink">
-          {r.reviewRecommendations.map((l) => (
-            <li key={l}>{l}</li>
-          ))}
-        </ul>
-      </Card>
+      <Section id="limits-heading" title="Limitations, uncertainty and review recommendations">
+        <div className="flex max-w-3xl flex-col gap-5">
+          <ul className="flex list-disc flex-col gap-1.5 pl-5 text-sm text-ink marker:text-ink-faint">
+            {r.limitations.map((l) => (
+              <li key={l}>{l}</li>
+            ))}
+          </ul>
+          <div>
+            <h3 className="text-base font-semibold text-ink">Recommended review</h3>
+            <ul className="mt-2 flex list-disc flex-col gap-1.5 pl-5 text-sm text-ink marker:text-ink-faint">
+              {r.reviewRecommendations.map((l) => (
+                <li key={l}>{l}</li>
+              ))}
+            </ul>
+          </div>
+        </div>
+      </Section>
     </div>
   );
 }
@@ -739,6 +761,7 @@ export function ReportSection({
     return (
       <Alert
         tone={data.pending.evaluationStatus === 'failed' ? 'danger' : 'info'}
+        className="max-w-3xl"
         title={
           data.pending.evaluationStatus === 'failed'
             ? 'Evaluation failed'

@@ -30,12 +30,12 @@ import {
   Badge,
   Button,
   Card,
-  CardHeader,
   CheckboxField,
   ChipGroup,
   EmptyState,
   ErrorState,
   LoadingState,
+  PageHeader,
   SegmentedChoice,
   SelectField,
   TextAreaField,
@@ -55,6 +55,7 @@ import {
   type RequiredSkillDraft,
 } from './draft';
 import { BriefStatusBadge, formatDate } from './status';
+import { FormSection, SaveBar } from '../profile/FormLayout';
 
 const SKILL_OPTIONS = SKILL_IDS.map((id) => ({ value: id, label: SKILL_LABELS[id] }));
 const INDUSTRY_OPTIONS = INDUSTRY_TAGS.map((t) => ({ value: t, label: INDUSTRY_LABELS[t] }));
@@ -82,6 +83,9 @@ const FIELD_LABELS: Record<string, string> = {
   'compensation.methodNote': 'Payment method',
   'compensation.benefitDescription': 'Credit or reference',
 };
+
+/** The back link shown above every brief's title. */
+const BACK = { to: '/founder/briefs', label: 'All briefs' } as const;
 
 type Errors = Record<string, string[]>;
 const chars = (s: string) => Array.from(s).length;
@@ -128,17 +132,19 @@ export function BriefEditorPage() {
   };
 
   return (
-    <div className="flex flex-col gap-6">
-      <Link
-        to="/founder/briefs"
-        className="inline-flex w-fit items-center gap-1.5 rounded text-sm font-medium text-ink-muted hover:text-ink"
-      >
-        <ArrowLeft className="size-4" aria-hidden="true" /> All briefs
-      </Link>
+    <>
       {view.access !== 'owner' ? (
-        <Card>
-          <BriefPreviewCard preview={view.preview} />
-        </Card>
+        <div className="flex max-w-3xl flex-col gap-6">
+          <Link
+            to={BACK.to}
+            className="inline-flex w-fit items-center gap-1.5 rounded-sm text-sm text-ink-muted transition-colors hover:text-ink"
+          >
+            <ArrowLeft className="size-3.5" aria-hidden="true" /> {BACK.label}
+          </Link>
+          <Card>
+            <BriefPreviewCard preview={view.preview} />
+          </Card>
+        </div>
       ) : view.brief.status === 'draft' ? (
         <DraftEditor
           key={`${view.brief.id}:${generation}`}
@@ -155,10 +161,11 @@ export function BriefEditorPage() {
           onFlash={setFlash}
         />
       )}
-    </div>
+    </>
   );
 }
 
+/** One part of the draft form; the region is named by its heading. */
 function Section({
   title,
   description,
@@ -171,10 +178,9 @@ function Section({
   children: ReactNode;
 }) {
   return (
-    <Card as="section" aria-label={title}>
-      <CardHeader title={title} description={description} action={badge} />
-      <div className="flex flex-col gap-5">{children}</div>
-    </Card>
+    <FormSection label={title} description={description} badge={badge}>
+      {children}
+    </FormSection>
   );
 }
 
@@ -292,23 +298,24 @@ function DraftEditor({
   const comp = form.compensationType;
 
   return (
-    <form noValidate onSubmit={onSave} className="flex flex-col gap-6 pb-28">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="max-w-2xl">
-          <div className="mb-2">
-            <BriefStatusBadge status="draft" version={saved.version} />
-          </div>
-          <h1 className="text-2xl font-bold text-balance text-ink sm:text-3xl">
-            {saved.title || 'Untitled brief'}
-          </h1>
-          <p className="mt-2 text-ink-muted">
+    <form noValidate onSubmit={onSave} className="pb-28">
+      <PageHeader
+        back={BACK}
+        title={saved.title || 'Untitled brief'}
+        status={<BriefStatusBadge status="draft" version={saved.version} />}
+        description={
+          <>
             Only you can see drafts. Publishing fixes the terms as version 1; after that the brief
             can be closed or cloned, but not edited.
-          </p>
-        </div>
-      </div>
+          </>
+        }
+      />
 
-      <div ref={alertRef} tabIndex={-1} className="flex flex-col gap-3 outline-none">
+      <div
+        ref={alertRef}
+        tabIndex={-1}
+        className="flex flex-col gap-3 outline-none [&:not(:empty)]:mb-8"
+      >
         {flash === 'cloned' && status === 'idle' ? (
           <Alert tone="success" title="New draft created from a copy" live>
             Edit the terms and publish when ready. The original brief is unchanged.
@@ -346,426 +353,437 @@ function DraftEditor({
         {status === 'failed' && failure ? <Alert tone="danger" title={failure} live /> : null}
       </div>
 
-      <Section
-        title="Basics"
-        description="The title and teaser are what candidates in your cohort see first."
-      >
-        <TextField
-          label="Title"
-          required
-          value={form.title}
-          counter={`${chars(form.title)}/${L.titleMax}`}
-          error={errorFor(errors, 'title')}
-          onChange={(e) => update({ title: e.target.value })}
-        />
-        <TextAreaField
-          label="Teaser"
-          value={form.teaser}
-          counter={`${chars(form.teaser)}/${L.teaserMax}`}
-          hint={`${L.teaserMin}-${L.teaserMax} characters to publish. Describe the work without revealing your idea’s details.`}
-          error={errorFor(errors, 'teaser')}
-          onChange={(e) => update({ teaser: e.target.value })}
-        />
-      </Section>
+      <div className="divide-y divide-line">
+        <Section
+          title="Basics"
+          description="The title and teaser are what candidates in your cohort see first."
+        >
+          <TextField
+            label="Title"
+            required
+            value={form.title}
+            counter={`${chars(form.title)}/${L.titleMax}`}
+            error={errorFor(errors, 'title')}
+            onChange={(e) => update({ title: e.target.value })}
+          />
+          <TextAreaField
+            label="Teaser"
+            value={form.teaser}
+            counter={`${chars(form.teaser)}/${L.teaserMax}`}
+            hint={`${L.teaserMin}-${L.teaserMax} characters to publish. Describe the work without revealing your idea’s details.`}
+            error={errorFor(errors, 'teaser')}
+            onChange={(e) => update({ teaser: e.target.value })}
+          />
+        </Section>
 
-      <Section
-        title="Your idea"
-        badge={<ConfidentialBadge />}
-        description="Only you can read this. It is never part of the preview; a candidate sees it only after acknowledging a confidentiality notice, which is not a signed NDA."
-      >
-        <TextAreaField
-          label="Problem"
-          value={form.problem}
-          rows={5}
-          counter={`${chars(form.problem)}/${L.problemMax.toLocaleString('en-IN')}`}
-          hint={`${L.problemMin}-${L.problemMax.toLocaleString('en-IN')} characters to publish.`}
-          error={errorFor(errors, 'problem')}
-          onChange={(e) => update({ problem: e.target.value })}
-        />
-        <TextAreaField
-          label="Solution"
-          value={form.solution}
-          rows={5}
-          counter={`${chars(form.solution)}/${L.solutionMax.toLocaleString('en-IN')}`}
-          hint={`${L.solutionMin}-${L.solutionMax.toLocaleString('en-IN')} characters to publish.`}
-          error={errorFor(errors, 'solution')}
-          onChange={(e) => update({ solution: e.target.value })}
-        />
-      </Section>
+        <Section
+          title="Your idea"
+          badge={<ConfidentialBadge />}
+          description="Only you can read this. It is never part of the preview; a candidate sees it only after acknowledging a confidentiality notice, which is not a signed NDA."
+        >
+          <TextAreaField
+            label="Problem"
+            value={form.problem}
+            rows={5}
+            counter={`${chars(form.problem)}/${L.problemMax.toLocaleString('en-IN')}`}
+            hint={`${L.problemMin}-${L.problemMax.toLocaleString('en-IN')} characters to publish.`}
+            error={errorFor(errors, 'problem')}
+            onChange={(e) => update({ problem: e.target.value })}
+          />
+          <TextAreaField
+            label="Solution"
+            value={form.solution}
+            rows={5}
+            counter={`${chars(form.solution)}/${L.solutionMax.toLocaleString('en-IN')}`}
+            hint={`${L.solutionMin}-${L.solutionMax.toLocaleString('en-IN')} characters to publish.`}
+            error={errorFor(errors, 'solution')}
+            onChange={(e) => update({ solution: e.target.value })}
+          />
+        </Section>
 
-      <Section title="Industry and mission" description="Used for interest overlap in matching.">
-        <ChipGroup
-          legend="Industries"
-          name="brief-industries"
-          options={INDUSTRY_OPTIONS}
-          value={form.industryTags}
-          max={L.interestTagsMax}
-          hint={`Choose ${L.interestTagsMin}-${L.interestTagsMax}.`}
-          error={errorFor(errors, 'industryTags')}
-          onChange={(industryTags) => update({ industryTags })}
-        />
-        <ChipGroup
-          legend="Missions"
-          name="brief-missions"
-          options={MISSION_OPTIONS}
-          value={form.missionTags}
-          max={L.interestTagsMax}
-          hint={`Choose ${L.interestTagsMin}-${L.interestTagsMax}.`}
-          error={errorFor(errors, 'missionTags')}
-          onChange={(missionTags) => update({ missionTags })}
-        />
-      </Section>
+        <Section title="Industry and mission" description="Used for interest overlap in matching.">
+          <ChipGroup
+            legend="Industries"
+            name="brief-industries"
+            options={INDUSTRY_OPTIONS}
+            value={form.industryTags}
+            max={L.interestTagsMax}
+            hint={`Choose ${L.interestTagsMin}-${L.interestTagsMax}.`}
+            error={errorFor(errors, 'industryTags')}
+            onChange={(industryTags) => update({ industryTags })}
+          />
+          <ChipGroup
+            legend="Missions"
+            name="brief-missions"
+            options={MISSION_OPTIONS}
+            value={form.missionTags}
+            max={L.interestTagsMax}
+            hint={`Choose ${L.interestTagsMin}-${L.interestTagsMax}.`}
+            error={errorFor(errors, 'missionTags')}
+            onChange={(missionTags) => update({ missionTags })}
+          />
+        </Section>
 
-      <Section
-        title="Skills"
-        description={`Up to ${L.requiredSkillsMax} required skills. At least one must be above your team’s current level.`}
-      >
-        {form.requiredSkills.length === 0 ? (
-          <p className="text-sm text-ink-muted">No required skills yet.</p>
-        ) : (
-          <ol className="flex flex-col gap-4">
-            {form.requiredSkills.map((skill, i) => {
-              const taken = new Set(
-                form.requiredSkills.filter((s) => s.key !== skill.key).map((s) => s.skillId),
-              );
-              const team = skill.skillId ? form.teamLevels[skill.skillId] : 0;
-              const gap = skill.level - team;
-              return (
-                <li key={skill.key} className="rounded-xl border border-line p-4 sm:p-5">
-                  <div className="flex flex-wrap items-end gap-4">
-                    <div className="min-w-48 flex-1">
-                      <SelectField
-                        label={`Required skill ${i + 1}`}
-                        value={skill.skillId}
-                        error={errorFor(errors, `requiredSkills.${i}.skillId`)}
-                        onChange={(e) =>
-                          updateSkill(skill.key, { skillId: e.target.value as SkillId })
+        <Section
+          title="Skills"
+          description={`Up to ${L.requiredSkillsMax} required skills. At least one must be above your team’s current level.`}
+        >
+          {form.requiredSkills.length === 0 ? (
+            <p className="text-sm text-ink-muted">No required skills yet.</p>
+          ) : (
+            <ol className="flex flex-col gap-4">
+              {form.requiredSkills.map((skill, i) => {
+                const taken = new Set(
+                  form.requiredSkills.filter((s) => s.key !== skill.key).map((s) => s.skillId),
+                );
+                const team = skill.skillId ? form.teamLevels[skill.skillId] : 0;
+                const gap = skill.level - team;
+                return (
+                  <li
+                    key={skill.key}
+                    className="rounded-lg border border-line bg-surface p-4 sm:p-5"
+                  >
+                    <div className="flex flex-wrap items-end gap-4">
+                      <div className="min-w-48 flex-1">
+                        <SelectField
+                          label={`Required skill ${i + 1}`}
+                          value={skill.skillId}
+                          error={errorFor(errors, `requiredSkills.${i}.skillId`)}
+                          onChange={(e) =>
+                            updateSkill(skill.key, { skillId: e.target.value as SkillId })
+                          }
+                        >
+                          <option value="">Choose a skill</option>
+                          {SKILL_OPTIONS.map((o) => (
+                            <option key={o.value} value={o.value} disabled={taken.has(o.value)}>
+                              {o.label}
+                            </option>
+                          ))}
+                        </SelectField>
+                      </div>
+                      <Button
+                        variant="ghost"
+                        size="sm"
+                        icon={<Trash2 className="size-4" aria-hidden="true" />}
+                        aria-label={`Remove required skill ${i + 1}`}
+                        onClick={() =>
+                          update({
+                            requiredSkills: form.requiredSkills.filter((s) => s.key !== skill.key),
+                          })
                         }
                       >
-                        <option value="">Choose a skill</option>
-                        {SKILL_OPTIONS.map((o) => (
-                          <option key={o.value} value={o.value} disabled={taken.has(o.value)}>
-                            {o.label}
-                          </option>
-                        ))}
-                      </SelectField>
+                        Remove
+                      </Button>
                     </div>
-                    <Button
-                      variant="ghost"
-                      size="sm"
-                      icon={<Trash2 className="size-4" aria-hidden="true" />}
-                      aria-label={`Remove required skill ${i + 1}`}
-                      onClick={() =>
-                        update({
-                          requiredSkills: form.requiredSkills.filter((s) => s.key !== skill.key),
-                        })
-                      }
-                    >
-                      Remove
-                    </Button>
-                  </div>
-                  <div className="mt-4 grid gap-4 xl:grid-cols-2">
-                    <SegmentedChoice
-                      legend={`Level needed for required skill ${i + 1}`}
-                      name={`req-level-${skill.key}`}
-                      options={LEVEL_OPTIONS}
-                      value={skill.level}
-                      onChange={(level) => updateSkill(skill.key, { level })}
-                    />
-                    <SegmentedChoice
-                      legend={`Importance of required skill ${i + 1} (1-5)`}
-                      name={`req-importance-${skill.key}`}
-                      options={IMPORTANCE_OPTIONS}
-                      value={skill.importance}
-                      onChange={(importance) => updateSkill(skill.key, { importance })}
-                    />
-                  </div>
-                  <div className="mt-4 flex flex-wrap items-center justify-between gap-3">
-                    <CheckboxField
-                      label="Mandatory"
-                      hint="Candidates below this level are excluded. Unticked means preferred."
-                      checked={skill.mandatory}
-                      onChange={(e) => updateSkill(skill.key, { mandatory: e.target.checked })}
-                    />
-                    {skill.skillId ? (
-                      <Badge tone={gap > 0 ? 'brand' : 'caution'}>
-                        {gap > 0
-                          ? `Gap: needs ${skill.level}, team has ${team}`
-                          : `No gap: team has ${team}`}
-                      </Badge>
-                    ) : null}
-                  </div>
-                </li>
-              );
-            })}
-          </ol>
-        )}
-        {errorFor(errors, 'requiredSkills') ? (
-          <p className="text-sm font-medium text-danger">{errorFor(errors, 'requiredSkills')}</p>
-        ) : null}
-        <div>
-          <Button
-            variant="secondary"
-            size="sm"
-            icon={<Plus className="size-4" aria-hidden="true" />}
-            disabled={form.requiredSkills.length >= L.requiredSkillsMax}
-            onClick={() => update({ requiredSkills: [...form.requiredSkills, newRequiredSkill()] })}
-          >
-            Add required skill
-          </Button>
-        </div>
+                    <div className="mt-5 grid gap-5 sm:grid-cols-2 [&>fieldset>div]:self-start">
+                      <SegmentedChoice
+                        legend={`Level needed for required skill ${i + 1}`}
+                        name={`req-level-${skill.key}`}
+                        options={LEVEL_OPTIONS}
+                        value={skill.level}
+                        onChange={(level) => updateSkill(skill.key, { level })}
+                      />
+                      <SegmentedChoice
+                        legend={`Importance of required skill ${i + 1} (1-5)`}
+                        name={`req-importance-${skill.key}`}
+                        options={IMPORTANCE_OPTIONS}
+                        value={skill.importance}
+                        onChange={(importance) => updateSkill(skill.key, { importance })}
+                      />
+                    </div>
+                    <div className="mt-5 flex flex-wrap items-center justify-between gap-3 border-t border-line pt-4">
+                      <CheckboxField
+                        label="Mandatory"
+                        hint="Candidates below this level are excluded. Unticked means preferred."
+                        checked={skill.mandatory}
+                        onChange={(e) => updateSkill(skill.key, { mandatory: e.target.checked })}
+                      />
+                      {skill.skillId ? (
+                        <Badge tone={gap > 0 ? 'info' : 'caution'}>
+                          {gap > 0
+                            ? `Gap: needs ${skill.level}, team has ${team}`
+                            : `No gap: team has ${team}`}
+                        </Badge>
+                      ) : null}
+                    </div>
+                  </li>
+                );
+              })}
+            </ol>
+          )}
+          {errorFor(errors, 'requiredSkills') ? (
+            <p className="text-sm font-medium text-danger">{errorFor(errors, 'requiredSkills')}</p>
+          ) : null}
+          <div>
+            <Button
+              variant="secondary"
+              size="sm"
+              icon={<Plus className="size-4" aria-hidden="true" />}
+              disabled={form.requiredSkills.length >= L.requiredSkillsMax}
+              onClick={() =>
+                update({ requiredSkills: [...form.requiredSkills, newRequiredSkill()] })
+              }
+            >
+              Add required skill
+            </Button>
+          </div>
 
-        <fieldset className="mt-2 rounded-xl border border-line p-4 sm:p-5">
-          <legend className="px-1 text-sm font-semibold text-ink">Your team today</legend>
-          <p className="mb-4 text-sm text-ink-muted">
-            One level per skill for the team as a whole, as you judge it. Leave “None” where nobody
-            covers it.
-          </p>
-          <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-            {SKILL_IDS.map((id) => (
-              <SelectField
-                key={id}
-                label={`Team: ${SKILL_LABELS[id]}`}
-                value={String(form.teamLevels[id])}
-                onChange={(e) =>
-                  update({ teamLevels: { ...form.teamLevels, [id]: Number(e.target.value) } })
-                }
-              >
-                {TEAM_LEVEL_LABELS.map((label, level) => (
-                  <option key={label} value={level}>
-                    {level} — {label}
-                  </option>
+          <div className="mt-3 border-t border-line pt-6">
+            <fieldset>
+              <legend className="text-base font-semibold text-ink">Your team today</legend>
+              <p className="mt-1 mb-5 max-w-[68ch] text-sm text-ink-muted">
+                One level per skill for the team as a whole, as you judge it. Leave “None” where
+                nobody covers it.
+              </p>
+              <div className="grid gap-5 sm:grid-cols-2">
+                {SKILL_IDS.map((id) => (
+                  <SelectField
+                    key={id}
+                    label={`Team: ${SKILL_LABELS[id]}`}
+                    value={String(form.teamLevels[id])}
+                    onChange={(e) =>
+                      update({ teamLevels: { ...form.teamLevels, [id]: Number(e.target.value) } })
+                    }
+                  >
+                    {TEAM_LEVEL_LABELS.map((label, level) => (
+                      <option key={label} value={level}>
+                        {level} — {label}
+                      </option>
+                    ))}
+                  </SelectField>
                 ))}
-              </SelectField>
-            ))}
+              </div>
+            </fieldset>
           </div>
-        </fieldset>
-      </Section>
+        </Section>
 
-      <Section title="Time" description="Remote work only. Shown to candidates as stated.">
-        <div className="grid gap-5 sm:grid-cols-2">
-          <TextField
-            label="Hours per week"
-            type="number"
-            inputMode="numeric"
-            min={L.hoursMin}
-            max={L.hoursMax}
-            value={form.hours}
-            hint={`${L.hoursMin}-${L.hoursMax} hours`}
-            error={errorFor(errors, 'hoursRequiredPerWeek')}
-            onChange={(e) => update({ hours: e.target.value })}
-          />
-          <TextField
-            label="Commitment in months"
-            type="number"
-            inputMode="numeric"
-            min={L.monthsMin}
-            max={L.monthsMax}
-            value={form.months}
-            hint={`${L.monthsMin}-${L.monthsMax} months`}
-            error={errorFor(errors, 'commitmentMonths')}
-            onChange={(e) => update({ months: e.target.value })}
-          />
-        </div>
-        <CheckboxField
-          label="Weekly hours are mandatory"
-          hint="Candidates offering fewer hours are excluded from matching."
-          checked={form.mandatoryAvailability}
-          onChange={(e) => update({ mandatoryAvailability: e.target.checked })}
-        />
-        <CheckboxField
-          label="Commitment is mandatory"
-          hint="Candidates offering fewer months are excluded from matching."
-          checked={form.mandatoryCommitment}
-          onChange={(e) => update({ mandatoryCommitment: e.target.checked })}
-        />
-      </Section>
-
-      <Section
-        title="Compensation"
-        description="What the role offers. Trial sprints are always paid in Berry, whatever you choose here; for a paid role this amount is also the least a trial sprint can offer."
-      >
-        <fieldset>
-          <legend className="mb-2 text-sm font-semibold text-ink">Type</legend>
-          <div className="grid gap-3 sm:grid-cols-3">
-            {COMPENSATION_TYPES.map((type) => (
-              <label
-                key={type}
-                className="flex cursor-pointer items-center gap-3 rounded-lg border border-line-strong px-4 py-3 text-sm font-medium text-ink has-checked:border-ink has-checked:bg-brand-soft has-focus-visible:ring-2 has-focus-visible:ring-focus"
-              >
-                <input
-                  type="radio"
-                  name="compensation-type"
-                  value={type}
-                  checked={comp === type}
-                  onChange={() => update({ compensationType: type as CompensationType })}
-                  className="size-4 accent-brand"
-                />
-                {COMPENSATION_TYPE_LABELS[type]}
-              </label>
-            ))}
-          </div>
-        </fieldset>
-        {comp === 'paid' ? (
+        <Section title="Time" description="Remote work only. Shown to candidates as stated.">
           <div className="grid gap-5 sm:grid-cols-2">
             <TextField
-              label="Amount (Berry)"
-              inputMode="numeric"
-              value={form.amountRupees}
-              hint={`Whole Berry, e.g. 2000. 1 Berry = ₹1${
-                /^\d+$/.test(form.amountRupees.trim()) && Number(form.amountRupees) > 0
-                  ? ` · ${formatTermsAmount(Number(form.amountRupees) * MINOR_PER_BERRY)}`
-                  : ''
-              }.`}
-              error={errorFor(errors, 'compensation.amountMinor')}
-              onChange={(e) => update({ amountRupees: e.target.value })}
-            />
-            <TextField
-              label="Payment due (days after submission)"
+              label="Hours per week"
               type="number"
               inputMode="numeric"
-              min={L.paymentDueDaysMin}
-              max={L.paymentDueDaysMax}
-              value={form.paymentDueDays}
-              hint={`${L.paymentDueDaysMin}-${L.paymentDueDaysMax} days`}
-              error={errorFor(errors, 'compensation.paymentDueDays')}
-              onChange={(e) => update({ paymentDueDays: e.target.value })}
+              min={L.hoursMin}
+              max={L.hoursMax}
+              value={form.hours}
+              hint={`${L.hoursMin}-${L.hoursMax} hours`}
+              error={errorFor(errors, 'hoursRequiredPerWeek')}
+              onChange={(e) => update({ hours: e.target.value })}
             />
-            <div className="sm:col-span-2">
-              <TextField
-                label="How you will pay"
-                value={form.methodNote}
-                counter={`${chars(form.methodNote)}/${L.methodNoteMax}`}
-                placeholder="e.g. A Berry offer for each agreed milestone."
-                error={errorFor(errors, 'compensation.methodNote')}
-                onChange={(e) => update({ methodNote: e.target.value })}
-              />
-            </div>
+            <TextField
+              label="Commitment in months"
+              type="number"
+              inputMode="numeric"
+              min={L.monthsMin}
+              max={L.monthsMax}
+              value={form.months}
+              hint={`${L.monthsMin}-${L.monthsMax} months`}
+              error={errorFor(errors, 'commitmentMonths')}
+              onChange={(e) => update({ months: e.target.value })}
+            />
           </div>
-        ) : comp === 'credit_reference' ? (
-          <>
-            <Alert tone="caution" title={NO_MONETARY_PAYMENT_NOTICE} />
-            <TextAreaField
-              label="Credit or reference you offer"
-              value={form.benefitDescription}
-              counter={`${chars(form.benefitDescription)}/${L.benefitDescriptionMax}`}
-              hint={`${L.benefitDescriptionMin}-${L.benefitDescriptionMax} characters to publish.`}
-              error={errorFor(errors, 'compensation.benefitDescription')}
-              onChange={(e) => update({ benefitDescription: e.target.value })}
-            />
-          </>
-        ) : (
-          <Alert tone="caution" title={NO_MONETARY_PAYMENT_NOTICE}>
-            Candidates see this before they accept an interview.
-          </Alert>
-        )}
-        <p className="text-sm text-ink-muted">{ROLE_PAYMENT_NOTICE}</p>
-      </Section>
+          <CheckboxField
+            label="Weekly hours are mandatory"
+            hint="Candidates offering fewer hours are excluded from matching."
+            checked={form.mandatoryAvailability}
+            onChange={(e) => update({ mandatoryAvailability: e.target.checked })}
+          />
+          <CheckboxField
+            label="Commitment is mandatory"
+            hint="Candidates offering fewer months are excluded from matching."
+            checked={form.mandatoryCommitment}
+            onChange={(e) => update({ mandatoryCommitment: e.target.checked })}
+          />
+        </Section>
 
-      <Section
-        title="Intellectual property"
-        description="Fixed for every brief in this version; there is no custom IP field."
-      >
-        <p className="max-w-prose rounded-lg bg-surface-sunk p-4 text-sm text-ink">
-          {IP_POLICY_NOTICE}
-        </p>
-      </Section>
-
-      <Section title="Publish" description="Checks the same rules the server applies.">
-        {ready ? (
-          <p className="text-sm font-medium text-ink">Everything required is filled in.</p>
-        ) : (
-          <div className="rounded-lg bg-surface-sunk p-4">
-            <p className="text-sm font-semibold text-ink">Before you can publish:</p>
-            <ul className="mt-2 list-disc pl-5 text-sm text-ink-muted">
-              {readiness.gaps.map((g) => (
-                <li key={g.field}>
-                  <span className="font-medium text-ink">{FIELD_LABELS[g.field] ?? g.field}:</span>{' '}
-                  {g.message}
-                </li>
+        <Section
+          title="Compensation"
+          description="What the role offers. Trial sprints are always paid in Berry, whatever you choose here; for a paid role this amount is also the least a trial sprint can offer."
+        >
+          <fieldset>
+            <legend className="mb-3 text-base font-semibold text-ink">Type</legend>
+            <div className="grid gap-3 sm:grid-cols-3">
+              {COMPENSATION_TYPES.map((type) => (
+                <label
+                  key={type}
+                  className="flex cursor-pointer items-center gap-3 rounded-sm border border-line-strong bg-surface-sunk px-4 py-3 text-sm font-medium text-ink-muted transition-colors hover:border-ink-faint hover:text-ink has-checked:border-brand has-checked:bg-brand-soft has-checked:text-ink has-focus-visible:ring-2 has-focus-visible:ring-focus"
+                >
+                  <input
+                    type="radio"
+                    name="compensation-type"
+                    value={type}
+                    checked={comp === type}
+                    onChange={() => update({ compensationType: type as CompensationType })}
+                    className="size-4 accent-brand"
+                  />
+                  {COMPENSATION_TYPE_LABELS[type]}
+                </label>
               ))}
-              {readiness.gaps.length === 0 && !readiness.skillGap ? (
-                <li>{NO_SKILL_GAP_MESSAGE}</li>
-              ) : null}
-            </ul>
-          </div>
-        )}
-        {confirmPublish ? (
-          <Alert
-            tone="caution"
-            title="Publish this brief?"
-            action={
-              <div className="flex flex-wrap gap-2">
-                <Button size="sm" loading={publish.isPending} onClick={() => void onPublish()}>
-                  Publish now
-                </Button>
-                <Button size="sm" variant="ghost" onClick={() => setConfirmPublish(false)}>
-                  Cancel
-                </Button>
+            </div>
+          </fieldset>
+          {comp === 'paid' ? (
+            <div className="grid gap-5 sm:grid-cols-2">
+              <TextField
+                label="Amount (Berry)"
+                inputMode="numeric"
+                value={form.amountRupees}
+                hint={`Whole Berry, e.g. 2000. 1 Berry = ₹1${
+                  /^\d+$/.test(form.amountRupees.trim()) && Number(form.amountRupees) > 0
+                    ? ` · ${formatTermsAmount(Number(form.amountRupees) * MINOR_PER_BERRY)}`
+                    : ''
+                }.`}
+                error={errorFor(errors, 'compensation.amountMinor')}
+                onChange={(e) => update({ amountRupees: e.target.value })}
+              />
+              <TextField
+                label="Payment due (days after submission)"
+                type="number"
+                inputMode="numeric"
+                min={L.paymentDueDaysMin}
+                max={L.paymentDueDaysMax}
+                value={form.paymentDueDays}
+                hint={`${L.paymentDueDaysMin}-${L.paymentDueDaysMax} days`}
+                error={errorFor(errors, 'compensation.paymentDueDays')}
+                onChange={(e) => update({ paymentDueDays: e.target.value })}
+              />
+              <div className="sm:col-span-2">
+                <TextField
+                  label="How you will pay"
+                  value={form.methodNote}
+                  counter={`${chars(form.methodNote)}/${L.methodNoteMax}`}
+                  placeholder="e.g. A Berry offer for each agreed milestone."
+                  error={errorFor(errors, 'compensation.methodNote')}
+                  onChange={(e) => update({ methodNote: e.target.value })}
+                />
               </div>
-            }
-          >
-            The terms become permanent as version 1 and the teaser becomes visible to candidates in
-            your cohort. To change anything later, clone it into a new draft.
-          </Alert>
-        ) : (
-          <div className="flex flex-wrap items-center gap-3">
-            <Button
-              icon={<Send className="size-4" aria-hidden="true" />}
-              disabled={dirty || !ready}
-              onClick={() => setConfirmPublish(true)}
+            </div>
+          ) : comp === 'credit_reference' ? (
+            <>
+              <Alert tone="caution" title={NO_MONETARY_PAYMENT_NOTICE} />
+              <TextAreaField
+                label="Credit or reference you offer"
+                value={form.benefitDescription}
+                counter={`${chars(form.benefitDescription)}/${L.benefitDescriptionMax}`}
+                hint={`${L.benefitDescriptionMin}-${L.benefitDescriptionMax} characters to publish.`}
+                error={errorFor(errors, 'compensation.benefitDescription')}
+                onChange={(e) => update({ benefitDescription: e.target.value })}
+              />
+            </>
+          ) : (
+            <Alert tone="caution" title={NO_MONETARY_PAYMENT_NOTICE}>
+              Candidates see this before they accept an interview.
+            </Alert>
+          )}
+          <p className="text-sm text-ink-muted">{ROLE_PAYMENT_NOTICE}</p>
+        </Section>
+
+        <Section
+          title="Intellectual property"
+          description="Fixed for every brief in this version; there is no custom IP field."
+        >
+          <p className="max-w-prose text-sm leading-relaxed text-ink">{IP_POLICY_NOTICE}</p>
+        </Section>
+
+        <Section title="Publish" description="Checks the same rules the server applies.">
+          {ready ? (
+            <p className="text-sm font-medium text-ink">Everything required is filled in.</p>
+          ) : (
+            <div className="rounded-lg border border-line bg-surface-sunk px-4 py-3.5">
+              <p className="text-sm font-semibold text-ink">Before you can publish:</p>
+              <ul className="mt-2 flex list-disc flex-col gap-1 pl-5 text-sm text-ink-muted marker:text-ink-faint">
+                {readiness.gaps.map((g) => (
+                  <li key={g.field}>
+                    <span className="font-medium text-ink">
+                      {FIELD_LABELS[g.field] ?? g.field}:
+                    </span>{' '}
+                    {g.message}
+                  </li>
+                ))}
+                {readiness.gaps.length === 0 && !readiness.skillGap ? (
+                  <li>{NO_SKILL_GAP_MESSAGE}</li>
+                ) : null}
+              </ul>
+            </div>
+          )}
+          {confirmPublish ? (
+            <Alert
+              tone="caution"
+              title="Publish this brief?"
+              action={
+                <div className="flex flex-wrap gap-2">
+                  <Button size="sm" loading={publish.isPending} onClick={() => void onPublish()}>
+                    Publish now
+                  </Button>
+                  <Button size="sm" variant="ghost" onClick={() => setConfirmPublish(false)}>
+                    Cancel
+                  </Button>
+                </div>
+              }
             >
-              Publish
-            </Button>
-            {dirty ? <p className="text-sm text-ink-muted">Save your changes first.</p> : null}
-          </div>
-        )}
-      </Section>
+              The terms become permanent as version 1 and the teaser becomes visible to candidates
+              in your cohort. To change anything later, clone it into a new draft.
+            </Alert>
+          ) : (
+            <div className="flex flex-wrap items-center gap-3">
+              <Button
+                icon={<Send className="size-4" aria-hidden="true" />}
+                disabled={dirty || !ready}
+                onClick={() => setConfirmPublish(true)}
+              >
+                Publish
+              </Button>
+              {dirty ? <p className="text-sm text-ink-muted">Save your changes first.</p> : null}
+            </div>
+          )}
+        </Section>
 
-      <Section
-        title="Preview"
-        description="What candidates will see, from your last saved draft. Problem and solution are not part of it."
-      >
-        {showPreview ? (
-          <div className="rounded-xl border border-line bg-canvas p-5">
-            <BriefPreviewCard preview={view.preview} />
-          </div>
-        ) : (
-          <div>
-            <Button variant="secondary" onClick={() => setShowPreview(true)}>
-              Show preview
-            </Button>
-          </div>
-        )}
-      </Section>
-
-      <div className="fixed inset-x-0 bottom-0 z-20 border-t border-line bg-surface/95 backdrop-blur">
-        <div className="mx-auto flex max-w-[1400px] items-center justify-end gap-2 px-4 py-3 sm:gap-3 sm:px-8 lg:pl-72">
-          <span
-            role="status"
-            className="mr-auto min-w-0 truncate text-xs text-ink-muted sm:text-sm"
-          >
-            {dirty ? 'Unsaved changes' : `Draft saved · version ${saved.version}`}
-          </span>
-          <Button
-            variant="ghost"
-            size="sm"
-            aria-label="Discard changes"
-            disabled={!dirty || save.isPending}
-            onClick={() => {
-              setForm(formFromBrief(saved));
-              setServerErrors({});
-              setAttempted(false);
-              setStatus('idle');
-            }}
-          >
-            Discard<span className="max-sm:hidden"> changes</span>
-          </Button>
-          <Button type="submit" size="sm" loading={save.isPending} disabled={!dirty}>
-            Save draft
-          </Button>
-        </div>
+        <Section
+          title="Preview"
+          description="What candidates will see, from your last saved draft. Problem and solution are not part of it."
+        >
+          {showPreview ? (
+            <Card className="max-w-3xl">
+              <BriefPreviewCard preview={view.preview} />
+            </Card>
+          ) : (
+            <div>
+              <Button variant="secondary" onClick={() => setShowPreview(true)}>
+                Show preview
+              </Button>
+            </div>
+          )}
+        </Section>
       </div>
+
+      <SaveBar>
+        <span role="status" className="mr-auto min-w-0 truncate text-xs text-ink-muted sm:text-sm">
+          {dirty ? 'Unsaved changes' : `Draft saved · version ${saved.version}`}
+        </span>
+        <Button
+          variant="ghost"
+          size="sm"
+          aria-label="Discard changes"
+          disabled={!dirty || save.isPending}
+          onClick={() => {
+            setForm(formFromBrief(saved));
+            setServerErrors({});
+            setAttempted(false);
+            setStatus('idle');
+          }}
+        >
+          Discard<span className="max-sm:hidden"> changes</span>
+        </Button>
+        {/* "Publish" (then "Publish now") stays the one primary action of the draft editor. */}
+        <Button
+          type="submit"
+          variant="secondary"
+          size="sm"
+          loading={save.isPending}
+          disabled={!dirty}
+        >
+          Save draft
+        </Button>
+      </SaveBar>
     </form>
   );
 }
@@ -816,159 +834,177 @@ function PublishedBrief({
   const c = b.compensation;
 
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-wrap items-start justify-between gap-4">
-        <div className="max-w-2xl">
-          <div className="mb-2 flex flex-wrap gap-2">
+    <>
+      <PageHeader
+        back={BACK}
+        title={b.title}
+        status={
+          <>
             <BriefStatusBadge status={b.status} version={b.version} />
             {b.clonedFromId ? (
               <Link
                 to={`/founder/briefs/${b.clonedFromId}`}
-                className="text-sm text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink"
+                className="rounded-sm text-sm text-ink-muted underline decoration-line-strong underline-offset-4 hover:text-ink hover:decoration-ink"
               >
                 Cloned from an earlier brief
               </Link>
             ) : null}
-          </div>
-          <h1 className="text-2xl font-bold text-balance text-ink sm:text-3xl">{b.title}</h1>
-          <p className="mt-2 text-sm text-ink-muted">
+          </>
+        }
+        meta={
+          <span>
             Published {formatDate(b.publishedAt)}
             {b.closedAt ? ` · closed ${formatDate(b.closedAt)}` : ''}
-          </p>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <Button
-            variant="secondary"
-            icon={<Copy className="size-4" aria-hidden="true" />}
-            loading={clone.isPending}
-            onClick={() => void onClone()}
-          >
-            Clone to new draft
-          </Button>
-          {b.status === 'open' && !closing ? (
+          </span>
+        }
+        actions={
+          <>
             <Button
-              variant="danger"
-              icon={<XCircle className="size-4" aria-hidden="true" />}
-              onClick={() => setClosing(true)}
+              variant="secondary"
+              icon={<Copy className="size-4" aria-hidden="true" />}
+              loading={clone.isPending}
+              onClick={() => void onClone()}
             >
-              Close brief
+              Clone to new draft
             </Button>
-          ) : null}
+            {b.status === 'open' && !closing ? (
+              <Button
+                variant="danger"
+                icon={<XCircle className="size-4" aria-hidden="true" />}
+                onClick={() => setClosing(true)}
+              >
+                Close brief
+              </Button>
+            ) : null}
+          </>
+        }
+      />
+
+      <div className="flex flex-col gap-8">
+        {flash === 'published' && b.status === 'open' ? (
+          <Alert tone="success" title="Brief published" live>
+            Candidates in your cohort can now see its teaser. The terms are fixed as version 1.
+          </Alert>
+        ) : null}
+        {flash === 'closed' && b.status === 'closed' ? (
+          <Alert tone="success" title="Brief closed" live>
+            It no longer appears to candidates and can’t receive new invitations or requests.
+          </Alert>
+        ) : null}
+        {failure ? <Alert tone="danger" title={failure} live /> : null}
+
+        {closing ? (
+          <Card as="section" aria-label="Close brief" className="max-w-2xl">
+            <form noValidate onSubmit={onClose} className="flex flex-col gap-5">
+              <TextAreaField
+                label="Reason (optional)"
+                value={reason}
+                counter={`${chars(reason)}/${L.closeReasonMax}`}
+                hint="Stored with the brief. Closing stops new searches, invitations and requests and can’t be undone."
+                onChange={(e) => setReason(e.target.value)}
+              />
+              <div className="flex flex-wrap gap-3">
+                <Button type="submit" variant="danger" loading={close.isPending}>
+                  Close permanently
+                </Button>
+                <Button variant="ghost" onClick={() => setClosing(false)}>
+                  Keep open
+                </Button>
+              </div>
+            </form>
+          </Card>
+        ) : null}
+
+        <div className="grid gap-10 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)] xl:gap-12">
+          <section aria-label="Brief details" className="min-w-0">
+            <SectionHeading
+              title="Brief details"
+              description="Your published version, including confidential fields."
+            />
+            <dl className="divide-y divide-line border-y border-line">
+              <ReadOnly label="Teaser">{b.teaser}</ReadOnly>
+              <ReadOnly
+                label={
+                  <span className="inline-flex items-center gap-2">
+                    Problem <ConfidentialBadge />
+                  </span>
+                }
+              >
+                {b.problem}
+              </ReadOnly>
+              <ReadOnly
+                label={
+                  <span className="inline-flex items-center gap-2">
+                    Solution <ConfidentialBadge />
+                  </span>
+                }
+              >
+                {b.solution}
+              </ReadOnly>
+              <ReadOnly label="Industries and missions">
+                {[
+                  ...b.industryTags.map((t) => INDUSTRY_LABELS[t]),
+                  ...b.missionTags.map((t) => MISSION_LABELS[t]),
+                ].join(', ')}
+              </ReadOnly>
+              <ReadOnly label="Skills">
+                <ul className="flex flex-col gap-1">
+                  {b.requiredSkills.map((s) => (
+                    <li key={s.skillId}>
+                      {SKILL_LABELS[s.skillId]}: needs {s.level}, team{' '}
+                      {teamLevelFor(b.teamSkills, s.skillId)}, importance {s.importance}/5 ·{' '}
+                      {s.mandatory ? 'mandatory' : 'preferred'}
+                    </li>
+                  ))}
+                </ul>
+              </ReadOnly>
+              <ReadOnly label="Time">
+                {b.hoursRequiredPerWeek} h/week{b.mandatoryAvailability ? ' (mandatory)' : ''} for{' '}
+                {b.commitmentMonths} months{b.mandatoryCommitment ? ' (mandatory)' : ''}
+              </ReadOnly>
+              <ReadOnly label="Compensation">
+                {c.type === 'paid'
+                  ? `Paid ${formatTermsAmount(c.amountMinor ?? 0)} within ${c.paymentDueDays} days of submission. ${c.methodNote}`
+                  : c.type === 'credit_reference'
+                    ? `${NO_MONETARY_PAYMENT_NOTICE}. Credit or reference: ${c.benefitDescription}`
+                    : `Unpaid. ${NO_MONETARY_PAYMENT_NOTICE}.`}
+              </ReadOnly>
+              {b.closeReason ? <ReadOnly label="Close reason">{b.closeReason}</ReadOnly> : null}
+            </dl>
+          </section>
+          <section aria-label="What candidates see" className="min-w-0">
+            <SectionHeading
+              title="What candidates see"
+              description={
+                b.status === 'open'
+                  ? 'Shown to candidates in your cohort.'
+                  : 'Closed briefs are no longer shown to candidates.'
+              }
+            />
+            <Card>
+              <BriefPreviewCard preview={view.preview} />
+            </Card>
+          </section>
         </div>
       </div>
+    </>
+  );
+}
 
-      {flash === 'published' && b.status === 'open' ? (
-        <Alert tone="success" title="Brief published" live>
-          Candidates in your cohort can now see its teaser. The terms are fixed as version 1.
-        </Alert>
-      ) : null}
-      {flash === 'closed' && b.status === 'closed' ? (
-        <Alert tone="success" title="Brief closed" live>
-          It no longer appears to candidates and can’t receive new invitations or requests.
-        </Alert>
-      ) : null}
-      {failure ? <Alert tone="danger" title={failure} live /> : null}
-
-      {closing ? (
-        <Card as="section" aria-label="Close brief">
-          <form noValidate onSubmit={onClose} className="flex flex-col gap-4">
-            <TextAreaField
-              label="Reason (optional)"
-              value={reason}
-              counter={`${chars(reason)}/${L.closeReasonMax}`}
-              hint="Stored with the brief. Closing stops new searches, invitations and requests and can’t be undone."
-              onChange={(e) => setReason(e.target.value)}
-            />
-            <div className="flex flex-wrap gap-3">
-              <Button type="submit" variant="danger" loading={close.isPending}>
-                Close permanently
-              </Button>
-              <Button variant="ghost" onClick={() => setClosing(false)}>
-                Keep open
-              </Button>
-            </div>
-          </form>
-        </Card>
-      ) : null}
-
-      <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-        <Card as="section" aria-label="Brief details">
-          <CardHeader
-            title="Brief details"
-            description="Your published version, including confidential fields."
-          />
-          <dl className="flex flex-col gap-5">
-            <ReadOnly label="Teaser">{b.teaser}</ReadOnly>
-            <ReadOnly
-              label={
-                <span className="inline-flex items-center gap-2">
-                  Problem <ConfidentialBadge />
-                </span>
-              }
-            >
-              {b.problem}
-            </ReadOnly>
-            <ReadOnly
-              label={
-                <span className="inline-flex items-center gap-2">
-                  Solution <ConfidentialBadge />
-                </span>
-              }
-            >
-              {b.solution}
-            </ReadOnly>
-            <ReadOnly label="Industries and missions">
-              {[
-                ...b.industryTags.map((t) => INDUSTRY_LABELS[t]),
-                ...b.missionTags.map((t) => MISSION_LABELS[t]),
-              ].join(', ')}
-            </ReadOnly>
-            <ReadOnly label="Skills">
-              <ul className="flex flex-col gap-1">
-                {b.requiredSkills.map((s) => (
-                  <li key={s.skillId}>
-                    {SKILL_LABELS[s.skillId]}: needs {s.level}, team{' '}
-                    {teamLevelFor(b.teamSkills, s.skillId)}, importance {s.importance}/5 ·{' '}
-                    {s.mandatory ? 'mandatory' : 'preferred'}
-                  </li>
-                ))}
-              </ul>
-            </ReadOnly>
-            <ReadOnly label="Time">
-              {b.hoursRequiredPerWeek} h/week{b.mandatoryAvailability ? ' (mandatory)' : ''} for{' '}
-              {b.commitmentMonths} months{b.mandatoryCommitment ? ' (mandatory)' : ''}
-            </ReadOnly>
-            <ReadOnly label="Compensation">
-              {c.type === 'paid'
-                ? `Paid ${formatTermsAmount(c.amountMinor ?? 0)} within ${c.paymentDueDays} days of submission. ${c.methodNote}`
-                : c.type === 'credit_reference'
-                  ? `${NO_MONETARY_PAYMENT_NOTICE}. Credit or reference: ${c.benefitDescription}`
-                  : `Unpaid. ${NO_MONETARY_PAYMENT_NOTICE}.`}
-            </ReadOnly>
-            {b.closeReason ? <ReadOnly label="Close reason">{b.closeReason}</ReadOnly> : null}
-          </dl>
-        </Card>
-        <Card as="section" aria-label="What candidates see">
-          <CardHeader
-            title="What candidates see"
-            description={
-              b.status === 'open'
-                ? 'Shown to candidates in your cohort.'
-                : 'Closed briefs are no longer shown to candidates.'
-            }
-          />
-          <BriefPreviewCard preview={view.preview} />
-        </Card>
-      </div>
+function SectionHeading({ title, description }: { title: string; description: ReactNode }) {
+  return (
+    <div className="mb-4">
+      <h2 className="text-lg font-semibold text-ink">{title}</h2>
+      <p className="mt-1 text-sm text-ink-muted">{description}</p>
     </div>
   );
 }
 
 function ReadOnly({ label, children }: { label: ReactNode; children: ReactNode }) {
   return (
-    <div>
-      <dt className="text-sm font-semibold text-ink">{label}</dt>
-      <dd className="mt-1 whitespace-pre-line text-ink-muted">{children || '—'}</dd>
+    <div className="py-4">
+      <dt className="text-sm text-ink-muted">{label}</dt>
+      <dd className="mt-1.5 whitespace-pre-line text-ink">{children || '—'}</dd>
     </div>
   );
 }

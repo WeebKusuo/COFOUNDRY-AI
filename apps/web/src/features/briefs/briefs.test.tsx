@@ -320,7 +320,7 @@ describe('published brief', () => {
     renderRoute(`/founder/briefs/${ID}`);
     const preview = await screen.findByRole('article', { name: /Brief preview/ });
     // Paid terms read in Berry with the rupee equivalent, and payments go through escrow.
-    expect(preview).toHaveTextContent('🍓 2,000 Berry (₹2,000)');
+    expect(preview).toHaveTextContent('2,000 Berry (₹2,000)');
     expect(preview).toHaveTextContent(/paid in Berry through CoFoundry escrow/);
     expect(preview).not.toHaveTextContent(/Payments happen outside CoFoundry/);
     expect(preview).not.toHaveTextContent('Problem.');

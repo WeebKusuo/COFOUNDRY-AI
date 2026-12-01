@@ -2,6 +2,7 @@ import { useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { Alert, Button, TextAreaField } from '../../components/ui';
 import { ApiError } from '../../lib/api/client';
+import { cn } from '../../lib/cn';
 import { useFocusOnChange } from '../../lib/focus';
 import { MutationError, fieldError } from '../collaboration/parts';
 import { MfaRequiredNotice, isMfaRequired } from '../account/SecurityPage';
@@ -49,14 +50,136 @@ export function AdminError({
   return <MutationError error={error} {...(title ? { title } : {})} />;
 }
 
-export function PageHeader({ title, children }: { title: string; children: ReactNode }) {
+/**
+ * Layout of the admin screens (dark editorial system, see FounderOverview): unboxed sections
+ * separated by hairlines, label/value rows on hairlines, bordered tables with a sunk header, and a
+ * surface panel only for a step that commits a consequential change (a refund, an adjustment, a
+ * split of held Berry, a suspension, a confirmation).
+ */
+
+/** Surface panel for a form or confirmation step that commits a change. */
+export const PANEL = 'rounded-lg border border-line bg-surface p-5';
+
+/**
+ * A page section with an h2 and an optional description and action. Sections are separated by
+ * spacing (the page column uses gap-12); their lists and label/value rows carry the hairlines.
+ */
+export function AdminSection({
+  id,
+  title,
+  description,
+  action,
+  children,
+}: {
+  /** Id of the h2, which names the section (role region). */
+  id: string;
+  title: ReactNode;
+  description?: ReactNode;
+  action?: ReactNode;
+  children?: ReactNode;
+}) {
   return (
-    <div className="max-w-3xl">
-      <h1 className="text-2xl font-bold text-ink sm:text-3xl">{title}</h1>
-      <p className="mt-2 text-ink-muted">{children}</p>
+    <section aria-labelledby={id} className="flex min-w-0 flex-col gap-5">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
+        <div className="min-w-0 max-w-3xl">
+          <h2 id={id} className="text-lg font-semibold text-ink">
+            {title}
+          </h2>
+          {description ? <p className="mt-1 text-sm text-ink-muted">{description}</p> : null}
+        </div>
+        {action}
+      </div>
+      {children}
+    </section>
+  );
+}
+
+const DETAIL_COLUMNS = {
+  1: '',
+  2: 'sm:grid-cols-2',
+  3: 'sm:grid-cols-2 lg:grid-cols-3',
+  4: 'sm:grid-cols-2 xl:grid-cols-4',
+} as const;
+
+/** Label/value pairs as hairline rows, in up to four columns. */
+export function DetailList({
+  columns = 2,
+  children,
+}: {
+  columns?: keyof typeof DETAIL_COLUMNS;
+  children: ReactNode;
+}) {
+  return (
+    <dl className={cn('grid gap-x-8 border-t border-line', DETAIL_COLUMNS[columns])}>{children}</dl>
+  );
+}
+
+/** One label/value pair of a DetailList; `wide` spans every column. */
+export function Detail({
+  label,
+  children,
+  wide,
+}: {
+  label: string;
+  children: ReactNode;
+  wide?: boolean;
+}) {
+  return (
+    <div
+      className={cn(
+        'flex min-w-0 flex-col gap-0.5 border-b border-line py-3',
+        wide && 'col-span-full',
+      )}
+    >
+      <dt className="text-sm text-ink-muted">{label}</dt>
+      <dd className="text-[0.9375rem] wrap-anywhere text-ink">{children}</dd>
     </div>
   );
 }
+
+/**
+ * An operational table: bordered frame that scrolls sideways on small screens, a caption (the
+ * table's accessible name; visible as its title unless `hideCaption`) and a sunk header row. Cell
+ * classes come from `cell`.
+ */
+export function DataTable({
+  caption,
+  hideCaption = false,
+  children,
+}: {
+  caption: ReactNode;
+  hideCaption?: boolean;
+  children: ReactNode;
+}) {
+  return (
+    // `relative` keeps sr-only text (absolutely positioned) inside the scrolling frame; without it
+    // that text sits at its static position past the viewport and widens the page on phones.
+    <div className="relative overflow-x-auto rounded-lg border border-line">
+      <table className="w-full text-left text-sm">
+        <caption
+          className={hideCaption ? 'sr-only' : 'px-4 py-3 text-left text-sm font-semibold text-ink'}
+        >
+          {caption}
+        </caption>
+        {children}
+      </table>
+    </div>
+  );
+}
+
+/** Cell classes for DataTable: header cells, body rows and cells, numeric (right-aligned) cells. */
+export const cell = {
+  head: 'bg-surface-sunk',
+  th: 'px-4 py-2.5 whitespace-nowrap',
+  row: 'border-t border-line',
+  td: 'px-4 py-2.5',
+  num: 'text-right font-mono tabular',
+  id: 'font-mono text-xs',
+  /** A timestamp in ink (the value the row is about). */
+  stamp: 'font-mono text-xs whitespace-nowrap tabular',
+  /** A secondary timestamp (when a row was created or detected). */
+  time: 'font-mono text-xs whitespace-nowrap tabular text-ink-muted',
+} as const;
 
 /**
  * A second step for an audited action: explains what will happen, asks for a reason (trimmed,
@@ -113,9 +236,9 @@ export function ReasonConfirm({
       noValidate
       onSubmit={onSubmit}
       aria-label={title}
-      className="flex flex-col gap-3 rounded-sm border border-line-strong bg-surface-sunk p-4"
+      className={cn(PANEL, 'flex max-w-2xl flex-col gap-4')}
     >
-      <Heading ref={headingRef} tabIndex={-1} className="font-semibold text-ink">
+      <Heading ref={headingRef} tabIndex={-1} className="font-semibold wrap-anywhere text-ink">
         {title}
       </Heading>
       {children}

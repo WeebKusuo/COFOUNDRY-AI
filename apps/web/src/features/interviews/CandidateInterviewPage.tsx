@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { Link, useParams } from 'react-router';
-import { ArrowLeft, Lock, Mic, ShieldCheck } from 'lucide-react';
+import { useParams } from 'react-router';
+import { Lock } from 'lucide-react';
 import {
   CONFIDENTIALITY_NOTICE,
   INTERVIEW_PRIVACY_NOTICE,
@@ -16,6 +16,7 @@ import {
   Card,
   CardHeader,
   CheckboxField,
+  PageHeader,
   QueryState,
   TextAreaField,
 } from '../../components/ui';
@@ -26,6 +27,7 @@ import { useInterview, useInterviewActions } from './api';
 import { ReportSection } from './ReportView';
 import { CorrectionControl } from '../safety/CorrectionControl';
 import { BlockControl, ReportControl } from '../safety/SafetyActions';
+import { Section } from './Section';
 import { EvaluationBadge, InterviewStatusBadge } from './status';
 
 const CONSENT_TEXT: Record<InterviewConsentItem, { label: string; hint: string }> = {
@@ -65,7 +67,7 @@ function AcceptForm({ view }: { view: InterviewSessionView }) {
         title={<span id="accept-heading">Accept the interview</span>}
         description="About 40 minutes: a spoken conversation about your resume and experience, then a short coding task."
       />
-      <div className="flex flex-col gap-4">
+      <div className="flex flex-col gap-5">
         {(Object.keys(CONSENT_TEXT) as InterviewConsentItem[]).map((k) => (
           <CheckboxField
             key={k}
@@ -75,12 +77,14 @@ function AcceptForm({ view }: { view: InterviewSessionView }) {
             onChange={(e) => setItems((s) => ({ ...s, [k]: e.target.checked }))}
           />
         ))}
-        <div className="rounded-lg bg-surface-sunk p-4 text-sm text-ink-muted">
-          <p className="font-medium text-ink">AI provider</p>
-          <p>{providers.length ? providers.join(', ') : 'No AI provider is configured.'}</p>
-          <p className="mt-2">{PROVIDER_RETENTION_NOTICE}</p>
-          <p className="mt-2">{INTERVIEW_PRIVACY_NOTICE}</p>
-          <p className="mt-2">
+        <div className="flex flex-col gap-2 border-t border-line pt-5 text-sm text-ink-muted">
+          <p className="font-semibold text-ink">AI provider</p>
+          <p className={providers.length ? 'font-mono text-ink' : undefined}>
+            {providers.length ? providers.join(', ') : 'No AI provider is configured.'}
+          </p>
+          <p className="max-w-[70ch]">{PROVIDER_RETENTION_NOTICE}</p>
+          <p className="max-w-[70ch]">{INTERVIEW_PRIVACY_NOTICE}</p>
+          <p className="max-w-[70ch]">
             Your camera is optional and shown only to you: it is never recorded or analysed. The
             current version of your profile (revision {view.currentProfileRevision ?? '—'}) is
             shared with the founder when you accept.
@@ -96,7 +100,7 @@ function AcceptForm({ view }: { view: InterviewSessionView }) {
             {errorMessage(actions.accept.error)}
           </Alert>
         ) : null}
-        <div className="flex flex-wrap gap-3">
+        <div className="flex flex-wrap gap-3 border-t border-line pt-5">
           <Button
             disabled={!ready || view.currentProfileRevision === null}
             loading={actions.accept.isPending}
@@ -141,148 +145,163 @@ function Body({ view }: { view: InterviewSessionView }) {
   const actions = useInterviewActions(view.id);
   const can = (a: string) => view.allowedActions.includes(a as never);
   return (
-    <div className="flex flex-col gap-6">
-      <div className="flex flex-col gap-2">
-        <Link
-          to="/candidate/inbox"
-          className="flex items-center gap-1 text-sm text-ink-muted hover:underline"
-        >
-          <ArrowLeft className="size-4" aria-hidden="true" /> Inbox
-        </Link>
-        <h1 className="text-2xl font-bold text-ink sm:text-3xl">{view.brief.title}</h1>
-        <div className="flex flex-wrap items-center gap-2 text-sm text-ink-muted">
-          <InterviewStatusBadge status={view.status} />
-          <EvaluationBadge status={view.evaluationStatus} />
-          <span>From {view.founder.displayName}</span>
-          {view.status === 'invited' ? <span>· expires {formatDate(view.expiresAt)}</span> : null}
-        </div>
-      </div>
+    <div className="flex flex-col">
+      <PageHeader
+        back={{ to: '/candidate/inbox', label: 'Inbox' }}
+        title={view.brief.title}
+        status={
+          <span className="flex flex-wrap items-center gap-2">
+            <InterviewStatusBadge status={view.status} />
+            <EvaluationBadge status={view.evaluationStatus} />
+          </span>
+        }
+        description={
+          <>
+            <span>From {view.founder.displayName}</span>
+            {view.status === 'invited' ? (
+              <span> · expires {formatDate(view.expiresAt)}</span>
+            ) : null}
+          </>
+        }
+      />
 
-      {view.status === 'cancelled' ? (
-        <Alert tone="caution" title="This interview was cancelled">
-          {view.cancellationReason === 'brief_closed'
-            ? 'The founder closed the brief.'
-            : view.cancellationReason === 'consent_withdrawn'
-              ? 'You withdrew your consent.'
-              : view.cancellationReason === 'unavailable'
-                ? 'This collaboration is no longer available.'
-                : 'The interview was cancelled before it was submitted.'}
-        </Alert>
-      ) : null}
-      {view.status === 'expired' ? (
-        <Alert tone="caution" title="This invitation expired">
-          Invitations can be accepted and started within 7 days.
-        </Alert>
-      ) : null}
+      <div className="flex flex-col gap-10">
+        {view.status === 'cancelled' ? (
+          <Alert tone="caution" title="This interview was cancelled">
+            {view.cancellationReason === 'brief_closed'
+              ? 'The founder closed the brief.'
+              : view.cancellationReason === 'consent_withdrawn'
+                ? 'You withdrew your consent.'
+                : view.cancellationReason === 'unavailable'
+                  ? 'This collaboration is no longer available.'
+                  : 'The interview was cancelled before it was submitted.'}
+          </Alert>
+        ) : null}
+        {view.status === 'expired' ? (
+          <Alert tone="caution" title="This invitation expired">
+            Invitations can be accepted and started within 7 days.
+          </Alert>
+        ) : null}
 
-      {can('acknowledge_brief') ? (
-        <Card as="section" aria-labelledby="ack-heading">
-          <CardHeader
-            title={<span id="ack-heading">Read the full brief</span>}
-            description="The full brief includes the founder’s confidential problem and solution."
-          />
-          <p className="text-sm text-ink-muted">{CONFIDENTIALITY_NOTICE}</p>
-          <Button
-            className="mt-4"
-            icon={<Lock className="size-4" aria-hidden="true" />}
-            loading={actions.acknowledge.isPending}
-            onClick={() => actions.acknowledge.mutate()}
-          >
-            I acknowledge — show the full brief
-          </Button>
-        </Card>
-      ) : null}
+        {can('acknowledge_brief') ? (
+          <Card as="section" aria-labelledby="ack-heading">
+            <CardHeader
+              title={<span id="ack-heading">Read the full brief</span>}
+              description="The full brief includes the founder’s confidential problem and solution."
+            />
+            <p className="max-w-[70ch] text-sm text-ink-muted">{CONFIDENTIALITY_NOTICE}</p>
+            <Button
+              className="mt-5"
+              icon={<Lock className="size-4" aria-hidden="true" />}
+              loading={actions.acknowledge.isPending}
+              onClick={() => actions.acknowledge.mutate()}
+            >
+              I acknowledge — show the full brief
+            </Button>
+          </Card>
+        ) : null}
 
-      {view.fullBrief ? (
-        <Card as="section" aria-labelledby="full-heading">
-          <CardHeader
-            title={<span id="full-heading">Problem and solution</span>}
+        {view.fullBrief ? (
+          <Section
+            id="full-heading"
+            rule={false}
+            title="Problem and solution"
             description="Confidential."
-          />
-          <div className="flex flex-col gap-3 text-ink">
-            <p className="whitespace-pre-line">{view.fullBrief.problem}</p>
-            <p className="whitespace-pre-line">{view.fullBrief.solution}</p>
-          </div>
-        </Card>
-      ) : null}
-
-      {can('accept') ? <AcceptForm view={view} /> : null}
-
-      {view.status === 'accepted' || view.status === 'in_progress' || view.status === 'coding' ? (
-        <Card as="section" className="flex flex-wrap items-center justify-between gap-4">
-          <div>
-            <h2 className="flex items-center gap-2 text-lg font-semibold text-ink">
-              <Mic className="size-5 text-ink" aria-hidden="true" />
-              {view.status === 'accepted' ? 'Ready when you are' : 'Your interview is in progress'}
-            </h2>
-            <p className="text-sm text-ink-muted">
-              {view.status === 'accepted'
-                ? 'Check your microphone, audio and resume before you start. The timer starts when you press Start.'
-                : 'Continue where you left off. The timer kept running while you were away.'}
-            </p>
-          </div>
-          <ButtonLink
-            to={
-              view.status === 'accepted'
-                ? `/candidate/interviews/${view.id}/prepare`
-                : `/candidate/interviews/${view.id}/room`
-            }
           >
-            {view.status === 'accepted' ? 'Prepare and start' : 'Continue interview'}
-          </ButtonLink>
-        </Card>
-      ) : null}
+            <div className="flex max-w-3xl flex-col gap-4 text-ink">
+              <p className="whitespace-pre-line">{view.fullBrief.problem}</p>
+              <p className="whitespace-pre-line">{view.fullBrief.solution}</p>
+            </div>
+          </Section>
+        ) : null}
 
-      {view.status === 'submitted' ? (
-        <ReportSection
-          interviewId={view.id}
-          actions={() => <CorrectionControl targetType="report" targetId={view.id} />}
-        />
-      ) : null}
-      {view.status !== 'cancelled' || view.cancellationReason !== 'unavailable' ? (
-        <div className="flex flex-wrap gap-3">
-          <ReportControl
-            targetType="brief"
-            targetId={view.briefId}
-            label="Report this brief or founder"
+        {can('accept') ? <AcceptForm view={view} /> : null}
+
+        {view.status === 'accepted' || view.status === 'in_progress' || view.status === 'coding' ? (
+          <Card
+            as="section"
+            className="flex flex-wrap items-center justify-between gap-x-8 gap-y-4"
+          >
+            <div className="min-w-0">
+              <h2 className="text-lg font-semibold text-ink">
+                {view.status === 'accepted'
+                  ? 'Ready when you are'
+                  : 'Your interview is in progress'}
+              </h2>
+              <p className="mt-1 max-w-[70ch] text-sm text-ink-muted">
+                {view.status === 'accepted'
+                  ? 'Check your microphone, audio and resume before you start. The timer starts when you press Start.'
+                  : 'Continue where you left off. The timer kept running while you were away.'}
+              </p>
+            </div>
+            <ButtonLink
+              to={
+                view.status === 'accepted'
+                  ? `/candidate/interviews/${view.id}/prepare`
+                  : `/candidate/interviews/${view.id}/room`
+              }
+            >
+              {view.status === 'accepted' ? 'Prepare and start' : 'Continue interview'}
+            </ButtonLink>
+          </Card>
+        ) : null}
+
+        {view.status === 'submitted' ? (
+          <ReportSection
+            interviewId={view.id}
+            actions={() => <CorrectionControl targetType="report" targetId={view.id} />}
           />
-          <BlockControl userId={view.founderUserId} name={view.founder.displayName} />
+        ) : null}
+        {view.status !== 'cancelled' || view.cancellationReason !== 'unavailable' ? (
+          <div className="flex flex-wrap gap-3 border-t border-line pt-6">
+            <ReportControl
+              targetType="brief"
+              targetId={view.briefId}
+              label="Report this brief or founder"
+            />
+            <BlockControl userId={view.founderUserId} name={view.founder.displayName} />
+          </div>
+        ) : null}
+
+        <div className="border-t border-line pt-8">
+          <BriefPreviewCard preview={view.brief} />
         </div>
-      ) : null}
 
-      <BriefPreviewCard preview={view.brief} />
-
-      {can('withdraw_consent') ? (
-        <Card as="section">
-          <CardHeader
-            title={
-              <span className="flex items-center gap-2">
-                <ShieldCheck className="size-4 text-ink-muted" aria-hidden="true" /> Your consent
-              </span>
-            }
+        {can('withdraw_consent') ? (
+          <Section
+            title="Your consent"
             description={
               view.status === 'submitted'
                 ? 'Withdrawing stops the founder’s access to your answers and report immediately.'
                 : 'Withdrawing cancels this interview.'
             }
-          />
-          {view.consent ? (
-            <p className="mb-3 text-sm text-ink-muted">
-              Granted {formatDate(view.consent.grantedAt)} ·{' '}
-              {view.consent.items.speech_transcription ? 'voice answers' : 'typed answers'} ·
-              providers: {view.consent.disclosedProviders.join(', ')}
-            </p>
-          ) : null}
-          <Button
-            variant="secondary"
-            loading={actions.withdraw.isPending}
-            onClick={() => actions.withdraw.mutate()}
           >
-            Withdraw consent
-          </Button>
-        </Card>
-      ) : null}
-      {view.brief.founder.demoAccount ? <Badge tone="caution">Demo data</Badge> : null}
+            {view.consent ? (
+              <p className="max-w-[70ch] text-sm text-ink-muted">
+                Granted{' '}
+                <span className="tabular font-mono text-ink">
+                  {formatDate(view.consent.grantedAt)}
+                </span>{' '}
+                · {view.consent.items.speech_transcription ? 'voice answers' : 'typed answers'} ·
+                providers: {view.consent.disclosedProviders.join(', ')}
+              </p>
+            ) : null}
+            <Button
+              variant="secondary"
+              className="self-start"
+              loading={actions.withdraw.isPending}
+              onClick={() => actions.withdraw.mutate()}
+            >
+              Withdraw consent
+            </Button>
+          </Section>
+        ) : null}
+        {view.brief.founder.demoAccount ? (
+          <div>
+            <Badge tone="caution">Demo data</Badge>
+          </div>
+        ) : null}
+      </div>
     </div>
   );
 }

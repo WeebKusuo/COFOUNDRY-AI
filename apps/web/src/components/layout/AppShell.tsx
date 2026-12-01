@@ -6,11 +6,15 @@ import { useAuth } from '../../lib/auth';
 import { Badge, Button } from '../ui';
 import { Logo } from '../brand/Logo';
 import { cn } from '../../lib/cn';
-import { WORKSPACES, workspaceHref, type WorkspaceDefinition } from '../../features/workspace/nav';
+import {
+  NAV_GROUPS,
+  WORKSPACES,
+  workspaceHref,
+  type WorkspaceDefinition,
+} from '../../features/workspace/nav';
 import { NavItemBadge } from '../../features/workspace/NavBadge';
 import { ApiStatus } from './ApiStatus';
 import { SkipLink } from './SkipLink';
-import { ThemeToggle } from './ThemeToggle';
 
 const ROLE_LABEL = {
   founder: 'Founder',
@@ -29,51 +33,65 @@ function SideNav({
   onNavigate?: () => void;
 }) {
   const otherRoles = USER_ROLES.filter((r) => r !== def.role && user.roles.includes(r));
+  const groups = NAV_GROUPS.map((g) => ({
+    ...g,
+    items: def.nav.filter((item) => item.group === g.id),
+  })).filter((g) => g.items.length > 0);
   return (
-    <nav aria-label={`${ROLE_LABEL[def.role]} navigation`} className="flex flex-col gap-6">
-      <ul className="flex flex-col gap-0.5">
-        {def.nav.map((item) => {
-          const Icon = item.icon;
-          return (
-            <li key={item.path}>
-              <NavLink
-                to={workspaceHref(def, item)}
-                end={item.path === ''}
-                onClick={onNavigate}
-                className={({ isActive }) =>
-                  cn(
-                    'flex items-center gap-3 rounded-sm border-l-2 px-3 py-2 text-sm transition-colors',
-                    isActive
-                      ? 'border-ink bg-surface font-semibold text-ink'
-                      : 'border-transparent text-ink-muted hover:bg-surface hover:text-ink',
-                  )
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <Icon
-                      className={cn('size-4', isActive ? 'text-ink' : 'text-ink-faint')}
-                      aria-hidden="true"
-                    />
-                    {item.label}
-                    <NavItemBadge item={item} />
-                  </>
-                )}
-              </NavLink>
-            </li>
-          );
-        })}
-      </ul>
+    <nav aria-label={`${ROLE_LABEL[def.role]} navigation`} className="flex flex-col gap-7">
+      {groups.map((group) => (
+        <div key={group.id}>
+          <p className="px-3 pb-2 text-[0.8125rem] font-medium text-ink-faint">{group.label}</p>
+          <ul className="flex flex-col gap-px">
+            {group.items.map((item) => {
+              const Icon = item.icon;
+              return (
+                <li key={item.path}>
+                  <NavLink
+                    to={workspaceHref(def, item)}
+                    end={item.path === ''}
+                    onClick={onNavigate}
+                    className={({ isActive }) =>
+                      cn(
+                        'relative flex h-10 items-center gap-3 rounded-sm px-3 text-[0.9375rem] transition-colors',
+                        isActive
+                          ? 'bg-surface font-medium text-ink before:absolute before:inset-y-2 before:left-0 before:w-0.5 before:rounded-full before:bg-brand'
+                          : 'text-ink-muted hover:bg-surface hover:text-ink',
+                      )
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <Icon
+                          className={cn(
+                            'size-[1.125rem]',
+                            isActive ? 'text-brand' : 'text-ink-faint',
+                          )}
+                          aria-hidden="true"
+                        />
+                        {item.label}
+                        <NavItemBadge item={item} />
+                      </>
+                    )}
+                  </NavLink>
+                </li>
+              );
+            })}
+          </ul>
+        </div>
+      ))}
       {otherRoles.length > 0 ? (
         <div className="border-t border-line pt-4">
-          <p className="label-mono px-3 text-ink-faint">Your other workspaces</p>
-          <ul className="mt-1.5 flex flex-col gap-0.5">
+          <p className="px-3 pb-2 text-[0.8125rem] font-medium text-ink-faint">
+            Your other workspaces
+          </p>
+          <ul className="flex flex-col gap-px">
             {otherRoles.map((role) => (
               <li key={role}>
                 <NavLink
                   to={WORKSPACES[role].basePath}
                   onClick={onNavigate}
-                  className="block rounded-sm px-3 py-1.5 text-sm text-ink-muted hover:bg-surface hover:text-ink"
+                  className="flex h-10 items-center rounded-sm px-3 text-[0.9375rem] text-ink-muted hover:bg-surface hover:text-ink"
                 >
                   {ROLE_LABEL[role]}
                 </NavLink>
@@ -150,7 +168,7 @@ export function AppShell({ role }: { role: keyof typeof WORKSPACES }) {
         <div className="flex h-14 items-center gap-3 px-4 sm:px-6">
           <button
             type="button"
-            className="inline-flex size-10 items-center justify-center rounded-sm text-ink hover:bg-surface-sunk lg:hidden"
+            className="inline-flex size-10 items-center justify-center rounded-sm text-ink hover:bg-surface lg:hidden"
             aria-expanded={menuOpen}
             aria-controls={menuId}
             aria-label={menuOpen ? 'Close navigation' : 'Open navigation'}
@@ -163,15 +181,15 @@ export function AppShell({ role }: { role: keyof typeof WORKSPACES }) {
             )}
           </button>
           <Logo />
-          <span className="label-mono hidden border-l border-line pl-3 text-ink-muted sm:inline">
+          <span className="label-tag hidden rounded-sm border border-brand/35 bg-brand-soft px-1.5 py-0.5 text-brand sm:inline">
             {ROLE_LABEL[role]}
           </span>
-          <div className="ml-auto flex items-center gap-3">
+          <div className="ml-auto flex items-center gap-4">
             <ApiStatus className="hidden xl:inline-flex" />
-            <ThemeToggle className="max-sm:hidden" />
+            <span className="hidden h-6 w-px bg-line xl:block" aria-hidden="true" />
             <span className="hidden text-right leading-tight md:block">
-              <span className="block text-sm font-semibold text-ink">{user.displayName}</span>
-              <span className="block font-mono text-[0.6875rem] text-ink-muted">{user.email}</span>
+              <span className="block text-sm font-medium text-ink">{user.displayName}</span>
+              <span className="block font-mono text-[0.6875rem] text-ink-faint">{user.email}</span>
             </span>
             <span className="max-sm:hidden">
               <SignOutButton />
@@ -179,7 +197,7 @@ export function AppShell({ role }: { role: keyof typeof WORKSPACES }) {
           </div>
         </div>
         {user.accountMode === 'demo' ? (
-          <div className="flex flex-wrap items-center gap-2 border-t border-line bg-caution-soft px-4 py-1.5 text-xs text-ink sm:px-6">
+          <div className="flex flex-wrap items-center gap-2 border-t border-line bg-caution-soft/60 px-4 py-1.5 text-xs text-ink-muted sm:px-6">
             <Badge tone="caution">Demo account</Badge>
             <span>This is a shared, seeded identity. Don’t enter real personal information.</span>
           </div>
@@ -192,25 +210,30 @@ export function AppShell({ role }: { role: keyof typeof WORKSPACES }) {
             <SideNav def={def} user={user} onNavigate={() => setMenuOpen(false)} />
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 border-t border-line px-3 pt-4 sm:hidden">
               <span className="text-sm">
-                <span className="block font-semibold text-ink">{user.displayName}</span>
-                <span className="block font-mono text-[0.6875rem] text-ink-muted">
+                <span className="block font-medium text-ink">{user.displayName}</span>
+                <span className="block font-mono text-[0.6875rem] text-ink-faint">
                   {user.email}
                 </span>
               </span>
-              <ThemeToggle />
               <SignOutButton compact />
             </div>
           </div>
         ) : null}
       </header>
 
-      <div className="mx-auto flex max-w-[1400px]">
-        <aside className="sticky top-24 hidden h-[calc(100dvh-6rem)] w-60 shrink-0 overflow-y-auto border-r border-line px-3 py-6 lg:block print:hidden">
+      <div className="flex">
+        <aside className="sticky top-24 hidden h-[calc(100dvh-6rem)] w-64 shrink-0 overflow-y-auto border-r border-line px-3 py-6 lg:block print:hidden">
           <SideNav def={def} user={user} />
         </aside>
 
-        <main id="main" tabIndex={-1} className="min-w-0 flex-1 px-4 py-8 sm:px-8 lg:px-12">
-          <Outlet />
+        <main
+          id="main"
+          tabIndex={-1}
+          className="min-w-0 flex-1 px-4 py-8 sm:px-8 lg:px-12 lg:py-10"
+        >
+          <div className="mx-auto max-w-[1120px]">
+            <Outlet />
+          </div>
         </main>
       </div>
     </div>

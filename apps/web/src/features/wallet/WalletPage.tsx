@@ -1,9 +1,8 @@
 import { useCallback, useState } from 'react';
 import type { FormEvent, ReactNode } from 'react';
 import { Link } from 'react-router';
-import { ArrowDownLeft, ArrowUpRight, Receipt, Wallet } from 'lucide-react';
+import { Wallet } from 'lucide-react';
 import {
-  BERRY,
   PAYMENT_ORDER_STATUS_LABELS,
   PAYMENT_PURPOSE_LABELS,
   formatBerry,
@@ -17,21 +16,23 @@ import {
   Alert,
   Badge,
   Button,
-  Card,
-  CardHeader,
   EmptyState,
   ErrorState,
   LoadingState,
+  PageHeader,
   QueryState,
   TextField,
   type BadgeTone,
 } from '../../components/ui';
+import { BerryAmount, BerryMark } from '../../components/brand/Berry';
 import { ApiError } from '../../lib/api/client';
+import { cn } from '../../lib/cn';
 import { formatDate } from '../briefs/status';
 import { MutationError } from '../collaboration/parts';
 import { paymentApi, usePaymentOrders, useRequestRefund, useTransactions, useWallet } from './api';
 import { CheckoutPanel, useCheckout } from './checkout';
 import { DuplicatePayments } from './DuplicatePayments';
+import { Panel, SectionHeading } from './layout';
 import { PayoutDetails, Withdrawals } from './PayoutSections';
 
 export type WalletViewer = 'founder' | 'candidate';
@@ -40,50 +41,62 @@ export type WalletViewer = 'founder' | 'candidate';
 export function WalletPage({ viewer }: { viewer: WalletViewer }) {
   const wallet = useWallet();
   return (
-    <div className="flex flex-col gap-6">
-      <div className="max-w-3xl">
-        <h1 className="text-2xl font-bold text-ink sm:text-3xl">Wallet</h1>
-        <p className="mt-2 text-ink-muted">
-          {BERRY.symbol} Berry pays for agreed work on CoFoundry. 1 Berry = ₹1.{' '}
-          {viewer === 'founder'
-            ? 'Add Berry, then fund an agreed offer — the Berry is held until you accept the work.'
-            : 'Berry for agreed work is held before you start, and released to you when the founder accepts it.'}
-        </p>
-      </div>
-      <QueryState query={wallet} loadingLabel="Loading your wallet">
-        {(w) => (
+    <>
+      <PageHeader
+        title="Wallet"
+        description={
           <>
-            {!w.paymentsEnabled ? (
-              <Alert tone="info" title="Payments are not available right now">
-                Your balance is safe. Adding Berry and payouts open again once payments are back.
-              </Alert>
-            ) : null}
-            <Balances w={w} />
-            {viewer === 'founder' ? <AddBerry w={w} /> : null}
-            {viewer === 'candidate' ? (
-              <>
-                <PayoutDetails />
-                <Withdrawals w={w} />
-              </>
-            ) : null}
+            <BerryMark /> Berry pays for agreed work on CoFoundry. 1 Berry = ₹1.{' '}
+            {viewer === 'founder'
+              ? 'Add Berry, then fund an agreed offer — the Berry is held until you accept the work.'
+              : 'Berry for agreed work is held before you start, and released to you when the founder accepts it.'}
           </>
-        )}
-      </QueryState>
-      {viewer === 'founder' ? <PaymentOrders /> : null}
-      <Transactions />
-    </div>
+        }
+      />
+      <div className="flex flex-col gap-10">
+        <QueryState query={wallet} loadingLabel="Loading your wallet">
+          {(w) => (
+            <>
+              {!w.paymentsEnabled ? (
+                <Alert tone="info" title="Payments are not available right now">
+                  Your balance is safe. Adding Berry and payouts open again once payments are back.
+                </Alert>
+              ) : null}
+              <Balances w={w} />
+              {viewer === 'founder' ? <AddBerry w={w} /> : null}
+              {viewer === 'candidate' ? (
+                <>
+                  <PayoutDetails />
+                  <Withdrawals w={w} />
+                </>
+              ) : null}
+            </>
+          )}
+        </QueryState>
+        {viewer === 'founder' ? <PaymentOrders /> : null}
+        <Transactions />
+      </div>
+    </>
   );
 }
 
-function BalanceCard({ label, value, hint }: { label: string; value: number; hint: string }) {
+/**
+ * One balance in the row of figures. The 1px gaps of the list show through as hairlines between
+ * the figures, whether they sit in one, two or four columns.
+ */
+function Balance({ label, value, hint }: { label: string; value: number; hint: string }) {
   return (
-    <Card as="li" className="flex flex-col gap-1 shadow-none">
-      <span className="label-mono text-ink-muted">{label}</span>
-      <span className="tabular text-2xl font-semibold text-ink">{formatBerry(value)}</span>
-      <span className="text-xs text-ink-muted">
-        {formatRupees(value)} · {hint}
+    <li className="flex min-w-0 flex-col gap-1.5 bg-canvas py-5 pr-5 sm:even:pl-5 xl:[&:not(:first-child)]:pl-5">
+      <span className="text-sm text-ink-muted">{label}</span>
+      <BerryAmount
+        amount={value}
+        size="display"
+        className="text-xl sm:text-2xl xl:text-xl 2xl:text-2xl"
+      />
+      <span className="text-[0.8125rem] text-ink-faint">
+        <span className="tabular font-mono">{formatRupees(value)}</span> · {hint}
       </span>
-    </Card>
+    </li>
   );
 }
 
@@ -93,15 +106,16 @@ function Balances({ w }: { w: WalletView }) {
       <h2 id="balances-heading" className="sr-only">
         Balances
       </h2>
-      <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-4">
-        <BalanceCard label="Funds" value={w.funds} hint="Berry you added, ready to fund work" />
-        <BalanceCard label="Earnings" value={w.earnings} hint="Berry paid to you for work" />
-        <BalanceCard
+      {/* No top rule: the page header's rule (or the notice above) opens the band. */}
+      <ul className="grid gap-px border-b border-line bg-line sm:grid-cols-2 xl:grid-cols-4">
+        <Balance label="Funds" value={w.funds} hint="Berry you added, ready to fund work" />
+        <Balance label="Earnings" value={w.earnings} hint="Berry paid to you for work" />
+        <Balance
           label="Held in agreements"
           value={w.held}
           hint="Your Berry held until work is accepted"
         />
-        <BalanceCard label="Incoming" value={w.incoming} hint="Held for you in funded work" />
+        <Balance label="Incoming" value={w.incoming} hint="Held for you in funded work" />
       </ul>
     </section>
   );
@@ -135,18 +149,31 @@ function AddBerry({ w }: { w: WalletView }) {
 
   const disabled = !w.paymentsEnabled || checkout.busy;
   return (
-    <Card as="section" aria-labelledby="add-berry-heading">
-      <CardHeader
-        title={<span id="add-berry-heading">Add Berry</span>}
-        description={`Pay with UPI, card or netbanking through Razorpay. ${BERRY.symbol} 1 Berry = ₹1; Berry is added once the payment is confirmed. Unspent top-ups can be refunded for a limited time.`}
-      />
-      <form noValidate onSubmit={onSubmit} className="flex flex-col gap-4">
+    <Panel
+      labelledBy="add-berry-heading"
+      heading={
+        <SectionHeading
+          id="add-berry-heading"
+          title="Add Berry"
+          description={
+            <>
+              Pay with UPI, card or netbanking through Razorpay. <BerryMark size="inline" /> 1 Berry
+              = ₹1; Berry is added once the payment is confirmed. Unspent top-ups can be refunded
+              for a limited time.
+            </>
+          }
+        />
+      }
+    >
+      <form noValidate onSubmit={onSubmit} className="flex flex-col gap-5">
         <div className="flex flex-wrap gap-2" role="group" aria-label="Quick amounts">
           {QUICK_AMOUNTS.filter((a) => a >= w.topupMin && a <= w.topupMax).map((a) => (
             <Button
               key={a}
-              variant={amount === String(a) ? 'primary' : 'secondary'}
+              variant="secondary"
               size="sm"
+              // The chosen amount is a selected state (coral tint), not a second primary action.
+              className="tabular aria-pressed:border-brand aria-pressed:bg-brand-soft"
               disabled={disabled}
               aria-pressed={amount === String(a)}
               onClick={() => choose(String(a))}
@@ -155,7 +182,7 @@ function AddBerry({ w }: { w: WalletView }) {
             </Button>
           ))}
         </div>
-        <div className="flex flex-wrap items-end gap-3">
+        <div className="flex flex-wrap items-start gap-3">
           <div className="w-full max-w-xs">
             <TextField
               label="Berry to add"
@@ -171,12 +198,20 @@ function AddBerry({ w }: { w: WalletView }) {
               onChange={(e) => choose(e.target.value.trim())}
             />
           </div>
-          <Button type="submit" disabled={disabled} loading={checkout.phase === 'creating'}>
+          {/* sm:mt-6 lines the button up with the input under its label. Secondary during the
+              test payment, whose "Complete test payment" is then the one primary action. */}
+          <Button
+            type="submit"
+            variant={checkout.phase === 'mock' ? 'secondary' : 'primary'}
+            className="sm:mt-6"
+            disabled={disabled}
+            loading={checkout.phase === 'creating'}
+          >
             Add Berry
           </Button>
         </div>
       </form>
-      <div className="mt-4 empty:hidden">
+      <div className="empty:hidden">
         <CheckoutPanel
           controller={checkout}
           what={`${value.toLocaleString('en-IN')} Berry`}
@@ -184,13 +219,13 @@ function AddBerry({ w }: { w: WalletView }) {
           receiptPath={(id) => `/founder/wallet/receipts/${id}`}
         />
       </div>
-    </Card>
+    </Panel>
   );
 }
 
 const ORDER_TONE: Record<PaymentOrderStatus, BadgeTone> = {
   created: 'caution',
-  paid: 'brand',
+  paid: 'success',
   failed: 'danger',
   expired: 'neutral',
   refund_pending: 'info',
@@ -221,10 +256,12 @@ function PaymentOrders() {
   const orders = usePaymentOrders();
   const all = orders.data?.pages.flatMap((p) => p.data) ?? [];
   return (
-    <Card as="section" aria-labelledby="orders-heading">
-      <CardHeader
-        title={<span id="orders-heading">Payments and receipts</span>}
+    <section aria-labelledby="orders-heading">
+      <SectionHeading
+        id="orders-heading"
+        title="Payments and receipts"
         description="Every top-up and plan payment, with its receipt."
+        className="mb-4"
       />
       {orders.isPending ? (
         <LoadingState label="Loading payments" />
@@ -235,9 +272,11 @@ function PaymentOrders() {
           retrying={orders.isFetching}
         />
       ) : all.length === 0 ? (
-        <p className="text-sm text-ink-muted">No payments yet.</p>
+        <p className="border-y border-line py-4 text-[0.9375rem] text-ink-muted">
+          No payments yet.
+        </p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul className="divide-y divide-line border-y border-line">
           {all.map((o) => (
             <OrderRow key={o.id} order={o} />
           ))}
@@ -254,37 +293,45 @@ function PaymentOrders() {
           </Button>
         </div>
       ) : null}
-    </Card>
+    </section>
   );
 }
+
+const LINK =
+  'rounded-sm font-medium text-ink underline decoration-line-strong underline-offset-4 transition-colors hover:decoration-ink';
 
 function OrderRow({ order }: { order: PaymentOrderView }) {
   const refund = useRequestRefund();
   const [asking, setAsking] = useState(false);
   const [reason, setReason] = useState('');
   return (
-    <li className="flex flex-col gap-3 rounded-sm border border-line p-3">
-      <div className="flex flex-wrap items-center justify-between gap-3">
+    <li className="flex flex-col gap-4 py-4">
+      <div className="flex flex-wrap items-start justify-between gap-x-6 gap-y-3">
         <div className="min-w-0">
-          <p className="flex flex-wrap items-center gap-2 font-medium text-ink">
+          <p className="flex flex-wrap items-center gap-x-2 gap-y-1 font-medium text-ink">
             {PAYMENT_PURPOSE_LABELS[order.purpose]}
-            {order.berry ? ` · ${formatBerry(order.berry)}` : ''}
+            {order.berry ? (
+              <>
+                {' · '}
+                <BerryAmount amount={order.berry} />
+              </>
+            ) : (
+              ''
+            )}
             <OrderStatusBadge status={order.status} />
           </p>
-          <p className="text-xs text-ink-muted">
-            {formatRupees(order.amountInr)} · {order.receiptNumber} ·{' '}
-            {formatDate(order.paidAt ?? order.createdAt)}
+          <p className="mt-1 text-xs text-ink-muted">
+            <span className="tabular font-mono">
+              {formatRupees(order.amountInr)} · {order.receiptNumber} ·{' '}
+              {formatDate(order.paidAt ?? order.createdAt)}
+            </span>
             {order.failureReason ? ` · ${order.failureReason}` : ''}
           </p>
-          <DuplicatePayments payments={order.duplicatePayments} compact className="mt-1" />
+          <DuplicatePayments payments={order.duplicatePayments} compact className="mt-2" />
         </div>
-        <div className="flex flex-wrap gap-2">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
           {hasReceipt(order.status) ? (
-            <Link
-              to={`/founder/wallet/receipts/${order.id}`}
-              className="inline-flex items-center gap-1 text-sm font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink"
-            >
-              <Receipt className="size-4" aria-hidden="true" />
+            <Link to={`/founder/wallet/receipts/${order.id}`} className={cn(LINK, 'text-sm')}>
               Receipt<span className="sr-only"> {order.receiptNumber}</span>
             </Link>
           ) : null}
@@ -296,19 +343,21 @@ function OrderRow({ order }: { order: PaymentOrderView }) {
         </div>
       </div>
       {asking && order.refundable ? (
-        <div className="flex flex-col gap-3 border-t border-line pt-3">
+        <div className="flex flex-col gap-4 rounded-lg border border-line bg-surface p-4 sm:p-5">
           <p className="text-sm text-ink">
             {formatRupees(order.amountInr)} goes back to the original payment method and{' '}
             {formatBerry(order.berry ?? 0)} leaves your wallet. Berry already held for work can’t be
             refunded.
           </p>
           <div className="flex flex-wrap items-end gap-3">
-            <TextField
-              label="Reason (optional)"
-              value={reason}
-              maxLength={200}
-              onChange={(e) => setReason(e.target.value)}
-            />
+            <div className="w-full max-w-xs">
+              <TextField
+                label="Reason (optional)"
+                value={reason}
+                maxLength={200}
+                onChange={(e) => setReason(e.target.value)}
+              />
+            </div>
             <Button
               variant="danger"
               loading={refund.isPending}
@@ -358,27 +407,26 @@ function Transactions() {
     );
   else
     body = (
-      <ul className="flex flex-col divide-y divide-line">
+      // A ledger: what (and what it belongs to), when, and the signed amount in aligned columns
+      // from lg up; on narrow screens the date drops under the label.
+      <ul className="divide-y divide-line border-y border-line">
         {all.map((t) => (
-          <li key={t.id} className="flex flex-wrap items-center justify-between gap-3 py-3">
-            <span className="flex items-center gap-3">
-              {t.direction === 'in' ? (
-                <ArrowDownLeft className="size-4 text-success" aria-hidden="true" />
-              ) : (
-                <ArrowUpRight className="size-4 text-ink-muted" aria-hidden="true" />
-              )}
-              <span>
-                <span className="block text-ink">{t.label}</span>
-                <TransactionReference t={t} />
-                <span className="block text-xs text-ink-muted">{formatDate(t.createdAt)}</span>
-              </span>
+          <li
+            key={t.id}
+            className="grid grid-cols-[minmax(0,1fr)_auto] items-baseline gap-x-6 gap-y-1 py-3.5 lg:grid-cols-[minmax(0,1fr)_14rem_9rem]"
+          >
+            <span className="min-w-0">
+              <span className="block text-[0.9375rem] text-ink">{t.label}</span>
+              <TransactionReference t={t} />
+            </span>
+            <span className="tabular col-start-1 row-start-2 font-mono text-xs text-ink-faint lg:col-start-2 lg:row-start-1">
+              {formatDate(t.createdAt)}
             </span>
             <span
-              className={
-                t.direction === 'in'
-                  ? 'tabular font-semibold text-success'
-                  : 'tabular font-semibold text-ink'
-              }
+              className={cn(
+                'tabular col-start-2 row-start-1 text-right font-mono text-sm font-medium whitespace-nowrap lg:col-start-3',
+                t.direction === 'in' ? 'text-success' : 'text-ink',
+              )}
             >
               {t.amount > 0 ? '+' : t.amount < 0 ? '−' : ''}
               {formatBerry(Math.abs(t.amount))}
@@ -388,10 +436,12 @@ function Transactions() {
       </ul>
     );
   return (
-    <Card as="section" aria-labelledby="tx-heading">
-      <CardHeader
-        title={<span id="tx-heading">Transaction history</span>}
+    <section aria-labelledby="tx-heading">
+      <SectionHeading
+        id="tx-heading"
+        title="Transaction history"
         description="Every change to your Berry, newest first."
+        className="mb-4"
       />
       {body}
       {tx.hasNextPage ? (
@@ -405,7 +455,7 @@ function Transactions() {
           </Button>
         </div>
       ) : null}
-    </Card>
+    </section>
   );
 }
 
@@ -425,12 +475,9 @@ function isAppPath(path: string | null | undefined): path is string {
 function TransactionReference({ t }: { t: WalletTransactionView }) {
   if (!t.referenceLabel) return null;
   return (
-    <span className="block text-sm text-ink-muted">
+    <span className="mt-0.5 block text-sm text-ink-muted">
       {isAppPath(t.referencePath) ? (
-        <Link
-          to={t.referencePath}
-          className="text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink"
-        >
+        <Link to={t.referencePath} className={LINK}>
           {t.referenceLabel}
         </Link>
       ) : (
@@ -449,10 +496,7 @@ export function InsufficientBalanceAlert({ error }: { error: unknown }) {
       title="Not enough Berry in your wallet"
       live
       action={
-        <Link
-          to="/founder/wallet"
-          className="font-medium text-ink underline decoration-line-strong underline-offset-4 hover:decoration-ink"
-        >
+        <Link to="/founder/wallet" className={LINK}>
           Add Berry
         </Link>
       }

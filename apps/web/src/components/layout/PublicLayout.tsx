@@ -3,7 +3,6 @@ import { CONTRACT_VERSION } from '@cofoundry/shared';
 import { Logo } from '../brand/Logo';
 import { ApiStatus } from './ApiStatus';
 import { SkipLink } from './SkipLink';
-import { ThemeToggle } from './ThemeToggle';
 import { SessionCta } from './SessionCta';
 
 export function PublicLayout() {
@@ -16,11 +15,10 @@ export function PublicLayout() {
           <nav aria-label="Primary" className="ml-auto flex items-center gap-2 sm:gap-4">
             <a
               href="/#journey"
-              className="label-mono hidden rounded-sm px-2 py-1 text-ink-muted hover:text-ink sm:inline"
+              className="hidden rounded-sm px-2 py-1 text-sm text-ink-muted hover:text-ink sm:inline"
             >
               How it works
             </a>
-            <ThemeToggle />
             <SessionCta size="sm" variant="secondary" />
           </nav>
         </div>
