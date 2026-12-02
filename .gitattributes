@@ -4,3 +4,5 @@
 *.woff2 binary
 design/screenshots/**/*.png filter=lfs diff=lfs merge=lfs -text
 design/redesign/**/*.png filter=lfs diff=lfs merge=lfs -text
+# Retired Express backend, kept for reference only: leave it out of the GitHub language bar.
+apps/server/** linguist-vendored
