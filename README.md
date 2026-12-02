@@ -112,7 +112,7 @@ services/speech  Internal Python speech service (STT + TTS) for the interview ro
 e2e/             Playwright browser tests against the real server and built SPA
 docs/            Phase reports, OpenAPI spec, architecture notes, operations runbook
 scripts/         API/speech helpers, npm audit gate, release ZIP (with node:test tests)
-.github/         CI workflow (quality gate, dependency audits) and Dependabot
+.github/         CI workflow (quality gate, dependency audits)
 ```
 
 ## Requirements
@@ -269,8 +269,8 @@ and weekly: the web job (format, lint, typecheck, web/shared/script tests, build
 (ruff and pytest on MongoDB 8.0), the speech job (with PyAV, including the decompression-bomb
 tests) and the dependency audits. `audit:web` fails on high or critical advisories in the
 shipped workspaces unless `scripts/audit-allowlist.json` allows them with a reason and an expiry
-date; the retired `apps/server` is listed for information only. Dependabot proposes updates
-weekly (`.github/dependabot.yml`).
+date; the retired `apps/server` is listed for information only. The weekly CI run flags new
+advisories; dependencies are updated by hand.
 
 Automated tests and E2E use deterministic **test doubles** for the LLM, speech service and
 sandbox (`mock` providers, refused in production); reports they produce say so.
