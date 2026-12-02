@@ -31,3 +31,7 @@ apps/api/var/
 
 # Local Claude Code settings (per developer)
 .claude/settings.local.json
+
+# Local Figma page exports (reference only, not part of the repo)
+design/figma-pages/
+design/figma-pages.zip
