@@ -20,7 +20,7 @@ dependencies = [
 [project.optional-dependencies]
 dev = ["pytest>=8", "pytest-asyncio>=0.24", "pip-audit>=2.7", "ruff>=0.17"]
 # Error tracking (SENTRY_DSN); pinned, same as requirements-sentry.txt.
-sentry = ["sentry-sdk==2.77.0"]
+sentry = ["sentry-sdk==3.0.1"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

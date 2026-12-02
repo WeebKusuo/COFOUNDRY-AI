@@ -2,4 +2,4 @@
 #   pip install -r requirements-sentry.txt
 # Same pin as the `sentry` extra in pyproject.toml (tests/core/test_error_tracking.py).
 -r requirements.txt
-sentry-sdk==2.77.0
+sentry-sdk==3.0.1
