@@ -24,6 +24,12 @@
       "package": "dompurify",
       "reason": "Same vendored Monaco copy as GHSA-c6gr-qvv4-5v3f; Monaco never uses IN_PLACE sanitising, which this needs.",
       "expires": "2027-02-28"
+    },
+    {
+      "id": "GHSA-hrxw-jjj6-2g2j",
+      "package": "dompurify",
+      "reason": "Same vendored Monaco copy as GHSA-c6gr-qvv4-5v3f. The bypass needs SAFE_FOR_TEMPLATES, which Monaco's sanitizer config (vs/base/browser/domSanitize.js) never sets, and apps/web does not use DOMPurify. Bumping the override would not help: Monaco 0.56 ships its own 3.4.8 copy, and Monaco 0.58 still vendors 3.4.17 (< 3.5.0). Remove when a Monaco release vendors DOMPurify >= 3.5.0.",
+      "expires": "2027-02-28"
     }
   ]
 }
